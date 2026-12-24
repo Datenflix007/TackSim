@@ -22,9 +22,13 @@ Keine Installation, keine Laufzeit-Abhängigkeiten, keine Anmeldung. Internet br
 - **Alarmstufen:** ohne Sondersignal, Warnblinker, Blaulicht, Blaulicht mit Martinshorn. Sie ändern Tempo und Unruhe in der Menge.
 - **Festgelände mit Toren:** Ordner öffnen Zufahrten für Einsatzfahrzeuge oder halten sie als Rettungszufahrt frei.
 - **MANV-Kette:** Schadenstelle → Sichtung → Patientenablage (RTW: 8, GW-San: 25) → Behandlungsplatz 50 mit vier Zelten, Eingang und Ausgang (AB-MANV) → Rettungsmittelhalteplatz → Klinik. Feuerwehrtrupps retten selbstständig, sobald eine Ablage steht.
-- **13 Szenarien:** Verkehrsunfall (geführt), Volksfest, Open Air, Brandsicherheitswache, Zimmerbrand, Bus, Zug, Chlorgas, Großbrand, Gebäudeeinsturz, Bedrohungslage, Explosion, Unwetter.
+- **17 Szenarien:** Verkehrsunfall (geführt), Volksfest, Open Air, Brandsicherheitswache, Zimmerbrand, Bus, Zug, Chlorgas, Großbrand, Gebäudeeinsturz, Bedrohungslage, Explosion, Unwetter, Stromausfall, Hochwasser, Bombenfund, Vermisstensuche.
   Uhrzeit, Wetter, Unfallort und Patientenzahl wechseln bei jedem Start.
-- **Endlosdienst** mit Schichten und wachsendem Aufkommen aus mehr als 370 Meldebildern, dazu freies Spiel und **Sanitätswachdienst** mit RTW, KTW, UTV, Feuerwehr und Polizei auf dem Gelände.
+- **Katastrophenlagen:** Leuchttürme als Anlaufstellen, Betreuung in Notunterkünften, Warnung über Cell Broadcast, Warn-App, Sirene, Radio und Lautsprecherwagen, Evakuierung mit Linienbussen, steigender Pegel und Deichverteidigung.
+- **Notrufannahme** (abschaltbar): Anrufende befragen, Stichwort anlegen, am Telefon anleiten.
+- **Einsätze im Gebäude** zeigen einen erfundenen Grundriss mit Räumen und Möbeln.
+- **Wasserrettung und Suchhunde:** Bootstrupp, Strömungsrettung und Taucher, überregionaler Wasserrettungszug, Mantrailer und Flächensuchhunde.
+- **Endlosdienst** mit Schichten und wachsendem Aufkommen aus mehr als 370 Meldebildern, dazu freies Spiel und **Sanitätswachdienst** in vier Größen vom Sportfest bis zum Stadtfest mit Umzug: Vorplanung, Streife und Bereitschaft, Zeltleitung, Abtransport wahlweise nur über den Regelrettungsdienst, Räumung über die Ausgänge.
 - **Raumordnung:** eigene Anfahrten für Feuerwehr, Rettungsdienst und Polizei, Bereitstellungsräume je Fachdienst, frei aufgespannte Flächen mit Stellplätzen im Fischgrätmuster, Laufwege, Patientenkette in einer Achse, Nutzung von Schulen, Hallen und Lokalen.
 - **Führung:** Stabsfunktionen S1 bis S6 je nach Führungsfahrzeug, bis zu fünf Einsatzabschnitte, über 100 Entscheidungen, Materialhaushalt, Medienlage, Leichenschau, überregionale Kräfte. Der Umfang ist in drei Stufen wählbar.
 - **Einzelführung:** Trupps und Fahrzeuge beziehen Position und halten sie, bis du sie freigibst.
@@ -33,8 +37,10 @@ Keine Installation, keine Laufzeit-Abhängigkeiten, keine Anmeldung. Internet br
 - **13 Einspielungen**, zufällig oder über die Übungsleitung: Stromerzeuger defekt, Sauerstoff knapp, Winddrehung, Klinik abgemeldet, Mayday, Gewitter und mehr.
 - **Sprechfunk** mit Sprechwunsch, Entscheidungen und Sprachausgabe.
 - **Karteneditor:** eigene Stadt aus OpenStreetMap laden oder selbst zeichnen, Wachen mit Fuhrpark, Veranstaltungsgelände mit Ständen, eigene Szenarien mit Zeitplan. Karten lassen sich als Datei weitergeben.
-- **376 taktische Zeichen** als SVG in [`zeichen/`](zeichen/README.md), dazu Zeichentrainer und Sichtungstrainer nach mSTaRT.
+- **381 taktische Zeichen** als SVG in [`zeichen/`](zeichen/README.md), dazu Zeichentrainer und Sichtungstrainer nach mSTaRT.
 - **Nachbesprechung** mit Kennzahlen, Hinweisen und Funkprotokoll zum Speichern.
+
+![Hochwasser mit Leuchtturm und Notunterkunft](docs/bilder/hochwasser.jpg)
 
 ## Bedienung
 
@@ -81,6 +87,7 @@ Aufbau und Datenformate: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md)
 - Die Fallsammlungen in `src/data/faelle.js` und `faelle2.js` sind **nicht ärztlich geprüft**. Vor dem Einsatz in der Ausbildung fachlich gegenlesen lassen.
 - Beladung des GW-San nach dem [Begleitheft zum Ausstattungssatz GW-San Bund](https://hmdis.hessen.de/sites/innen.hessen.de/files/2021-09/begleitheft_gw_san_bund_2012_0.pdf) (BBK, 2012); Tourniquets und Beckenschlingen sind ergänzt. Die Beladung aller anderen Fahrzeuge, die Desinfektionszeiten und der Materialbedarf je Verletzung sind Annahmen.
 - Statusbuchstaben und CBRN-Raumordnung folgen Schulungsunterlagen aus einem DRK-Lehrgang. Belegung und Bedeutung sind je Leitstelle verschieden.
+- Leuchttürme folgen dem in der brandwacht 4/2023 beschriebenen Prinzip: Notrufe weiterleiten, informieren, Selbsthilfe koordinieren, Betreuung an eigenen Stellen. Pegel, Reichweite der Warnmittel, Ausfallzeiten und Räumdauer sind Annahmen, Einzelheiten in [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md).
 - Örtliche Einsatzkonzepte gehen immer vor.
 
 ## Lizenz

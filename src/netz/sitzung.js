@@ -2,7 +2,7 @@
 import { SupabaseKanal, TabKanal, neuerCode, pruefeCode, packe, Auspacker } from './kanal.js';
 import { Sender, baueSpiegel, fuehreBefehlAus } from './abgleich.js';
 export const ROLLEN = { beide: 'Leitstelle und Einsatzleitung', lst: 'Leitstelle', el: 'Einsatzleitung', fw: 'Abschnitt Feuerwehr', rd: 'Abschnitt Rettungsdienst', pol: 'Polizei', zu: 'Zuschauen' };
-const FASSUNG = 3; const eigen = () => Math.random().toString(36).slice(2, 10);
+const FASSUNG = 4; const eigen = () => Math.random().toString(36).slice(2, 10);
 const kanalFuer = (weg, zugang, code) => weg === 'tab' ? new TabKanal(code) : new SupabaseKanal(zugang, code);
 class Raum {
   constructor(weg, zugang, code, ich) { this.weg = weg; this.code = code; this.ich = { id: eigen(), ...ich }; this.k = kanalFuer(weg, zugang, code); this.leute = new Map(); this.aus = new Auspacker(); this.beiAenderung = () => {}; this.beiMeldung = () => {}; this.reihe = Promise.resolve(); this.k.beiStand = (s) => { this.stand = s; this.beiAenderung(); if (s === 'getrennt') this.beiMeldung('Verbindung unterbrochen, wird wieder aufgebaut.'); }; this.k.beiNachricht = (a, d) => { this.reihe = this.reihe.then(() => this.empfange(a, d)).catch((e) => console.warn('Nachricht verworfen', e)); }; }

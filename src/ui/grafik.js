@@ -125,7 +125,7 @@ const licht = (c, s, x, y, r) => c.drawImage(s.cv, x - r, y - r, r * 2, r * 2);
 /* ---------- Fahrzeuge ---------- */
 const FORM = {
   KDOW: 'pkw', NEF: 'pkw', LNA: 'pkw', ORGL: 'pkw', FUSTW: 'pkw', VBEAMT: 'pkw',
-  ELW1: 'bus', MTW: 'bus', KTW: 'bus', KTWB: 'bus', KTW4: 'bus', MTWSAN: 'bus', ELWSAN: 'bus', GWBT: 'bus', ERKKW: 'bus', HUND: 'bus', GRUKW: 'bus', SEK: 'bus', MTWTHW: 'bus', KIT: 'bus',
+  ELW1: 'bus', MTW: 'bus', KTW: 'bus', KTWB: 'bus', KTW4: 'bus', MTWSAN: 'bus', ELWSAN: 'bus', GWBT: 'bus', ERKKW: 'bus', HUND: 'bus', MANTRAIL: 'bus', MTWWR: 'bus', GWTAUCH: 'lkw', GRUKW: 'bus', SEK: 'bus', MTWTHW: 'bus', KIT: 'bus',
   POLBUS: 'bus', RTW: 'koffer',
   HLF20: 'lkw', LF20: 'lkw', LF10: 'lkw', TSFW: 'lkw', TLF: 'lkw', RW: 'lkw', SW: 'lkw', GWG: 'lkw', DEKONP: 'lkw', ELW2: 'lkw', GKW: 'lkw', MZGW: 'lkw', NEA: 'lkw', LMK: 'lkw', BTLKW: 'lkw', GWLOG: 'lkw',
   GWSAN: 'lkw', ABSCHLEPP: 'lkw', BAUHOF: 'lkw', BUS: 'reisebus', BESTATTER: 'pkw', KVD: 'pkw', KDD: 'pkw', STADTWERKE: 'bus', ITW: 'koffer', SRTW: 'koffer', VUD: 'bus', DHF: 'bus', ARZTKW: 'bus',
@@ -715,6 +715,7 @@ const FIGUR = {
   ordner: { jacke: '#2a2d33', hose: '#22252a', reflex: ['#e8eef0'], weste: '#ff7a1a', schuh: '#16171a' },
   ext: { jacke: '#3b4a5a', hose: '#2b3138', reflex: ['#e8eef0'], weste: '#ff8a1f', schuh: '#24201c' },
   cbrn: { jacke: '#e6d51f', hose: '#cdbd10', haube: '#f0e02c', reflex: [], schuh: '#2a4a2a' },
+  wr: { jacke: '#e2471f', hose: '#1d2530', helm: '#ffd21a', reflex: ['#eef2f4'], weste: '#ffd21a', schuh: '#16171a' },
   hund: { jacke: '#e2471f', hose: '#2b3350', reflex: ['#eef2f4'], schuh: '#3a2c1f' },
   bt: { jacke: '#2e5c33', hose: '#2b3040', reflex: ['#e8eef0'], weste: '#4c9a3f', schuh: '#24201c' },
   psnv: { jacke: '#3a3f4c', hose: '#2b3040', reflex: ['#e8e0f2'], weste: '#8a46b8', schuh: '#24201c' },

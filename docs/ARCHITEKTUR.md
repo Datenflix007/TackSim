@@ -56,6 +56,20 @@ Jede Datei exportiert ein Array von Zeilen `{id, name, gruppe, stichwort, ort, a
 ## Fahrwege
 `Gelaende.fz` ist ein Kostengitter (0 gesperrt, 1 Straße, 2 befestigt, 3 Hof, 4 Wiese, 7 Acker). `fahrroute` verbindet Straßenrouting mit Gitterwegsuche für Anfang und Ende. Häuser, Wasser, Wald und Gleise bleiben gesperrt, Stände und Zelte kommen über `setzeHindernisse` dazu. Um Veranstaltungsgelände liegt ein Zaun (`setzeZaun`), `torroute` wählt das günstigste Tor.
 
+## Wachdienst (`wachdienst.js`, `verkehr.js`)
+`sim.planung` hält die Zeit an, bis `starteDienst` kommt. Besetzt kein Mensch die Einsatzleitung, startet der Dienst sofort. Trupps haben `modus` `streife|bereit|trage`. `veranst.transport` steuert, ob eigene Fahrzeuge in die Klinik fahren.
+
+## Notrufannahme (`notruf.js`)
+Ist `sim.notrufAn` gesetzt, bleibt eine neue Lage mit `l.verdeckt` unsichtbar und ein Eintrag in `sim.anrufe` klingelt. `frage` liefert Antworten, `legeAn` macht daraus einen Einsatz. Bei falschem Stichwort merkt sich `l.richtig` das zutreffende, bis die ersten Kräfte eintreffen. Nicht angenommene Anrufe übernimmt der zweite Platz.
+
+## Katastrophenlagen (`katastrophe.js`, `suche.js`)
+`sim.bezirke` enthält Ortsteile mit Einwohnern, Informationsstand (`info`), Zugang zu Hilfe und Räumstand. `sim.kats` hält Art, Phase und Bilanz. Notfälle ohne Telefon liegen in `kats.dunkel`, bis ein Leuchtturm, eine Streife oder ein Bote sie meldet.
+
+Annahmen, keine Messwerte: Reichweite der Warnmittel (angelehnt an die Umfrage des BBK zum Warntag 2025, Warn-Apps im Spiel niedriger), Zeitpunkt des Mobilfunkausfalls, Pegelverlauf, Haltbarkeit der Deiche, Radius der Anlaufstellen, Räumdauer, Zahl der Menschen ohne eigenes Fahrzeug, Fahrzeiten zu überregionalen Kliniken. Einwohnerzahlen sind verkleinert.
+
+## Grundrisse (`src/ui/grundriss.js`)
+Räume und Möbel entstehen aus der Nummer des Gebäudes, bleiben also bei jedem Aufruf gleich. Sie sind frei erfunden und beeinflussen die Simulation nicht. Eigene Karten aus OpenStreetMap bekommen ebenfalls nur erfundene Räume.
+
 ## Mehrspieler (`src/netz/`)
 - `kanal.js`: Übertragungswege. `SupabaseKanal` spricht das Realtime-Protokoll (Phoenix, vsn 1.0.0) direkt, `TabKanal` nutzt BroadcastChannel. Große Nachrichten werden mit gzip verdichtet und gestückelt.
 - `abgleich.js`: `Sender` bildet feldweise Unterschiede (etwa 2 KB/s), `baueSpiegel` ersetzt bei Mitspielenden alle `BEFEHLE` durch Nachrichten an die Leitung. `fuehreBefehlAus` prüft Name, Umfang und Rolle.

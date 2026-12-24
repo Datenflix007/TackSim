@@ -42,7 +42,7 @@ export const logistik = {
   beginneFahrt(f) { const d = f.dienst; if (!d) return this.heim(f); f.lage = null; f.stelle = f.slot = f.zuteilung = f.fuerPA = null; f.haelt = f.befohlen = false; for (const t of f.trupps) { this.T[t].lage = null; this.T[t].halt = null; } f.status = d.art === 'tanken' ? 6 : 3; f.signal = 0; f.signalFest = false; this.fahre(f, [d.x, d.y], { art: 'dienst' }); },
   dienstAngekommen(f) { const d = f.dienst; f.status = d.art === 'tanken' ? 6 : 4; f.pause = { art: d.art, bis: this.t + this.D(d.sek), txt: d.art === 'tanken' ? 'tankt' : 'besorgt ' + (BESORGUNG[d.was]?.name || 'Material') }; },
   fahrtFertig(f) {
-    const d = f.dienst; f.dienst = null; f.pause = null; if (d.art === 'tanken') { f.tank = 1; f.tankFrage = 0; } const l = d.lage && this.L[d.lage]; if (d.art === 'besorgen' && l && l.status !== 'beendet') { f.mitbringsel = d.was; this.sprich(f.ruf, `${BESORGUNG[d.was].name} an Bord, Rückfahrt zur Einsatzstelle.`, { prio: 0 }); }
+    const d = f.dienst; f.dienst = null; f.pause = null; if (d.art === 'laut' && this.lautWeiter(f, d)) return; if (d.art === 'tanken') { f.tank = 1; f.tankFrage = 0; } const l = d.lage && this.L[d.lage]; if (d.art === 'besorgen' && l && l.status !== 'beendet') { f.mitbringsel = d.was; this.sprich(f.ruf, `${BESORGUNG[d.was].name} an Bord, Rückfahrt zur Einsatzstelle.`, { prio: 0 }); }
     if (l && l.status !== 'beendet' && l.art !== 'sanfall') { f.lage = l.id; f.signal = 0; this.losfahren(f); } else this.heim(f);
   },
   /** Auftrag: Material beschaffen und zur Lage bringen */

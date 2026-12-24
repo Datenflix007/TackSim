@@ -54,14 +54,14 @@ export const leitstelle = {
     if (!m.lst) this.lstKi(); if (!m.el) this.elKi();
   },
   lstKi() {
-    for (const l of Object.values(this.L)) if (l.status === 'offen' && l.alarmZeit == null && !['sanfall', 'wachdienst'].includes(l.art) && this.t - l.beginn > this.D(70)) this.alarmiere(this.vorschlag(l.aao || [], l.id).ids, l.id);
+    for (const l of Object.values(this.L)) if (l.status === 'offen' && l.alarmZeit == null && !l.verdeckt && !['sanfall', 'wachdienst'].includes(l.art) && this.t - l.beginn > this.D(70)) this.alarmiere(this.vorschlag(l.aao || [], l.id).ids, l.id);
     for (const f of Object.values(this.F)) { if (f.status === 7 && f.klinik && !f.vorangemeldet && f.pat.some((i) => this.P[i].sk === 1 || this.P[i].infekt)) this.sendeStatus(f.id, 'h'); if (f.fmsFehler) this.sendeStatus(f.id, 'c'); }
   },
   /** Wachdienst ohne menschliche Einsatzleitung: naechste freie Streife schicken, sonst Rettungsmittel */
   wachKi() { for (const l of Object.values(this.L)) { if (l.art !== 'sanfall' || l.status !== 'offen' || l.zugewiesen || l.alarmZeit != null || this.t - l.beginn < this.D(60)) continue; const t = Object.values(this.T).filter((q) => q.streife && !q.bsw && !q.auf && !q.halt).sort((a, b) => Math.hypot(a.x - l.x, a.y - l.y) - Math.hypot(b.x - l.x, b.y - l.y))[0]; if (t) this.schicke(t.id, l.id); else if (this.t - l.beginn > this.D(420)) this.direktTransport(l.id, ['RTW']); } },
   elKi() {
     Object.assign(this.auto, { retten: true, sichten: true, verlegen: true, transport: true, streife: true }); if (this.veranst) this.wachKi(); for (const l of Object.values(this.L)) {
-      if (l.status !== 'aktiv' || !l.eintreffen || ['sanfall', 'wachdienst', 'rd'].includes(l.art) || l.kiZeit > this.t) continue; l.kiZeit = this.t + 12; const hat = (t) => this.stellenVon(l.id, t)[0]; const da = (k) => Object.values(this.F).find((f) => f.lage === l.id && f.status === 4 && !f.weg && this.kann(f, k)); const weg = (s, d) => { const w = Math.atan2(s.y - l.y, s.x - l.x); return [s.x + Math.cos(w) * d, s.y + Math.sin(w) * d]; };
+      if (l.status !== 'aktiv' || !l.eintreffen || ['sanfall', 'wachdienst', 'rd', 'kats'].includes(l.art) || l.kiZeit > this.t) continue; l.kiZeit = this.t + 12; const hat = (t) => this.stellenVon(l.id, t)[0]; const da = (k) => Object.values(this.F).find((f) => f.lage === l.id && f.status === 4 && !f.weg && this.kann(f, k)); const weg = (s, d) => { const w = Math.atan2(s.y - l.y, s.x - l.x); return [s.x + Math.cos(w) * d, s.y + Math.sin(w) * d]; };
       if (da('fuehrung') && !hat('el') && l.nKraefte > 2) { const f = da('fuehrung'); this.errichte('el', f.x, f.y, undefined, { lage: l.id }); continue; }
       if (this.gefahren(l.id).some((g) => g.typ === 'gas')) { if (da('dekon') && !hat('dekon')) { this.notDekon(l.id); continue; } }
       if (l.manv && l.erkundet > 0.5) { if (!hat('pa') && !hat('bhp')) { this.notAblage(l.id); continue; } const p = hat('pa') || hat('bhp'); if (!hat('rmhp')) { this.errichte('rmhp', ...weg(p, 48), undefined, { lage: l.id }); continue; } if (da('bhp') && !hat('bhp')) { this.errichte('bhp', ...weg(p, 75), undefined, { lage: l.id }); continue; } }

@@ -39,7 +39,13 @@ export const TYPEN = {
   FKH: k('Feldkochherd mit Zugfahrzeug', 'FKH', 'hiorg', 'kueche:2 kueche:2', 'verpflegung', 9.2, 2.3, W, { rad: r, fach: 'verpflegung' }),
   KIT: k('Kriseninterventionsteam (PSNV)', 'KIT', 'hiorg', 'psnv:2 psnv:2', 'psnv', 5, 1.9, W, { rad: r, text: 'PSNV', tg: 18 }),
   GWLOG: k('Gerätewagen Logistik', 'GW-L', 'fw', 'fw:2 fw:2', 'logistik strom sauerstoff', 7.6, 2.5, FW, { rad: r, fach: 'logistik', ecke2: 'GW-L' }),
-  HUND: k('Rettungshundestaffel', 'RHS', 'hiorg', 'hund:2 hund:2', 'hund', 5.4, 2, W, { rad: r, fach: 'hund' }),
+  HUND: k('Rettungshunde Fläche und Trümmer', 'RH Fläche', 'hiorg', 'hund:2 hund:2', 'hund flaechensuche', 5.4, 2, W, { rad: r, fach: 'hund', ecke: 'Fläche' }),
+  MANTRAIL: k('Mantrailer-Team', 'Mantrailer', 'hiorg', 'hund:2', 'hund trail', 5, 1.9, W, { rad: r, fach: 'hund', ecke: 'Trail' }),
+  GWWR: k('Gerätewagen Wasserrettung', 'GW-WR', 'hiorg', 'wr:2 wr:2', 'wasserrettung boot', 6.8, 2.3, W, { rad: g, fach: 'wasserrettung', ecke: 'GW' }),
+  BOOTKW: k('Zugfahrzeug mit Rettungsboot', 'Bootstrupp', 'hiorg', 'wr:3', 'wasserrettung boot', 10.4, 2.3, W, { rad: g, fach: 'wasserrettung', ecke: 'Boot' }),
+  MTWWR: k('Mannschaftswagen Strömungsrettung', 'SR-Trupp', 'hiorg', 'wr:3 wr:3', 'wasserrettung stroemung', 5.8, 2, W, { rad: r, fach: 'wasserrettung', ecke: 'SR' }),
+  GWTAUCH: k('Gerätewagen Tauchen', 'Tauchtrupp', 'hiorg', 'wr:2 wr:3', 'wasserrettung tauchen', 6.6, 2.3, W, { rad: r, fach: 'wasserrettung', ecke: 'Tauch' }),
+  KDOWWR: k('Führungstrupp Wasserrettung', 'KdoW WR', 'hiorg', 'fuehr:3', 'fuehrung', 4.8, 1.9, W, { rad: r, fach: 'wasserrettung', ecke: 'Fü' }),
   RTH: k('Rettungshubschrauber', 'RTH', 'hiorg', 'arzt:2', 'transport luft arzt', 12, 2.4, '#f2b705', { form: 'formation', fach: 'hubschrauber' }, { platz: 1, sk: [1, 2], luft: true, rd: true }),
   ITH: k('Intensivtransporthubschrauber', 'ITH', 'hiorg', 'arzt:2', 'transport luft arzt', 13, 2.6, '#d9362b', { form: 'formation', fach: 'hubschrauber' }, { platz: 1, sk: [1, 2], luft: true, rd: true }),
   MTWTHW: k('Mannschaftstransportwagen Zugtrupp', 'MTW ZTr', 'thw', 'fuehr:2 thw:2', 'fuehrung', 5.6, 2, TB, { rad: r, text: 'ZTr', traeger: 'THW', ty: 56, tg: 18 }),
@@ -68,7 +74,7 @@ export const ALARM = [
   { id: 'rtw', name: 'Rettungswagen', typen: ['RTW'] }, { id: 'nef', name: 'RTW und Notarzt', typen: ['RTW', 'NEF'] }, { id: 'lz', name: 'Löschzug', typen: ['ELW1', 'HLF20', 'LF20', 'DLK'] }, { id: 'th', name: 'Technische Hilfe', typen: ['ELW1', 'HLF20', 'RW'] },
   { id: 'm1', name: 'MANV 10', typen: ['ELW1', 'HLF20', 'RTW', 'RTW', 'RTW', 'NEF', 'LNA', 'ORGL', 'GWSAN'] }, { id: 'm2', name: 'MANV 25', typen: ['ELW1', 'HLF20', 'LF20', 'LF20', 'RTW', 'RTW', 'RTW', 'RTW', 'RTW', 'KTWB', 'KTWB', 'NEF', 'NEF', 'LNA', 'ORGL', 'GWSAN', 'MTWSAN', 'ELWSAN', 'FUSTW'] },
   { id: 'm3', name: 'MANV 50', typen: ['ELW1', 'ELW2', 'HLF20', 'HLF20', 'LF20', 'LF20', 'LF10', 'MTW', 'WLF_MANV', 'RTW', 'RTW', 'RTW', 'RTW', 'RTW', 'RTW', 'KTWB', 'KTWB', 'KTWB', 'KTWB', 'NEF', 'NEF', 'LNA', 'ORGL', 'GWSAN', 'GWSAN', 'MTWSAN', 'MTWSAN', 'ELWSAN', 'GWBT', 'RTH', 'FUSTW', 'GRUKW'] },
-  { id: 'cbrn', name: 'Gefahrstoffzug', typen: ['ELW1', 'HLF20', 'LF20', 'GWG', 'DEKONP', 'ERKKW'] }, { id: 'seg', name: 'SEG Sanität', typen: ['GWSAN', 'MTWSAN', 'KTWB', 'KTWB', 'ELWSAN'] }, { id: 'bt', name: 'Betreuung', typen: ['GWBT', 'BTLKW'] }, { id: 'vpf', name: 'Verpflegung', typen: ['FKH'] }, { id: 'psnv', name: 'PSNV', typen: ['KIT'] }, { id: 'vb', name: 'Verbindung Polizei', typen: ['VBEAMT'] }, { id: 'tz', name: 'Technischer Zug THW', typen: ['MTWTHW', 'GKW', 'MZGW'] }, { id: 'strom', name: 'Strom und Licht', typen: ['NEA', 'LMK'] }, { id: 'hund', name: 'Rettungshunde', typen: ['HUND'] }, { id: 'rth', name: 'Rettungshubschrauber', typen: ['RTH'] }, { id: 'pol', name: 'Polizei Streife', typen: ['FUSTW', 'FUSTW'] }, { id: 'polv', name: 'Verkehrsdienst', typen: ['VUD'] }, { id: 'kdd', name: 'Kripo (KDD)', typen: ['KDD'] }, { id: 'polg', name: 'Polizei geschlossen', typen: ['GRUKW', 'SEK', 'SEK'] },
+  { id: 'cbrn', name: 'Gefahrstoffzug', typen: ['ELW1', 'HLF20', 'LF20', 'GWG', 'DEKONP', 'ERKKW'] }, { id: 'seg', name: 'SEG Sanität', typen: ['GWSAN', 'MTWSAN', 'KTWB', 'KTWB', 'ELWSAN'] }, { id: 'bt', name: 'Betreuung', typen: ['GWBT', 'BTLKW'] }, { id: 'vpf', name: 'Verpflegung', typen: ['FKH'] }, { id: 'psnv', name: 'PSNV', typen: ['KIT'] }, { id: 'vb', name: 'Verbindung Polizei', typen: ['VBEAMT'] }, { id: 'tz', name: 'Technischer Zug THW', typen: ['MTWTHW', 'GKW', 'MZGW'] }, { id: 'strom', name: 'Strom und Licht', typen: ['NEA', 'LMK'] }, { id: 'hund', name: 'Flächensuchhunde', typen: ['HUND'] }, { id: 'trail', name: 'Mantrailer', typen: ['MANTRAIL'] }, { id: 'wr', name: 'Wasserrettung', typen: ['GWWR', 'BOOTKW', 'MTWWR'] }, { id: 'rth', name: 'Rettungshubschrauber', typen: ['RTH'] }, { id: 'pol', name: 'Polizei Streife', typen: ['FUSTW', 'FUSTW'] }, { id: 'polv', name: 'Verkehrsdienst', typen: ['VUD'] }, { id: 'kdd', name: 'Kripo (KDD)', typen: ['KDD'] }, { id: 'polg', name: 'Polizei geschlossen', typen: ['GRUKW', 'SEK', 'SEK'] },
 ];
 
 /** Fachdienst fuer Anfahrt, Bereitstellung und Funk */
@@ -80,9 +86,12 @@ export const UEBERREGIONAL = [
   { id: 'rd', name: 'Überörtlicher Rettungsdienst', text: '4 RTW, 2 KTW, 1 NEF aus den Nachbarkreisen', vorlauf: 1100, typen: ['RTW', 'RTW', 'RTW', 'RTW', 'KTW', 'KTW', 'NEF'] },
   { id: 'mtf', name: 'Medizinische Task Force', text: 'Arztgruppe, GW-San, vier KTW-B und Führung des Bundes', vorlauf: 2400, typen: ['ELWSAN', 'GWSAN', 'GWSAN', 'ARZTKW', 'KTWB', 'KTWB', 'KTWB', 'KTWB', 'MTWSAN'] },
   { id: 'bhp', name: 'Zweiter Behandlungsplatz', text: 'AB-MANV, GW-San, zwei Mannschaftswagen', vorlauf: 1800, typen: ['WLF_MANV', 'GWSAN', 'MTWSAN', 'MTWSAN', 'ARZTKW'] },
-  { id: 'btz', name: 'Betreuungszug Nachbarkreis', text: 'Unterkunft, Feldküche und PSNV für 200 Menschen', vorlauf: 1900, typen: ['ELWSAN', 'GWBT', 'BTLKW', 'BTLKW', 'FKH', 'KIT'] },
+  { id: 'btz', name: 'Fachdienst Betreuung: Betreuungszug', text: 'Unterkunft, Feldküche und PSNV für 200 Menschen', vorlauf: 1900, typen: ['ELWSAN', 'GWBT', 'BTLKW', 'BTLKW', 'FKH', 'KIT'] },
   { id: 'fwb', name: 'Feuerwehrbereitschaft', text: 'Zwei Löschzüge mit Führung und Logistik', vorlauf: 1700, typen: ['ELW2', 'HLF20', 'LF20', 'LF20', 'DLK', 'TLF', 'TLF', 'SW', 'GWLOG'] },
   { id: 'thw', name: 'Technischer Zug THW Nachbarort', text: 'Zugtrupp, Bergung, Notversorgung, Strom', vorlauf: 2000, typen: ['MTWTHW', 'GKW', 'GKW', 'MZGW', 'NEA', 'LMK'] },
   { id: 'pol', name: 'Bereitschaftspolizei', text: 'Ein Zug mit sechs Halbgruppen', vorlauf: 1500, typen: ['GRUKW', 'POLBUS', 'POLBUS', 'POLBUS', 'POLBUS', 'POLBUS', 'POLBUS'] },
+  { id: 'wrz', name: 'Fachdienst Wasserrettung: Wasserrettungszug', text: 'Führung, zwei Bootstrupps, Strömungsretter und Taucher', vorlauf: 1500, typen: ['KDOWWR', 'BOOTKW', 'GWWR', 'MTWWR', 'GWTAUCH'] },
+  { id: 'sanz', name: 'Fachdienst Sanität: Sanitätszug', text: 'Arzttrupp, GW-San, Transport und Führung', vorlauf: 1600, typen: ['ELWSAN', 'ARZTKW', 'GWSAN', 'MTWSAN', 'KTWB', 'KTWB'] },
+  { id: 'rhz', name: 'Rettungshundezug', text: 'Vier Teams Fläche und Trümmer, zwei Mantrailer', vorlauf: 1500, typen: ['HUND', 'HUND', 'MANTRAIL', 'MANTRAIL'] },
   { id: 'luft', name: 'Weitere Luftrettung', text: 'Zwei zusätzliche Rettungshubschrauber', vorlauf: 900, typen: ['RTH', 'ITH'] },
 ];

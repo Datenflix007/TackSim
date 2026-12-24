@@ -562,3 +562,8 @@ Nachgezeichnet nach den „Empfehlungen für Taktische Zeichen im Bevölkerungss
 | E.18 | <img src="svg/E_18-rettungshubschrauber.svg" width="72" alt=""> | Rettungshubschrauber | – |
 | E.19 | <img src="svg/E_19-verteilpunkt-uebergabepunkt.svg" width="72" alt=""> | Verteilpunkt/Übergabepunkt | – |
 | E.20 | <img src="svg/E_20-gefahr-durch-bewaffnete-person-gefahrenbereich-polizei.svg" width="72" alt=""> | Gefahr durch bewaffnete Person (Gefahrenbereich Polizei) | – |
+| E.21 | <img src="svg/E_21-katastrophenschutz-leuchtturm-anlaufstelle-mit-notstrom.svg" width="72" alt=""> | Katastrophenschutz-Leuchtturm (Anlaufstelle mit Notstrom) | – |
+| E.22 | <img src="svg/E_22-katastrophenschutz-informationspunkt.svg" width="72" alt=""> | Katastrophenschutz-Informationspunkt | – |
+| E.23 | <img src="svg/E_23-sandsackfuellplatz.svg" width="72" alt=""> | Sandsackfüllplatz | – |
+| E.24 | <img src="svg/E_24-busse-fuer-evakuierung.svg" width="72" alt=""> | Busse für Evakuierung | – |
+| E.25 | <img src="svg/E_25-rettungshundeteam-flaeche-oder-mantrailer.svg" width="72" alt=""> | Rettungshundeteam (Fläche oder Mantrailer) | – |

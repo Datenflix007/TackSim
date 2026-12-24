@@ -6,8 +6,8 @@ import { fischgraet, MASSE } from './parken.js';
 import { STELLEN } from '../data/tafeln.js';
 
 /** Platzbedarf je Stelle in lokalen Metern [u0, v0, u1, v1] */
-export const MASS = { pa: [-23, -6, 15, 12], bhp: [-28, -17, 24, 19], uhs: [-7, -5, 7, 5], rmhp: [-20, -13, 20, 13], br: [-23, -15, 23, 15], dekon: [-11, -6, 18, 6], betreuung: [-8, -5, 8, 5], triage: [-7, -5, 7, 5], unterkunft: [-14, -8, 14, 8], verpflegung: [-8, -5, 8, 5], psnv: [-5, -4, 5, 4], hlp: [-13, -13, 13, 13], el: [-4, 0, 4, 6], eal: [-4, 0, 4, 6], tot: [-6, -4, 6, 4], presse: [-6, -4, 6, 4], sammel: [-7, -5, 7, 5] };
-const FEST = ['pa', 'bhp', 'uhs', 'dekon', 'betreuung', 'triage', 'unterkunft', 'verpflegung']; const PARK = ['rmhp', 'br'];
+export const MASS = { pa: [-23, -6, 15, 12], bhp: [-28, -17, 24, 19], uhs: [-7, -5, 7, 5], rmhp: [-20, -13, 20, 13], br: [-23, -15, 23, 15], dekon: [-11, -6, 18, 6], betreuung: [-8, -5, 8, 5], leuchtturm: [-8, -5, 8, 5], infopunkt: [-3, -3, 3, 3], sandsack: [-8, -6, 8, 6], triage: [-7, -5, 7, 5], unterkunft: [-14, -8, 14, 8], verpflegung: [-8, -5, 8, 5], psnv: [-5, -4, 5, 4], hlp: [-13, -13, 13, 13], el: [-4, 0, 4, 6], eal: [-4, 0, 4, 6], tot: [-6, -4, 6, 4], presse: [-6, -4, 6, 4], sammel: [-7, -5, 7, 5] };
+const FEST = ['pa', 'bhp', 'uhs', 'dekon', 'betreuung', 'leuchtturm', 'sandsack', 'triage', 'unterkunft', 'verpflegung']; const PARK = ['rmhp', 'br'];
 const HIMMEL = ['Osten', 'Südosten', 'Süden', 'Südwesten', 'Westen', 'Nordwesten', 'Norden', 'Nordosten'];
 export const himmel = (g) => HIMMEL[Math.round(((g % 360) + 360) % 360 / 45) % 8];
 const STAND = { buehne: [15, 9], festzelt: [22, 12], fahrgeschaeft: [11, 11], eingang: [7, 2.4], backstage: [8, 5], stand: [5, 3.2] };
@@ -122,7 +122,7 @@ export const raum = {
     if (d.art === 'begleitung') { f.status = 8; f.warte = this.D(240); return; }
     if (d.art === 'uebergabe') { f.status = 4; this.uebergibShuttle(f); return; }
     if (d.art === 'laden') { f.status = 4; this.ladeNaechsten(f); return; }
-    if (d.art === 'taxi') return this.taxiAngekommen(f); if (f.extern) return this.externAngekommen(f); f.status = 4; if (f.mitbringsel && l) { this.gibMitbringsel(f, l); f.vorratBei = l.id; } if (!l) { for (const t of f.trupps) this.T[t].lage = null; if (d.art === 'halt' && !f.standort) this.absitzen(f); return; } for (const t of f.trupps) this.T[t].lage = l.id; this.entladeVorrat(f);
+    if (d.art === 'evak') return this.evakAngekommen(f); if (d.art === 'taxi') return this.taxiAngekommen(f); if (f.extern) return this.externAngekommen(f); f.status = 4; if (f.mitbringsel && l) { this.gibMitbringsel(f, l); f.vorratBei = l.id; } if (!l) { for (const t of f.trupps) this.T[t].lage = null; if (d.art === 'halt' && !f.standort) this.absitzen(f); return; } for (const t of f.trupps) this.T[t].lage = l.id; this.entladeVorrat(f);
     if (l?.art === 'sanfall' && d.art !== 'stehen' && this.fzAmSanfall(f, l)) { l.erste ||= f.id; return; }
     const S = f.stelle && this.S[f.stelle]; const vorn = !S || !PARK.includes(S.typ);
     if (!l.erste && vorn) { l.erste = f.id; l.eintreffen = this.t; if (l.status === 'offen') l.status = 'aktiv'; if (l.art !== 'sanfall') this.sprich(f.ruf, `Einsatzstelle an. ${l.sicht || 'Erkundung läuft.'}`, { prio: 2, x: l.x, y: l.y }); }

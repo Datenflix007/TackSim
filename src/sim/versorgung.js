@@ -47,6 +47,6 @@ export const versorgung = {
   /** Was macht der Trupp gerade? Fuer Anzeige und Karte */
   taetigkeit(t) { const p = t.auf?.pat && this.P[t.auf.pat]; if (!p || p.zustand <= 0) return null; const S = schritteVon(p.fall), n = Math.min(S.length - 1, p.schritt || 0); return (p.schritt || 0) >= S.length ? 'betreut und überwacht' : p.fehlt ? `wartet auf ${ARTIKEL[p.fehlt][0]}` : S[n][0]; },
   /** Weg durch Eingang und Ausgang des Behandlungsplatzes */
-  bhpRein(s) { return s?.typ === 'bhp' ? [{ g: { s: s.id, u: -26, v: 0 } }, { w: 7, txt: 'Eingangssichtung am Behandlungsplatz' }, { g: { s: s.id, u: 0, v: 0 } }] : []; },
-  bhpRaus(s) { return s?.typ === 'bhp' ? [{ g: { s: s.id, u: 0, v: 0 } }, { g: { s: s.id, u: 24, v: 0 } }, { w: 6, txt: 'Registrierung am Ausgang' }] : []; },
+  bhpRein(s) { return s?.typ === 'bhp' ? [{ g: { s: s.id, u: -24.5, v: 0 } }, { w: 7, txt: 'Eingangssichtung am Behandlungsplatz' }, { g: { s: s.id, u: 0, v: 0 } }] : []; },
+  bhpRaus(s, pid) { return s?.typ === 'bhp' ? [{ g: { s: s.id, u: 0, v: 0 } }, { g: { s: s.id, u: 24.5, v: 0 } }, { f: 'ausgang', a: [s.id, pid] }] : []; },
 };

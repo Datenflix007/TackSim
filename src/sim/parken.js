@@ -36,4 +36,5 @@ export function fischgraet(P, mass, frei = () => true) {
   return { ...best, m2: Math.round(flaeche(P)) };
 }
 /** Stellplatzmasse: Rettungsmittel sind kuerzer als Grossfahrzeuge */
-export const MASSE = { rmhp: { l: 7.2, b: 3.3 }, br: { l: 10, b: 3.7 } };
+export const MASSE = { rmhp: { l: 7.2, b: 3.3 }, br: { l: 10, b: 3.7 }, fuehr: { l: 8.6, b: 3.4 } };
+export const masse = (s) => MASSE[s.fuer === 'fuehr' ? 'fuehr' : s.typ];

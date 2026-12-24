@@ -30,7 +30,7 @@ export const fuehrung = {
       l.belastung = Math.min(100, (l.belastung || 0) + (l.nKraefte > 3 ? 0.006 : 0) * (this.real ? 0.4 : 1) + (this.wetter === 'hitze' ? 0.006 : 0)); }
   },
   /** S3 zieht Kraefte vor, sobald vorn Arbeit offen ist */
-  s3Tick(l) { const frei = Object.values(this.T).some((t) => t.lage === l.id && !t.im && !t.auf && ['fw', 'thw'].includes(t.art)); if (frei) return; const f = Object.values(this.F).find((q) => q.lage === l.id && q.status === 4 && q.stelle && this.S[q.stelle]?.typ === 'br' && ['fw', 'thw'].includes(TYPEN[q.typ].org) && !q.abgerufen); if (f && this.bedarf(l).some((b) => b.prio > 6 && b.wer.includes('fw'))) { l.stab.S3.gemacht++; this.sprich('S3', `${f.ruf} aus dem Bereitstellungsraum vorziehen.`, { an: f.ruf, rolle: 'el', prio: 0 }); this.abrufen(f.id); } },
+  s3Tick(l) { const frei = Object.values(this.T).some((t) => t.lage === l.id && !t.im && !t.auf && ['fw', 'thw'].includes(t.art)); if (frei) return; const f = Object.values(this.F).find((q) => q.lage === l.id && q.status === 4 && q.stelle && this.S[q.stelle]?.typ === 'br' && this.S[q.stelle].fuer !== 'fuehr' && ['fw', 'thw'].includes(TYPEN[q.typ].org) && !q.abgerufen); if (f && this.bedarf(l).some((b) => b.prio > 6 && b.wer.includes('fw'))) { l.stab.S3.gemacht++; this.sprich('S3', `${f.ruf} aus dem Bereitstellungsraum vorziehen.`, { an: f.ruf, rolle: 'el', prio: 0 }); this.abrufen(f.id); } },
   s4Tick(l) { if (this.mikro < 2) return; for (const k of ['pak', 'o2', 'verband', 'sprit']) if (this.anteil(l, k) < 35 && !(l.bestellt?.[k] > this.t)) { l.stab.S4.gemacht++; this.fordereMaterial(l.id, k, 'S4'); return; } },
 
   /* ---------- Entscheidungen ---------- */

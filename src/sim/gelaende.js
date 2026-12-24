@@ -3,7 +3,7 @@ import { rahmen, inPoly } from '../karte/geo.js';
 import { BREITE } from '../karte/graph.js';
 export class Gelaende {
   constructor(k) {
-    const [x0, y0, x1, y1] = k.grenzen; this.x0 = x0 - 60; this.y0 = y0 - 60; const b = x1 - x0 + 120, h = y1 - y0 + 120; this.c = Math.max(3, Math.sqrt(b * h / 2.6e6)); this.W = Math.ceil(b / this.c); this.H = Math.ceil(h / this.c); this.g = new Uint8Array(this.W * this.H).fill(1);
+    const [x0, y0, x1, y1] = k.grenzen; this.x0 = x0 - 60; this.y0 = y0 - 60; const b = x1 - x0 + 120, h = y1 - y0 + 120; this.c = Math.max(3, Math.sqrt(b * h / 3.2e6)); this.W = Math.ceil(b / this.c); this.H = Math.ceil(h / this.c); this.g = new Uint8Array(this.W * this.H).fill(1);
     const poly = (P, v) => { const [a, c, d, e] = rahmen(P); for (let j = this.j(c); j <= this.j(e); j++) for (let i = this.i(a); i <= this.i(d); i++) if (inPoly(this.x0 + (i + 0.5) * this.c, this.y0 + (j + 0.5) * this.c, P)) this.g[j * this.W + i] = v; };
     const linie = (P, br, v) => { for (let n = 1; n < P.length; n++) { const [ax, ay] = P[n - 1], [bx, by] = P[n], L = Math.hypot(bx - ax, by - ay), st = Math.max(1, Math.ceil(L / this.c)); const R = Math.ceil(br / 2 / this.c); for (let s = 0; s <= st; s++) { const x = ax + (bx - ax) * s / st, y = ay + (by - ay) * s / st; for (let p = -R; p <= R; p++) for (let q = -R; q <= R; q++) if (Math.hypot(p, q) * this.c <= br / 2 + this.c * 0.4) this.g[this.j(y + q * this.c) * this.W + this.i(x + p * this.c)] = v; } } };
     for (const f of k.flaechen) if (f.typ === 'wasser') poly(f.pkt, 0); for (const l of k.linien) if (l.typ === 'fluss') linie(l.pkt, l.breite || 14, 0); for (const g of k.gebaeude) poly(g.pkt, 9); for (const s of k.strassen) if (s.typ !== 'weg' || s.bruecke) linie(s.pkt, BREITE[s.typ] || 5, 1);

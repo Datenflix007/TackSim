@@ -11,7 +11,7 @@ export const funkwesen = {
   sprich(von, text, o = {}) {
     let kreis = o.kreis || (o.rolle === 'anrufer' ? 'tel' : null);
     if (!kreis) { const f = Object.values(this.F).find((q) => q.ruf === von); kreis = f ? (DIENST[TYPEN[f.typ].org] === 'pol' ? 'pol' : 'bos') : POLNAMEN.test(von) ? 'pol' : 'bos'; }
-    const m = { t: this.t, von, an: o.an || this.el, text, prio: o.prio ?? 1, rolle: o.rolle || 'einheit', x: o.x, y: o.y, dringend: !!o.dringend, kreis };
+    const m = { t: this.t, von, an: o.an || this.el, text, prio: o.prio ?? 1, rolle: o.rolle || 'einheit', x: o.x, y: o.y, dringend: !!o.dringend, kreis, lage: this.lageVonSpruch(von, o) };
     this.verkehr = (this.verkehr || 0) + 0.035;
     if (kreis === 'pol' && !o.offen) {
       const weg = this.polVerbindung(o.lage);
@@ -19,7 +19,7 @@ export const funkwesen = {
     }
     if (!m.fremd && kreis !== 'tel' && !o.klar && m.rolle === 'einheit') m.text = this.verrauscht(text, m.prio);
     if (kreis === 'tel' && !o.klar) m.text = this.verrauscht(text, 1, 0.12);
-    this.funk.push(m); if (this.funk.length > 600) this.funk.splice(0, 100); this.melde('funk', m); return m;
+    this.funk.push(m); this.notiere(m); if (this.funk.length > 600) this.funk.splice(0, 100); this.melde('funk', m); return m;
   },
   /** Meldung aus dem Polizeifunk erreicht die Einsatzleitung verspaetet ueber die Leitstelle */
   polMeldung(von, text, x, y) { this.sprich('Leitstelle', `Von der Polizei: ${text}`, { prio: 3, rolle: 'lst', x, y, kreis: 'bos' }); },

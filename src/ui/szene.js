@@ -1,6 +1,6 @@
 // Zeichnet Lage, Kraefte, Patienten und Gefahren ueber der Karte. Detailgrad haengt stufenlos vom Zoom ab:
 // weit weg taktische Formationen (Zug, Gruppe), dann Einzelfahrzeuge, ganz nah Trupps, Personen, Zelte.
-import { handgriffSzene } from './szene-handgriffe.js';
+import { ordnungSzene } from './szene-ordnung.js'; import { handgriffSzene } from './szene-handgriffe.js';
 import { verkehrBild } from './szene-verkehr.js'; import { autoBild } from './szene-autos.js'; import { nahSzene } from './szene-nah.js'; import { katsSzene } from './szene-kats.js';
 import { setze, svg, person } from '../zeichen/baukasten.js';
 import { NACH_NR, PA, PAARZT, patientZeichen, PERSON } from '../zeichen/katalog.js';
@@ -31,7 +31,7 @@ export class Szene {
   sichtbar(x, y, r = 30) { const [X, Y] = this.zuPx(x, y), p = r * this.s.z + 60; return X > -p && Y > -p && X < this.s.w + p && Y < this.s.h + p; }
 
   zeichne(dt, eilig, laeuft) {
-    this.zeit += dt; const { c, s } = this; const sim = this.sim; const fertig = this.bild.zeichne(c, s, this.dpr, eilig); this.treffer = []; this.belegt.length = 0; this.nachher = null; if (!sim) return fertig;
+    dt = Math.max(0, dt); this.zeit += dt; const { c, s } = this; const sim = this.sim; const fertig = this.bild.zeichne(c, s, this.dpr, eilig); this.treffer = []; this.belegt.length = 0; this.nachher = null; if (!sim) return fertig;
     const z = s.z; this.namen = new Set(); this.welt(); if (!this.blind) this._verkehr(laeuft ? dt * Math.min(3, laeuft) : 0); this._innenraum(); this._flut(); this._brueckenBild(); this._ortsteile(); if (!this.blind) this._verbund(); this._suche(); this._wasserrettung(); this._veranstaltung(laeuft ? dt : 0); this._tore(); this._zonen(); this._flaechen(); if (this.optionen.fuehrung) this._fuehrung(); this._stellenBoden(); if (z > 0.5) this._objekte(); this._barrieren(); this._rand(); this._handgriffe(); if (z > 1.1) this._schlaeuche(); if (z >= 1.7 && !this.blind) this._personen(); this._feuer(laeuft ? dt : 0); if (z >= 2) this._fahrzeugeNah(); this._stellenDach(); if (!this.blind) this._anlaufNah();
     this._nacht(); if (this.optionen.fuehrung) for (const l of Object.values(sim.L)) if (l.anfahrt && l.status !== 'beendet') this._anfahrtsPfeile(l); this._wetter(dt); this.schirm(); this._wege(); this._marker(); if (this.optionen.fuehrung) this._fuehrungText(); this._auswahl(); this._entwurf(); for (const f of this.nachher || []) f(); this._hervor(); this._effekte(dt); return fertig;
   }
@@ -112,4 +112,4 @@ export class Szene {
   _effekte(dt) { const { c } = this; for (let i = this.effekte.length - 1; i >= 0; i--) { const e = this.effekte[i]; e.a += dt; if (e.a > 0.9) { this.effekte.splice(i, 1); continue; } const [X, Y] = this.zuPx(e.x, e.y); c.globalAlpha = 1 - e.a / 0.9; c.strokeStyle = e.farbe; c.lineWidth = 3; c.beginPath(); c.arc(X, Y, 6 + e.a * 34, 0, TAU); c.stroke(); c.globalAlpha = 1; } }
   finde(X, Y, arten) { let b = null, bs = -1e9; for (const t of this.treffer) { if (arten && !arten.includes(t.art)) continue; const d = Math.hypot(t.X - X, t.Y - Y); if (d > t.r + 5) continue; const s = t.pr * 10 - d; if (s > bs) { bs = s; b = t; } } return b; }
 }
-Object.assign(Szene.prototype, autoBild, lageSzene, verbandSzene, verkehrBild, nahSzene, katsSzene, handgriffSzene);
+Object.assign(Szene.prototype, autoBild, lageSzene, verbandSzene, verkehrBild, nahSzene, katsSzene, handgriffSzene, ordnungSzene);

@@ -27,6 +27,8 @@ Meter relativ zum Kartenursprung, **x nach Osten, y nach Süden** (Bildschirmric
   veranstaltungen:[…], szenarien:[…] }
 ```
 
+Optional `hoehen: { basis, berge: [[x, y, Radius, Höhe], …] }`. `src/karte/relief.js` rechnet daraus Höhe, Steigung, Höhenlinien und Schummerung. Fahrzeuge werden ab 5 % Steigung langsamer. Das Umland von Auenstadt kommt aus `tools/umland.mjs` und wird nach der Stadt angehängt, damit deren Bebauung gleich bleibt.
+
 ## Patient
 `befund` ist die Grundlage für mSTaRT:
 `{gehfaehig:bool, atmung:bool, atmungNachFreimachen:bool, af:int, radialis:bool, rekap:number, spritzendeBlutung:bool, befolgtAnweisungen:bool, stridor:bool, toedlicheVerletzung:bool}`
@@ -46,6 +48,13 @@ Jede Datei exportiert ein Array von Zeilen `{id, name, gruppe, stichwort, ort, a
 ## Module des Simulationskerns
 `Sim` in `sim.js` hält den Zustand und den Takt. Fachliche Teile hängen als Methodensammlungen am Prototyp:
 `auftraege.js` (Auftragstaktik, Transport, Wachdienst), `raum.js` (Anfahrten, Fahrwege, Flächen, Gebäudenutzung), `parken.js` (Fischgrätmuster), `fuehrung.js` (Stab, Abschnitte, Entscheidungen, Material, Einzelbefehle), `abschluss.js` (Einrücken, Leichenschau, Medien, Sperren, Nachforderungen), `funkwesen.js` (Funkkreise, FMS-Status, Netzlast), `umwelt.js` (Wetter, Besucher, Betreuung, Endlosdienst, überregionale Kräfte), `bedienung.js` (Eingriffe der Oberfläche, Liste `BEFEHLE`), `tore.js` (Zaun, Zufahrtstore, Alarmstufen), `logistik.js` (Tanken, Besorgungen, externe Dienste), `infektion.js` (Schutzstufen, Desinfektion), `leitstelle.js` (Statusbuchstaben, Funktionen, Automatik), `versorgung.js` (Behandlungsschritte, Material am Patienten).
+
+## Ordnung an den Stellen (`ordnung.js`, `src/ui/szene-ordnung.js`, `src/ui/doku-ansicht.js`)
+- **Bettenplan:** `bettOrt(s, nr)` rechnet Platznummern in lokale Koordinaten um. BHP: Bereich = nr / 18 nach `BHPZONE`. Ablage: 0–9 je Modul liegend, ab 100 sitzend. `freiesBett` sucht den nächsten freien Platz.
+- **Ladezone:** `ladezone(s)` legt bis zu vier Plätze am Ausgang an (`s.lade`), bei Platzmangel seitlich oder an der Straße. `bestelle` vergibt nur freie Plätze, sonst merkt sich das Fahrzeug den Auftrag in `f.wunschLaden` und `ladeTick` zieht es nach. `f.slot.n` ab 1000 sind Ladeplätze, ab 2000 Stellreihen für Betriebsfahrzeuge.
+- **Ausgangssichtung:** `f_ausgang` reiht die Trupps am Tisch hintereinander (`s.tischBis`), `f_ausgecheckt` schreibt Zeit und Rettungsmittel in den Bogen.
+- **Bögen:** `s.bogen` je Stelle, `bogenTick` führt Ein- und Ausgang nach. `this.etb` sammelt Funksprüche je Lage, `this.notizen` eigene Einträge.
+- **Klinik:** `alarmiereKlinik` erhöht die Betten in drei Stufen auf das 1,4-, 1,9- und 2,5-Fache. Zeiten und Faktoren sind Annahmen.
 
 ## Funktionen und Automatik
 `sim.mensch = {lst, el}` sagt, welche Funktion ein Mensch besetzt. `rollenTick` beantwortet Anfragen der unbesetzten Seite und ruft `lstKi` oder `elKi`. `sim.sieht(anfrage, rolle)` entscheidet, wem eine Anfrage gezeigt wird. Die Spielansicht ruft Befehle über eine Hülle auf (`zentrale.js`, `huelle`), die mit `darf` aus `abgleich.js` prüft; `simRoh` ist die ungeprüfte Simulation und wird vom Netz benutzt.

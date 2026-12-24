@@ -1,5 +1,5 @@
 // Simulationskern (ohne DOM). Alle Zustaende sind einfache Objekte mit Kennungen, damit Speichern/Laden per JSON geht.
-import { uebung } from './uebung.js'; import { ordnung } from './ordnung.js'; import { krisenstab } from './krisenstab.js'; import { handgriffe } from './handgriffe.js';
+import { uebung } from './uebung.js'; import { ordnung } from './ordnung.js'; import { fest } from './fest.js'; import { krisenstab } from './krisenstab.js'; import { handgriffe } from './handgriffe.js';
 import { Graph } from '../karte/graph.js';
 import { zufall, abst, inPoly, mitte } from '../karte/geo.js';
 import { Gelaende } from './gelaende.js';
@@ -200,5 +200,5 @@ export class Sim {
   speichern() { const o = {}; for (const k of ['t', 'seed', 'nr', 'uhr', 'real', 'F', 'T', 'P', 'L', 'S', 'G', 'B', 'funk', 'anfragen', 'plan', 'notizen', 'wind', 'wetter', 'titel', 'modus', 'einsatzdichte', 'naechste', 'veranst', 'beendet', 'el', 'hinweise', 'einspielAuto', 'naechsteEinsp', 'auto', 'wachen', 'kliniken', 'entscheidungen', 'zeichnung', 'szenario', 'haerte', 'mikro', 'vertrauen', 'netz', 'verkehr', 'status', 'getrennt', 'wetterAuto', 'naechstesWetter', 'naechsteEnt', 'uebergang', 'dmo', 'endlos', 'gehabt', 'netzExtra', 'ueberUnterwegs', 'ueberNr', 'mensch', 'lstBelegt', 'externNr', 'planung', 'staus', 'ohneVerkehr', 'gehabtZ', 'etb', 'notizen', 'kats', 'bezirke', 'warnungen', 'notrufAn', 'anrufe', 'stopp', 'naechsterZutritt']) o[k] = this[k]; return JSON.parse(JSON.stringify(o)); }
   static laden(karte, o) { const s = new Sim({ ...karte, wachen: [] }, {}); Object.assign(s, JSON.parse(JSON.stringify(o))); s.B ||= {}; s.mensch ||= { lst: true, el: true }; s.karte = karte; s.orte = s.sucheOrte(); s.r = zufall(s.seed + Math.floor(s.t)); for (const k of Object.values(s.S)) if (k.typ === 'rmhp' || k.typ === 'br') if (!k.park) s.legeAus(k); if (s.kats) for (const q of s.flussbruecken()) if (s.kats.bruecken?.[q.e]) { s.graph.zu.add(q.e); s.gel.sperre(q.a, q.b, q.br + 3, true); } for (const e of s.kats?.gesperrt || []) s.graph.sperr.add(e); s.hindernisse(); return s; }
 }
-Object.assign(Sim.prototype, auftraege, einspielungen, auswertung, raum, fuehrung, funkwesen, umwelt, abschluss, tore, infektion, logistik, leitstelle, versorgung, wachdienst, verkehr, katastrophe, suche, notruf, uebung, handgriffe, krisenstab, ordnung);
+Object.assign(Sim.prototype, auftraege, einspielungen, auswertung, raum, fuehrung, funkwesen, umwelt, abschluss, tore, infektion, logistik, leitstelle, versorgung, wachdienst, verkehr, katastrophe, suche, notruf, uebung, handgriffe, krisenstab, ordnung, fest);
 export { FALL, STELLEN, TYPEN, ALARM, SK, mstart, inPoly, mitte };

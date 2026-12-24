@@ -65,6 +65,12 @@ Jede Datei exportiert ein Array von Zeilen `{id, name, gruppe, stichwort, ort, a
 ## Fahrwege
 `Gelaende.fz` ist ein Kostengitter (0 gesperrt, 1 Straße, 2 befestigt, 3 Hof, 4 Wiese, 7 Acker). `fahrroute` verbindet Straßenrouting mit Gitterwegsuche für Anfang und Ende. Häuser, Wasser, Wald und Gleise bleiben gesperrt, Stände und Zelte kommen über `setzeHindernisse` dazu. Um Veranstaltungsgelände liegt ein Zaun (`setzeZaun`), `torroute` wählt das günstigste Tor.
 
+## Festgelände (`fest.js`, `src/data/fest.js`, `src/ui/szene-fest.js`)
+
+`festStaende` legt Budengassen auf jede Fläche, `meilenAufbau` reiht Stände und Weingüter an einer Straße auf (`karte.weinmeile`, sonst ein passender Straßenzug), `festivalAufbau` nutzt die Koordinaten aus `FESTIVAL` und gilt nur für die Karte Auenstadt. Andere Karten bekommen für das Festival ihren Festplatz. `V.wege` sind Rettungswege: Sie werden in `gelaende.js` als Platten eingetragen, `tore.js` gibt ihnen mehr Tempo und lässt im Innenzaun Lücken. `V.posten` sind Standpunkte. Trupps in Bereitschaft warten dort, `t.stand` legt einen Standpunkt oder `'uhs'` fest, sonst verteilt `standVon` automatisch. Das Programm (`V.programm`) steuert Durchsagen, Zulauf und die Bewegung des Publikums.
+
+Die Szenenmodule teilen sich einen Prototyp. Gleiche Methodennamen in zwei Modulen überschreiben sich gegenseitig, `test/version10.test.mjs` prüft das.
+
 ## Wachdienst (`wachdienst.js`, `verkehr.js`)
 `sim.planung` hält die Zeit an, bis `starteDienst` kommt. Besetzt kein Mensch die Einsatzleitung, startet der Dienst sofort. Trupps haben `modus` `streife|bereit|trage`. `veranst.transport` steuert, ob eigene Fahrzeuge in die Klinik fahren.
 

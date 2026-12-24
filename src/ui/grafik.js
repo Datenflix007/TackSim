@@ -129,7 +129,7 @@ const FORM = {
   POLBUS: 'bus', RTW: 'koffer',
   HLF20: 'lkw', LF20: 'lkw', LF10: 'lkw', TSFW: 'lkw', TLF: 'lkw', RW: 'lkw', SW: 'lkw', GWG: 'lkw', DEKONP: 'lkw', ELW2: 'lkw', GKW: 'lkw', MZGW: 'lkw', NEA: 'lkw', LMK: 'lkw', BTLKW: 'lkw', GWLOG: 'lkw',
   GWSAN: 'lkw', ABSCHLEPP: 'lkw', BAUHOF: 'lkw', BUS: 'reisebus', BESTATTER: 'pkw', KVD: 'pkw', KDD: 'pkw', STADTWERKE: 'bus', ITW: 'koffer', SRTW: 'koffer', VUD: 'bus', DHF: 'bus', ARZTKW: 'bus',
-  DLK: 'dlk', WLF_MANV: 'wlf', WLF_LOG: 'wlf', FKH: 'fkh', UTV: 'utv', RTH: 'heli', ITH: 'heli',
+  DLK: 'dlk', WLF_MANV: 'wlf', WLF_LOG: 'wlf', FKH: 'fkh', UTV: 'utv', ATV: 'atv', RTH: 'heli', ITH: 'heli',
 };
 const formVon = (typ, T) => FORM[typ] || (T.luft ? 'heli' : T.l < 5.2 ? 'pkw' : T.l < 6.4 ? 'bus' : 'lkw');
 
@@ -498,6 +498,20 @@ function maleUtv(c, typ, F, L_, B, L) {
   return { dachX: v - 0.36, dachB: 0, labelY: 0.56, grund: g };
 }
 
+/** Quad: vier Ballonreifen, weiss-oranger Rumpf, eine Person im Sattel, Rucksack und Blaulicht am Heck */
+function maleAtv(c, typ, F, L_, B, L) {
+  const h = -L_ / 2, v = L_ / 2, x1 = h + 0.42, x2 = v - 0.42;
+  for (const x of [x1, x2]) for (const s of [-1, 1]) { rr(c, x - 0.36, s * (B / 2 - 0.17) - 0.17, 0.72, 0.34, 0.13, '#17181b', '#000', 0.02); for (let u = x - 0.28; u < x + 0.32; u += 0.12) linie(c, [[u, s * (B / 2 - 0.3)], [u + 0.05, s * (B / 2 - 0.03)]], '#44474d', 0.04); }
+  linie(c, [[x1, -B / 2 + 0.3], [x1, B / 2 - 0.3]], '#2a2d31', 0.09); linie(c, [[x2, -B / 2 + 0.3], [x2, B / 2 - 0.3]], '#2a2d31', 0.09); rr(c, x1 + 0.3, -B / 2 + 0.2, x2 - x1 - 0.6, B - 0.4, 0.06, '#2b2e33');
+  for (const x of [x1, x2]) for (const s of [-1, 1]) rr(c, x - 0.3, s < 0 ? -B / 2 + 0.16 : B / 2 - 0.42, 0.62, 0.26, 0.1, '#f4f2ec', '#777', 0.02); for (const s of [-1, 1]) { rr(c, x2 - 0.28, s < 0 ? -B / 2 + 0.2 : B / 2 - 0.3, 0.5, 0.1, 0.04, '#ee5a1c'); rr(c, x1 - 0.2, s < 0 ? -B / 2 + 0.2 : B / 2 - 0.3, 0.42, 0.1, 0.04, '#ee5a1c'); }
+  blech(c, h + 0.14, -0.2, L_ - 0.26, 0.4, 0.14, '#f1efe8'); rr(c, v - 0.52, -0.24, 0.42, 0.48, 0.1, '#ee5a1c', '#7a2a08', 0.02); for (let u = v - 0.36; u < v - 0.04; u += 0.09) linie(c, [[u, -0.27], [u, 0.27]], '#1c1e21', 0.03);
+  rr(c, h + 0.62, -0.17, 0.78, 0.34, 0.12, '#1f2125'); linie(c, [[v - 0.78, -0.4], [v - 0.7, 0], [v - 0.78, 0.4]], '#111', 0.06);
+  /* Fahrer mit Helm, Rucksack mit Leuchtstreifen, Blaulichtstab */
+  oval(c, h + 1.02, 0, 0.2, 0.3, '#e8472a'); for (const s of [-1, 1]) linie(c, [[h + 1.06, s * 0.24], [v - 0.8, s * 0.36]], '#e8472a', 0.13); re(c, h + 0.94, -0.28, 0.05, 0.56, '#f2f5ee'); kreis(c, h + 1.06, 0, 0.15, '#15171a', '#000', 0.02); rr(c, h + 1.12, -0.1, 0.07, 0.2, 0.03, '#6f8796');
+  rr(c, h + 0.02, -0.34, 0.5, 0.68, 0.1, '#d3201c', '#3a0503', 0.03); re(c, h + 0.14, -0.34, 0.07, 0.68, '#e9f04a'); kreuz(c, h + 0.36, 0, 0.1, '#fff'); kreis(c, h + 0.06, 0.42, 0.08, '#1f6fe0', '#0a2a60', 0.02); L.push({ x: h + 0.06, y: 0.42, s: 1 });
+  scheinwerfer(c, v, B * 0.45); ruecklicht(c, h, B * 0.4); return { dachX: 99, dachB: 0, labelY: 99, grund: '#f1efe8' };
+}
+
 function maleHeli(c, typ, F, L_, B, L) {
   const g = typ === 'ITH' ? '#d9362b' : typ === 'RTH' ? '#f2b705' : F.grund;
   // Kufen
@@ -521,7 +535,7 @@ function maleHeli(c, typ, F, L_, B, L) {
   return { dachX: -0.05, dachB: 0.95, labelY: 0, grund: g };
 }
 
-const BAUER = { pkw: malePkw, bus: maleBus, reisebus: maleReisebus, koffer: maleKoffer, lkw: maleLkw, dlk: maleDlk, wlf: maleWlf, fkh: maleFkh, utv: maleUtv, heli: maleHeli };
+const BAUER = { pkw: malePkw, bus: maleBus, reisebus: maleReisebus, koffer: maleKoffer, lkw: maleLkw, dlk: maleDlk, wlf: maleWlf, fkh: maleFkh, utv: maleUtv, atv: maleAtv, heli: maleHeli };
 
 /** Grundsprite ohne Dachkennung samt Zusatzangaben (Lampen, Kennungsplatz) */
 function rohbau(typ, T) {
@@ -581,7 +595,7 @@ function offenSprite(typ, T, s) {
     return blatt(h - 2.9, -B / 2 - 2.4, L_ + 4, B + 4.8, PPM_FZ, (c) => {
       const med = F.art === 'rd' && (form === 'koffer' || form === 'bus');
       if (form === 'heli') { for (const s_ of [-1, 1]) rr(c, 0.1, s_ < 0 ? -1.8 : 1.0, 1.2, 0.8, 0.1, F.art === 'rd' ? ton(s.info.grund, -0.15) : F.grund, '#222'); trage(c, -3.0); return; }
-      if (form === 'utv') { trage(c, h - 1.9); return; }
+      if (form === 'atv') return; if (form === 'utv') { trage(c, h - 1.9); return; }
       // Fahrertüren
       const tx = form === 'pkw' ? v - 1.35 : form === 'bus' || form === 'reisebus' ? v - 0.9 : v - 0.55;
       const tm = form === 'fkh' ? v - 0.9 : tx;

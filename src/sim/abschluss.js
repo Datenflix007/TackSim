@@ -1,7 +1,7 @@
 // Einsatzabschluss: Einrueckanfragen je Fachdienst, Leichenschau, Medienlage, Sperren und Sichtschutz, ergaenzter Fuhrpark.
 
 import { TYPEN } from '../data/fahrzeuge.js';
-const ZUSATZ = { pol: { VBEAMT: '10/2', KDD: '70/1', VUD: '40/1', DHF: '45/1', POLBUS: '35/1' }, hiorg: { ARZTKW: '81/1', KTW4: '86/1', ITW: '88/1', SRTW: '89/1', BTLKW: '65/2', FKH: '66/1', KIT: '68/1', UTV: '83/9' }, fw: { GWLOG: '59/1' } };
+const ZUSATZ = { pol: { VBEAMT: '10/2', KDD: '70/1', VUD: '40/1', DHF: '45/1', POLBUS: '35/1' }, hiorg: { ARZTKW: '81/1', KTW4: '86/1', ITW: '88/1', SRTW: '89/1', BTLKW: '65/2', FKH: '66/1', KIT: '68/1', UTV: '83/9', ATV: '84/9' }, fw: { GWLOG: '59/1' } };
 const NEBEN = ['absperren', 'warten', 'halten', 'fuehren', 'sperren'];
 export const BARRIERE = { sperre: 'Straßensperre', sicht: 'Sichtschutzwand', band: 'Absperrband', zaun: 'Bauzaun' };
 export const MITTEILUNG = { sach: ['Bestätigter Sachstand', 'Lage, Zahl der Kräfte, nächste Information in dreißig Minuten'], warn: ['Warnung an die Bevölkerung', 'Gebiet meiden, Fenster und Türen schließen'], detail: ['Einzelheiten zu Verletzten', 'Alter, Herkunft und Zustand der Betroffenen'], tel: ['Bürgertelefon schalten', 'Nummer für Angehörige, entlastet die Einsatzstelle'] };

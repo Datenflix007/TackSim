@@ -5,6 +5,7 @@ export const ARTIKEL = {
   verband: ['Verbandpäckchen', 1], tourniquet: ['Tourniquets', 1], brand: ['Brandwundenverbandtücher', 1], infusion: ['Infusionen mit System', 1], hws: ['HWS-Orthesen', 1], schiene: ['Schienensätze', 1], becken: ['Beckenschlingen', 1], decke: ['Rettungs- und Einwegdecken', 1], o2: ['Sauerstoffplätze', 0], beatmung: ['Beatmungsgeräte und -beutel', 0], monitor: ['Monitore und Pulsoxymeter', 0], aed: ['Defibrillatoren', 0], trage: ['Tragen und Spineboards', 0],
 }; // zweiter Wert: 1 wird verbraucht, 0 kommt nach dem Abtransport zurueck
 export const BELADUNG = {
+  ATV: { verband: 4, infusion: 1 },
   GWSAN: { verband: 120, tourniquet: 6, brand: 12, infusion: 45, hws: 30, schiene: 5, becken: 2, decke: 60, o2: 8, beatmung: 7, monitor: 4, aed: 2, trage: 15 },
   RTW: { verband: 10, tourniquet: 2, brand: 2, infusion: 6, hws: 3, schiene: 2, becken: 1, decke: 6, o2: 2, beatmung: 2, monitor: 1, aed: 1, trage: 1 }, NEF: { verband: 5, tourniquet: 2, infusion: 5, becken: 1, o2: 1, beatmung: 2, monitor: 1, aed: 1 },
   KTW: { verband: 6, tourniquet: 1, hws: 1, decke: 3, o2: 1, beatmung: 1, monitor: 1, aed: 1 }, KTWB: { verband: 10, tourniquet: 2, infusion: 4, hws: 2, schiene: 1, decke: 6, o2: 2, beatmung: 1, monitor: 1, trage: 2 }, ARZTKW: { verband: 10, tourniquet: 3, infusion: 10, becken: 1, o2: 2, beatmung: 2, monitor: 2, aed: 1 },

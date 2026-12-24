@@ -26,7 +26,7 @@ Keine Installation, keine Laufzeit-Abhängigkeiten, keine Anmeldung. Internet br
 - **Dokumentation live:** Einsatztagebuch je Lage mit eigenen Einträgen, Bögen für Bereitstellungsraum, Halteplatz, Sichtung, Ablage und Behandlungsplatz, Patientenverbleib, Leitfaden für Ersteintreffende. Jeder Bogen lässt sich als CSV speichern.
 - **Gesamtstärke** in Lage, Führungsansicht und je Einsatzabschnitt auf der Karte.
 - **Klinikum als Maximalversorger:** Bei einem MANV ruft es Personal außer Dienst, die Aufnahmefähigkeit wächst in drei Stufen.
-- **21 Szenarien:** vier Großlagen mit 100 bis 150 Verletzten (Zugkollision, Tribüneneinsturz, Massenkarambolage, Hotelbrand in den Bergen), dazu Verkehrsunfall (geführt), Volksfest, Open Air, Brandsicherheitswache, Zimmerbrand, Bus, Zug, Chlorgas, Großbrand, Gebäudeeinsturz, Bedrohungslage, Explosion, Unwetter, Stromausfall, Hochwasser, Bombenfund, Vermisstensuche.
+- **23 Szenarien:** vier Großlagen mit 100 bis 150 Verletzten (Zugkollision, Tribüneneinsturz, Massenkarambolage, Hotelbrand in den Bergen), dazu Verkehrsunfall (geführt), Volksfest, Open Air, Weinmeile mit 10.000 Gästen, Metal-Festival, Brandsicherheitswache, Zimmerbrand, Bus, Zug, Chlorgas, Großbrand, Gebäudeeinsturz, Bedrohungslage, Explosion, Unwetter, Stromausfall, Hochwasser, Bombenfund, Vermisstensuche.
   Uhrzeit, Wetter, Unfallort und Patientenzahl wechseln bei jedem Start.
 - **Straßenverkehr:** Autos, Lieferwagen, Lkw und Busse mit Ampeln, Rückstau und Vorfahrt. Sie machen Einsatzfahrzeugen Platz, manchmal zu spät. Die Fahrweise wählst du selbst: zügig ist schneller, führt aber öfter zu Unfällen.
 - **Krisenstab:** führt die Gesamtlage mit S1 bis S6 und Verbindung zum Landkreis. Örtliche Abschnitte, etwa nördlich und südlich des Flusses, bekommen eigene Leitung, Meldestelle, Bereitstellungsraum und Behandlungsplatz und arbeiten auf Wunsch selbstständig. Überflutete Brücken sind unpassierbar.
@@ -34,7 +34,8 @@ Keine Installation, keine Laufzeit-Abhängigkeiten, keine Anmeldung. Internet br
 - **Notrufannahme** (abschaltbar) in der Bildmitte: Anrufende befragen, Stichwort anlegen, am Telefon anleiten. In Katastrophen passen Fragen und Antworten zur Lage, und du kannst an die nächste Anlaufstelle verweisen.
 - **Einsätze im Gebäude** zeigen einen erfundenen Grundriss mit Räumen und Möbeln.
 - **Wasserrettung und Suchhunde:** Bootstrupp, Strömungsrettung und Taucher, überregionaler Wasserrettungszug, Mantrailer und Flächensuchhunde.
-- **Endlosdienst** mit Schichten und wachsendem Aufkommen aus mehr als 370 Meldebildern, dazu freies Spiel und **Sanitätswachdienst** in vier Größen vom Sportfest bis zum Stadtfest mit Umzug: Vorplanung mit Kräften und ELW (EL oder EAL Sanität), Anmeldung bei der Leitstelle, Streife und Bereitschaft, Zeltleitung, Abtransport wahlweise nur über den Regelrettungsdienst, Räumung über die Ausgänge.
+- **Endlosdienst** mit Schichten und wachsendem Aufkommen aus mehr als 375 Meldebildern, dazu freies Spiel und **Sanitätswachdienst** in fünf Größen vom Sportfest über Stadtfest und Weinmeile bis zum Metal-Festival: Vorplanung mit Kräften und ELW (EL oder EAL Sanität), Anmeldung bei der Leitstelle, Streife und Bereitschaft, Zeltleitung, Abtransport wahlweise nur über den Regelrettungsdienst, Räumung über die Ausgänge.
+- **Lebendiges Gelände:** Budengassen, Karussells, Bühnenprogramm mit Lichtkegeln, Moshpit, Circle Pit und Wall of Death, eingezäunte Zeltplätze. Freigehaltene Rettungswege machen Fahrten schneller, Standpunkte verteilen die Sanitätstrupps über das Gelände, ATV und UTV kommen dort durch, wo der RTW nicht hinkommt.
 - **Raumordnung:** eigene Anfahrten für Feuerwehr, Rettungsdienst und Polizei, Bereitstellungsräume je Fachdienst, frei aufgespannte Flächen mit Stellplätzen im Fischgrätmuster, Laufwege, Patientenkette in einer Achse, Nutzung von Schulen, Hallen und Lokalen.
 - **Führung:** Stabsfunktionen S1 bis S6 je nach Führungsfahrzeug, bis zu fünf Einsatzabschnitte, über 100 Entscheidungen, Materialhaushalt, Medienlage, Leichenschau, überregionale Kräfte. Der Umfang ist in drei Stufen wählbar.
 - **Einzelführung:** Trupps und Fahrzeuge beziehen Position und halten sie, bis du sie freigibst.
@@ -52,6 +53,10 @@ Keine Installation, keine Laufzeit-Abhängigkeiten, keine Anmeldung. Internet br
 ![Behandlungsplatz 50 mit Ausgangssichtung und vier Ladeplätzen](docs/bilder/bhp-ausgang.jpg)
 
 ![Hochwasser mit Leuchtturm und Notunterkunft](docs/bilder/hochwasser.jpg)
+
+![Metal-Festival bei Nacht](docs/bilder/festival.jpg)
+
+![Weinmeile in Rebental](docs/bilder/weinmeile.jpg)
 
 ## Bedienung
 

@@ -5,7 +5,7 @@ import { FALL } from '../data/tafeln.js';
 import { AUFTRAG_FZ } from '../sim/handgriffe.js';
 import { inPoly } from '../karte/geo.js';
 import { NACH_NR } from '../zeichen/katalog.js';
-const NAME = { SAN: 'Nächster Sanitätstrupp', UTV: 'Nächstes UTV', KTW: 'Nächster KTW', RTW: 'Nächster RTW', NEF: 'Nächstes NEF' };
+const NAME = { SAN: 'Nächster Sanitätstrupp', ATV: 'Nächstes ATV', UTV: 'Nächstes UTV', KTW: 'Nächster KTW', RTW: 'Nächster RTW', NEF: 'Nächstes NEF' };
 const weit = (m) => m > 950 ? (m / 1000).toFixed(1).replace('.', ',') + ' km' : m + ' m';
 export const handgriffAnsicht = {
   /** Was liegt unter dem Zeiger? Patienten auch dann, wenn das Zeichen knapp verfehlt ist */
@@ -14,7 +14,7 @@ export const handgriffAnsicht = {
   },
   kraftBefehl(k, p) { const s = this.sim; if (k.art === 'trupp') s.truppZu(k.id, p.id); else if (k.da) s.fzZu(k.id, p.id); else { s.alarmiere([k.id], p.lage); s.fuerTransport(p.id); } const l = s.L[p.lage]; this.sz.effekt(p.x, p.y); this.toast(`${k.name} ${k.art === 'trupp' || k.da ? 'ist unterwegs' : 'ist alarmiert'}${l ? ' nach ' + l.ort : ''}.`); },
   patientMenue(p) {
-    const s = this.sim, M = [['p', `${p.nr ? 'Patient ' + p.nr : 'Patient'}${p.befundet || p.sk ? ', ' + FALL[p.fall].titel : ', noch nicht untersucht'}`]]; const K = s.naechsteFuer(p.id); for (const k of K) M.push([`${NAME[k.typ]}: ${k.name.replace(/^(KTW|RTW|NEF|UTV|KTW-B) /, '').replace(/^Sanitätstrupp /, 'Trupp ')}, ${weit(k.weg)}${k.besetzt ? ' (beschäftigt)' : k.da ? '' : ' (Wache)'}`, () => this.kraftBefehl(k, p)]); if (!K.length) M.push(['p', p.klemm > 0 ? 'Erst befreien lassen' : 'Gerade ist keine passende Kraft frei']); if (p.sk && !p.fz && !(p.klemm > 0) && s.L[p.lage]?.art !== 'sanfall') M.push(['Transport veranlassen …', () => this.transportDialog(p)]); M.push(['Patient öffnen', () => this.waehle('patient', p.id)]); return M;
+    const s = this.sim, M = [['p', `${p.nr ? 'Patient ' + p.nr : 'Patient'}${p.befundet || p.sk ? ', ' + FALL[p.fall].titel : ', noch nicht untersucht'}`]]; const K = s.naechsteFuer(p.id); for (const k of K) M.push([`${NAME[k.typ]}: ${k.name.replace(/^(KTW|RTW|NEF|UTV|ATV|KTW-B) /, '').replace(/^Sanitätstrupp /, 'Trupp ')}, ${weit(k.weg)}${k.besetzt ? ' (beschäftigt)' : k.da ? '' : ' (Wache)'}`, () => this.kraftBefehl(k, p)]); if (!K.length) M.push(['p', p.klemm > 0 ? 'Erst befreien lassen' : 'Gerade ist keine passende Kraft frei']); if (p.sk && !p.fz && !(p.klemm > 0) && s.L[p.lage]?.art !== 'sanfall') M.push(['Transport veranlassen …', () => this.transportDialog(p)]); M.push(['Patient öffnen', () => this.waehle('patient', p.id)]); return M;
   },
   patientKraefte(p) { const s = this.sim, K = s.naechsteFuer(p.id); if (!K.length) return null; return h('div.abschnitt', h('h3', 'Nächste Kräfte schicken'), h('div', { stil: 'display:grid;gap:4px' }, K.map((k) => h('button.zeile', { type: 'button', onclick: () => { this.kraftBefehl(k, p); this.zeigeInsp(true); } }, h('span.t', h('b', k.name), h('small', k.besetzt ? 'zurzeit beschäftigt' : k.art === 'trupp' ? 'zu Fuß' : k.da ? 'vor Ort' : 'aus der Wache')), h('span.re', weit(k.weg)))))); },
 

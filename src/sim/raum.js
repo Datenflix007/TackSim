@@ -13,7 +13,7 @@ const FESTMASS = { ...MASS, bhp: [-28, -13, 28, 13], pa: [-10, -6, 9, 6] };
 const FEST = ['pa', 'bhp', 'uhs', 'dekon', 'betreuung', 'leuchtturm', 'sandsack', 'triage', 'unterkunft', 'verpflegung', 'aufenthalt']; const PARK = ['rmhp', 'br'];
 const HIMMEL = ['Osten', 'Südosten', 'Süden', 'Südwesten', 'Westen', 'Nordwesten', 'Norden', 'Nordosten'];
 export const himmel = (g) => HIMMEL[Math.round(((g % 360) + 360) % 360 / 45) % 8];
-const STAND = { buehne: [15, 9], festzelt: [22, 12], fahrgeschaeft: [11, 11], eingang: [7, 2.4], backstage: [8, 5], stand: [5, 3.2] };
+import { STANDMASS as STAND } from '../data/fest.js';
 const kasten = (x, y, b, h, w) => { const c = Math.cos(w || 0), s = Math.sin(w || 0); return [[-b / 2, -h / 2], [b / 2, -h / 2], [b / 2, h / 2], [-b / 2, h / 2]].map(([u, v]) => [x + u * c - v * s, y + u * s + v * c]); };
 
 export const raum = {
@@ -22,11 +22,11 @@ export const raum = {
   lokal(s, u, v) { const k = s.k || 1, c = Math.cos(s.w) * k, q = Math.sin(s.w) * k; return [s.x + u * c - v * q, s.y + u * q + v * c]; },
   /** Alles, was Fahrzeuge umfahren muessen: Staende, Zelte, Unfallwracks */
   hindernisse() {
-    const L = []; if (this.veranst) for (const q of this.veranst.staende) { if (q.innen) continue; const [b, h] = STAND[q.typ] || [5, 3]; L.push(kasten(q.x, q.y, b, h, q.w)); }
+    const L = []; if (this.veranst) for (const q of this.veranst.staende) { if (q.innen) continue; if (['tanzflaeche', 'feuerschale', 'eingang', 'camp', 'schlammgrube'].includes(q.typ)) continue; const [b, h] = ['stand', 'weinstand'].includes(q.typ) ? [4.2, 3.4] : STAND[q.typ] || [5, 3]; L.push(kasten(q.x, q.y, b, h, q.w)); }
     for (const s of Object.values(this.S)) if (FEST.includes(s.typ) && !s.geb) { const [a, b, c, d0] = FESTMASS[s.typ], d = s.typ === 'pa' && s.stufe > 1 ? 17 : d0; L.push([[a, b], [c, b], [c, d], [a, d]].map(([u, v]) => this.lokal(s, u, v))); }
     for (const l of Object.values(this.L)) if (l.status !== 'beendet') for (const o of l.objekte || []) { const m = { waggon: [26, 3.4], bus: [12.5, 3], lkw: [14, 3], zelttruemmer: [22, 12] }[o.typ]; if (m) L.push(kasten(o.x, o.y, ...m, o.w)); else if (o.typ === 'ruine') L.push(o.pkt); }
     for (const q of this.veranst?.bau || []) { const m = { wc: [6.2, 2.5], dixi: [4.6, 1.3], wasser: [3, 2], info: [3.2, 2.6], pause: [6, 4], licht: [1.6, 1.6] }[q.typ]; if (m) L.push(kasten(q.x, q.y, ...m, q.w)); }
-    this.gel.setzeHindernisse(L); this.setzeZaun(); this.zaunGitter();
+    for (const q of this.veranst?.camps || []) L.push(q.pkt); this.gel.legeWege((this.veranst?.wege || []).map((w) => w.pkt)); this.gel.setzeHindernisse(L); this.setzeZaun(); this.zaunGitter();
   },
 
   /* ---------- Fahrwege ---------- */

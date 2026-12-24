@@ -35,6 +35,7 @@ export const TYPEN = {
   ITW: k('Intensivtransportwagen', 'ITW', 'hiorg', 'arzt:3', 'transport arzt', 7.4, 2.4, W, { rad: r, fach: 'arztkfz', ecke: 'ITW' }, { platz: 1, sk: [1, 2], rd: true }),
   SRTW: k('Schwerlast-Rettungswagen', 'S-RTW', 'hiorg', 'san:3', 'transport', 7.6, 2.5, W, { rad: r, fach: 'rettkfz', ecke: 'S-RTW' }, { platz: 1, sk: [1, 2, 3], rd: true }),
   UTV: k('Geländefahrzeug mit Trage (UTV)', 'UTV', 'hiorg', 'san:2', 'transport shuttle', 3.3, 1.6, W, { rad: g, fach: 'rettkfz', ecke: 'UTV' }, { platz: 1, sk: [1, 2, 3], gelaende: true }),
+  ATV: k('Quad mit Notfallrucksack (ATV)', 'ATV', 'hiorg', 'san:1', 'ersthelfer', 2.3, 1.25, W, { rad: g, fach: 'rettkfz', ecke: 'ATV' }, { gelaende: true }),
   BTLKW: k('Betreuungs-Lkw (Betten, Decken, Hygiene)', 'Bt-Lkw', 'hiorg', 'bt:3 bt:3', 'betreuung unterkunft logistik', 8, 2.5, W, { rad: r, fach: 'betreuung', ecke: 'Lkw' }),
   FKH: k('Feldkochherd mit Zugfahrzeug', 'FKH', 'hiorg', 'kueche:2 kueche:2', 'verpflegung', 9.2, 2.3, W, { rad: r, fach: 'verpflegung' }),
   KIT: k('Kriseninterventionsteam (PSNV)', 'KIT', 'hiorg', 'psnv:2 psnv:2', 'psnv', 5, 1.9, W, { rad: r, text: 'PSNV', tg: 18 }),

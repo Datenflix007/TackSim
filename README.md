@@ -1,6 +1,6 @@
 # LAGEBILD
 
-Taktische Einsatzsimulation für Katastrophenschutz, Sanitätsdienst und Feuerwehr. Du führst vor Ort statt in der Leitstelle: erkunden, Stellen einrichten, Kräfte einsetzen, auf Lageänderungen reagieren.
+Taktische Einsatzsimulation für Katastrophenschutz, Sanitätsdienst und Feuerwehr. Du führst vor Ort, disponierst in der Leitstelle oder machst beides: erkunden, Stellen einrichten, Kräfte einsetzen, auf Lageänderungen reagieren.
 
 ![Behandlungsplatz 50 bei einer Zugentgleisung](docs/bilder/behandlungsplatz.jpg)
 
@@ -14,8 +14,14 @@ Keine Installation, keine Laufzeit-Abhängigkeiten, keine Anmeldung. Internet br
 
 ## Was drin ist
 
-- **Stufenloser Zoom:** weit weg Züge und Gruppen mit Stärkeangabe, näher Einzelfahrzeuge, ganz nah Trupps, Patienten, Zelte und Schläuche.
-- **MANV-Kette:** Schadenstelle → Sichtung → Patientenablage (RTW: 8, GW-San: 25) → Behandlungsplatz 50 mit vier Zelten (AB-MANV) → Rettungsmittelhalteplatz → Klinik. Feuerwehrtrupps retten selbstständig, sobald eine Ablage steht.
+- **Drei Funktionen:** Leitstelle, Einsatzleitung oder beides. Die unbesetzte Seite übernimmt die Automatik, im Mehrspieler verteilt die Leitung die Aufgaben.
+- **Stufenloser Zoom:** weit weg steht nur die wichtigste Stelle auf der Karte, Verbände hängen als Gliederung daneben. Ganz nah erkennst du Trupps, Patienten, Zelte und Schläuche.
+- **Versorgung am Patienten:** Helfer gehen einzeln an die Patienten, sprechen sie an und arbeiten Maßnahmen ab. Verbände, Infusionen, Schienen, Monitore und Sauerstoff sind am Patienten zu sehen und gehen vom Bestand ab.
+- **Leitstelle:** Status 1 bis 0 von den Fahrzeugen, Buchstaben zurück (Sammelruf, Einrücken, Sprechaufforderung, Transportziel und weitere), Vorhalteübersicht, falsche Statusfolgen.
+- **Alltag:** Tanken, Besorgungsfahrten zu Wache und Supermarkt, Infektionsschutz mit unterschiedlich langer Desinfektion, Abschleppdienst, Bestatter, ärztlicher Bereitschaftsdienst, Stadtwerke, Bauhof und Linienbus.
+- **Alarmstufen:** ohne Sondersignal, Warnblinker, Blaulicht, Blaulicht mit Martinshorn. Sie ändern Tempo und Unruhe in der Menge.
+- **Festgelände mit Toren:** Ordner öffnen Zufahrten für Einsatzfahrzeuge oder halten sie als Rettungszufahrt frei.
+- **MANV-Kette:** Schadenstelle → Sichtung → Patientenablage (RTW: 8, GW-San: 25) → Behandlungsplatz 50 mit vier Zelten, Eingang und Ausgang (AB-MANV) → Rettungsmittelhalteplatz → Klinik. Feuerwehrtrupps retten selbstständig, sobald eine Ablage steht.
 - **13 Szenarien:** Verkehrsunfall (geführt), Volksfest, Open Air, Brandsicherheitswache, Zimmerbrand, Bus, Zug, Chlorgas, Großbrand, Gebäudeeinsturz, Bedrohungslage, Explosion, Unwetter.
   Uhrzeit, Wetter, Unfallort und Patientenzahl wechseln bei jedem Start.
 - **Endlosdienst** mit Schichten und wachsendem Aufkommen aus mehr als 370 Meldebildern, dazu freies Spiel und **Sanitätswachdienst** mit RTW, KTW, UTV, Feuerwehr und Polizei auf dem Gelände.
@@ -73,6 +79,8 @@ Aufbau und Datenformate: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md)
 - Zeichen nachgezeichnet nach den [Empfehlungen für Taktische Zeichen im Bevölkerungsschutz](https://www.bildungsinstitut-rlp.drk.de/fileadmin/Download/Fuehrungskraefte/Ausbildung/ZF-Ausbildung/Empfehlungen_Takt_Zeichen_im_BevSch.pdf) (SKK). Das Dokument enthält keine Sichtungskategorien; solche Zeichen sind mit „E.“ als Ergänzung gekennzeichnet.
 - Sichtung nach mSTaRT. Aufbauzeiten, Patientenverläufe und Punkte sind Annahmen für ein Übungsmodell.
 - Die Fallsammlungen in `src/data/faelle.js` und `faelle2.js` sind **nicht ärztlich geprüft**. Vor dem Einsatz in der Ausbildung fachlich gegenlesen lassen.
+- Beladung des GW-San nach dem [Begleitheft zum Ausstattungssatz GW-San Bund](https://hmdis.hessen.de/sites/innen.hessen.de/files/2021-09/begleitheft_gw_san_bund_2012_0.pdf) (BBK, 2012); Tourniquets und Beckenschlingen sind ergänzt. Die Beladung aller anderen Fahrzeuge, die Desinfektionszeiten und der Materialbedarf je Verletzung sind Annahmen.
+- Statusbuchstaben und CBRN-Raumordnung folgen Schulungsunterlagen aus einem DRK-Lehrgang. Belegung und Bedeutung sind je Leitstelle verschieden.
 - Örtliche Einsatzkonzepte gehen immer vor.
 
 ## Lizenz

@@ -126,15 +126,18 @@ const licht = (c, s, x, y, r) => c.drawImage(s.cv, x - r, y - r, r * 2, r * 2);
 const FORM = {
   KDOW: 'pkw', NEF: 'pkw', LNA: 'pkw', ORGL: 'pkw', FUSTW: 'pkw', VBEAMT: 'pkw',
   ELW1: 'bus', MTW: 'bus', KTW: 'bus', KTWB: 'bus', KTW4: 'bus', MTWSAN: 'bus', ELWSAN: 'bus', GWBT: 'bus', ERKKW: 'bus', HUND: 'bus', GRUKW: 'bus', SEK: 'bus', MTWTHW: 'bus', KIT: 'bus',
-  POLBUS: 'reisebus', RTW: 'koffer', GWSAN: 'koffer', ARZTKW: 'koffer',
+  POLBUS: 'bus', RTW: 'koffer',
   HLF20: 'lkw', LF20: 'lkw', LF10: 'lkw', TSFW: 'lkw', TLF: 'lkw', RW: 'lkw', SW: 'lkw', GWG: 'lkw', DEKONP: 'lkw', ELW2: 'lkw', GKW: 'lkw', MZGW: 'lkw', NEA: 'lkw', LMK: 'lkw', BTLKW: 'lkw', GWLOG: 'lkw',
+  GWSAN: 'lkw', ABSCHLEPP: 'lkw', BAUHOF: 'lkw', BUS: 'reisebus', BESTATTER: 'pkw', KVD: 'pkw', KDD: 'pkw', STADTWERKE: 'bus', ITW: 'koffer', SRTW: 'koffer', VUD: 'bus', DHF: 'bus', ARZTKW: 'bus',
   DLK: 'dlk', WLF_MANV: 'wlf', WLF_LOG: 'wlf', FKH: 'fkh', UTV: 'utv', RTH: 'heli', ITH: 'heli',
 };
 const formVon = (typ, T) => FORM[typ] || (T.luft ? 'heli' : T.l < 5.2 ? 'pkw' : T.l < 6.4 ? 'bus' : 'lkw');
 
 function lackierung(typ, T) {
   if (typ === 'SEK') return { art: 'sek', grund: '#2c333c' };
-  if (T.org === 'pol') return { art: 'pol', grund: '#cdd3d9' };
+  if (T.org === 'ext') return { art: 'ext', grund: T.farbe };
+  if (typ === 'KDD') return { art: 'zivil', grund: '#59636e' };
+  if (T.org === 'pol') return { art: 'pol', grund: '#d3d8dd' };
   if (T.org === 'fw') return { art: 'fw', grund: '#c8102e' };
   if (T.org === 'thw') return { art: 'thw', grund: '#17468f' };
   return { art: 'rd', grund: '#f1f1ec' };
@@ -185,168 +188,136 @@ function streifen(c, art, x0, x1, B) {
   }
 }
 
-/** Fahrerhaus eines LKW von x0 bis x1 */
-function fahrerhaus(c, x0, x1, B, F, L, ohneBalken) {
-  blech(c, x0, -B / 2 + 0.04, x1 - x0, B - 0.08, [0.15, 0.42, 0.42, 0.15], F.grund);
-  glas(c, [[x1 - 0.55, -B / 2 + 0.2], [x1 - 0.14, -B / 2 + 0.34], [x1 - 0.08, 0], [x1 - 0.14, B / 2 - 0.34], [x1 - 0.55, B / 2 - 0.2]]);
-  for (const s of [-1, 1]) glas(c, [[x0 + 0.3, s * (B / 2 - 0.07)], [x1 - 0.66, s * (B / 2 - 0.07)], [x1 - 0.72, s * (B / 2 - 0.2)], [x0 + 0.36, s * (B / 2 - 0.2)]]);
-  linie(c, [[x1 - 0.5, -0.35], [x1 - 0.22, 0.12]], '#0c0d0f', 0.03); linie(c, [[x1 - 0.5, 0.45], [x1 - 0.22, 0.85]], '#0c0d0f', 0.03);
-  rr(c, x0 + 0.22, -B / 2 + 0.34, x1 - x0 - 0.9, B - 0.68, 0.12, ton(F.grund, 0.07), 'rgba(0,0,0,.25)', 0.03);
-  if (!ohneBalken) balken(c, x1 - 0.76, B, L);
+/* Vorbilder sind deutsche Einsatzfahrzeuge: Frontlenker mit fast senkrechter Scheibe (MAN TGM, Atego), Transporter mit
+   kurzer schraeger Haube (Sprinter, Crafter, T6), Kombi als Streifenwagen, RTW mit Koffer und Dachnase. */
+/** Fahrerhaus eines Frontlenkers von x0 bis x1; mannschaft = Laenge der angebauten Mannschaftskabine */
+function fahrerhaus(c, x0, x1, B, F, L, ohneBalken, mannschaft = 0) {
+  const y = B / 2 - 0.05, xk = x0 + mannschaft;
+  rr(c, x1 - 0.1, -y + 0.05, 0.17, 2 * y - 0.1, [0.02, 0.07, 0.07, 0.02], F.art === 'fw' || F.art === 'rd' ? '#eceae2' : '#3b4148', 'rgba(0,0,0,.7)', 0.03); // Stossfaenger
+  blech(c, x0, -y, x1 - x0, 2 * y, [0.05, 0.2, 0.2, 0.05], F.grund);
+  // Frontscheibe: steil, daher von oben nur ein schmales Band direkt an der Vorderkante
+  glas(c, [[x1 - 0.36, -y + 0.13], [x1 - 0.1, -y + 0.09], [x1 - 0.045, -y * 0.5], [x1 - 0.045, y * 0.5], [x1 - 0.1, y - 0.09], [x1 - 0.36, y - 0.13]]);
+  linie(c, [[x1 - 0.08, -0.55], [x1 - 0.3, -0.12]], '#07080a', 0.028); linie(c, [[x1 - 0.08, 0.2], [x1 - 0.3, 0.62]], '#07080a', 0.028);
+  re(c, x1 - 0.46, -y + 0.16, 0.1, 2 * y - 0.32, '#15181c'); // Sonnenblende
+  for (const s of [-1, 1]) { const f = (a, e) => { re(c, a, s > 0 ? y - 0.075 : -y, e - a, 0.075, '#1b2731'); re(c, a + 0.05, s > 0 ? y - 0.05 : -y + 0.02, (e - a) * 0.5, 0.02, 'rgba(180,215,240,.55)'); }; f(xk + 0.42, x1 - 0.42); if (mannschaft > 0.5) f(x0 + 0.28, xk - 0.18); }
+  rr(c, x0 + 0.12, -y + 0.16, x1 - x0 - 0.64, 2 * y - 0.32, 0.1, ton(F.grund, 0.09), 'rgba(0,0,0,.22)', 0.03);
+  if (mannschaft > 0.5) { linie(c, [[xk, -y + 0.04], [xk, y - 0.04]], 'rgba(0,0,0,.55)', 0.045); linie(c, [[xk + 0.04, -y + 0.1], [xk + 0.04, y - 0.1]], 'rgba(255,255,255,.25)', 0.025); }
+  rr(c, xk + 0.3, -0.32, 0.5, 0.64, 0.07, ton(F.grund, -0.12), 'rgba(0,0,0,.4)', 0.03); // Dachluke
+  for (const s of [-0.2, 0.2]) { linie(c, [[x1 - 0.98, s], [x1 - 0.66, s]], '#c9ced3', 0.055); kreis(c, x1 - 0.64, s, 0.06, '#e8ecef', '#555', 0.015); } // Druckkammerhoerner
+  if (!ohneBalken) balken(c, x1 - 0.64, B, L);
 }
 
-/** Geräteaufbau mit Rolladenkanten und Dachfläche */
+/** Vorderbau eines Transporters: kurze abfallende Haube, grosse gewoelbte Scheibe. Liefert den Beginn des Dachs */
+function transporterFront(c, v, B, F, haube = 0.78) {
+  const w = B / 2, xs = v - haube, xd = xs - 0.6;
+  c.beginPath(); c.moveTo(xd - 0.5, -w); c.lineTo(xs - 0.1, -w + 0.01); c.bezierCurveTo(v - 0.35, -w + 0.05, v - 0.06, -w + 0.2, v - 0.02, -w * 0.45); c.quadraticCurveTo(v + 0.03, 0, v - 0.02, w * 0.45); c.bezierCurveTo(v - 0.06, w - 0.2, v - 0.35, w - 0.05, xs - 0.1, w - 0.01); c.lineTo(xd - 0.5, w); c.closePath();
+  const g = c.createLinearGradient(0, -w, 0, w); g.addColorStop(0, ton(F.grund, -0.24)); g.addColorStop(0.15, ton(F.grund, 0.22)); g.addColorStop(0.7, ton(F.grund, -0.02)); g.addColorStop(1, ton(F.grund, -0.4)); c.fillStyle = g; c.fill(); c.strokeStyle = 'rgba(10,12,16,.8)'; c.lineWidth = 0.045; c.stroke();
+  for (const s of [-1, 1]) { linie(c, [[xs + 0.02, s * w * 0.7], [v - 0.16, s * w * 0.42]], 'rgba(0,0,0,.28)', 0.03); vieleck(c, [[v - 0.36, s * (w - 0.1)], [v - 0.1, s * (w - 0.3)], [v - 0.12, s * (w - 0.46)], [v - 0.4, s * (w - 0.24)]], '#fbf5d6', 'rgba(0,0,0,.6)', 0.025); }
+  re(c, v - 0.075, -w * 0.4, 0.05, w * 0.8, '#17191c'); // Kuehlergrill
+  if (F.art === 'pol') { vieleck(c, [[xs + 0.06, -w * 0.62], [v - 0.18, -w * 0.4], [v - 0.18, w * 0.4], [xs + 0.06, w * 0.62]], '#1d55a6'); re(c, v - 0.24, -w * 0.4, 0.06, w * 0.8, '#d8f21e'); }
+  if (F.art === 'rd') { vieleck(c, [[xs + 0.16, -w * 0.6], [v - 0.3, -w * 0.45], [v - 0.3, w * 0.45], [xs + 0.16, w * 0.6]], '#ff3a1c'); }
+  if (F.art === 'fw') re(c, v - 0.36, -w * 0.48, 0.1, w * 0.96, '#f4f0e2'); if (F.art === 'thw') re(c, v - 0.36, -w * 0.48, 0.08, w * 0.96, '#eef2f8');
+  glas(c, [[xs, -w + 0.12], [xs + 0.1, -w * 0.5], [xs + 0.13, 0], [xs + 0.1, w * 0.5], [xs, w - 0.12], [xd, w - 0.24], [xd - 0.03, 0], [xd, -w + 0.24]]);
+  linie(c, [[xs + 0.08, -w * 0.55], [xs - 0.24, -w * 0.05]], '#07080a', 0.026); linie(c, [[xs + 0.1, 0.02], [xs - 0.22, w * 0.55]], '#07080a', 0.026);
+  return xd;
+}
+/** Schmale Seitenscheiben: von oben nur als dunkle Kante sichtbar */
+function seitenscheiben(c, B, felder) { for (const s of [-1, 1]) for (const [a, e] of felder) { if (e - a < 0.2) continue; const y = B / 2 - 0.03; vieleck(c, [[a, s * y], [e, s * y], [e - 0.05, s * (y - 0.11)], [a + 0.05, s * (y - 0.11)]], '#1b2731', 'rgba(0,0,0,.6)', 0.02); linie(c, [[a + 0.1, s * (y - 0.04)], [a + (e - a) * 0.55, s * (y - 0.04)]], 'rgba(180,215,240,.5)', 0.025); } }
+
+/** Geräteaufbau: Rollläden an den Flanken als schmale silberne Kante, begehbares Dach */
 function aufbau(c, x0, x1, B, F, dach = true) {
-  blech(c, x0, -B / 2, x1 - x0, B, 0.14, F.grund);
-  // Rolläden: an den Flanken sichtbare Lamellenfelder
+  blech(c, x0, -B / 2, x1 - x0, B, 0.07, F.grund);
   const n = Math.max(2, Math.round((x1 - x0) / 1.4)), w = (x1 - x0 - 0.2) / n;
-  for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
-    const x = x0 + 0.1 + i * w + 0.04, y = s < 0 ? -B / 2 + 0.23 : B / 2 - 0.37;
-    re(c, x, y, w - 0.08, 0.14, '#aeb5bb'); for (let u = x + 0.1; u < x + w - 0.1; u += 0.11) re(c, u, y, 0.025, 0.14, '#737b83');
-    re(c, x + w * 0.35, y + (s < 0 ? 0.11 : 0), w * 0.22, 0.03, '#33383e');
-  }
-  if (dach) riffel(c, x0 + 0.16, -B / 2 + 0.42, x1 - x0 - 0.32, B - 0.84);
+  for (let i = 0; i < n; i++) for (const s of [-1, 1]) { const x = x0 + 0.1 + i * w + 0.04, y = s < 0 ? -B / 2 + 0.02 : B / 2 - 0.1; re(c, x, y, w - 0.08, 0.08, '#b9c0c6'); for (let u = x + 0.1; u < x + w - 0.1; u += 0.11) re(c, u, y, 0.022, 0.08, '#7d868e'); }
+  for (const s of [-1, 1]) re(c, x0 + 0.08, s < 0 ? -B / 2 + 0.13 : B / 2 - 0.19, x1 - x0 - 0.16, 0.06, F.art === 'fw' ? '#eaf02a' : '#eef2f8');
+  if (dach) { riffel(c, x0 + 0.14, -B / 2 + 0.34, x1 - x0 - 0.28, B - 0.68); for (const s of [-1, 1]) linie(c, [[x0 + 0.14, s * (B / 2 - 0.29)], [x1 - 0.14, s * (B / 2 - 0.29)]], '#dfe3e6', 0.05); }
 }
 
-function heckwarn(c, x, B) { schraffur(c, x, -B / 2 + 0.06, 0.24, B - 0.12); re(c, x + 0.24, -B / 2 + 0.06, 0.03, B - 0.12, 'rgba(0,0,0,.4)'); }
+function heckwarn(c, x, B) { schraffur(c, x, -B / 2 + 0.06, 0.13, B - 0.12); }
 
+/** Personenwagen. Kombi mit langem Dach (Streifenwagen, KdoW) oder SUV (NEF, LNA), Bestatter mit Laderaum */
 function malePkw(c, typ, F, L_, B, L) {
-  const h = -L_ / 2, v = L_ / 2;
-  raeder(c, [h + 0.95, v - 0.95], B, 0.92);
-  spiegel(c, v - 1.62, B, false);
-  c.beginPath();
-  c.moveTo(h + 0.2, -B / 2 + 0.04); c.lineTo(v - 0.8, -B / 2 + 0.02); c.quadraticCurveTo(v - 0.05, -B / 2 + 0.1, v, -B * 0.22);
-  c.quadraticCurveTo(v + 0.05, 0, v, B * 0.22); c.quadraticCurveTo(v - 0.05, B / 2 - 0.1, v - 0.8, B / 2 - 0.02); c.lineTo(h + 0.2, B / 2 - 0.04);
-  c.quadraticCurveTo(h, B / 2 - 0.1, h, B / 2 - 0.35); c.lineTo(h, -B / 2 + 0.35); c.quadraticCurveTo(h, -B / 2 + 0.1, h + 0.2, -B / 2 + 0.04); c.closePath();
-  const g = c.createLinearGradient(0, -B / 2, 0, B / 2);
-  g.addColorStop(0, ton(F.grund, -0.25)); g.addColorStop(0.18, ton(F.grund, 0.3)); g.addColorStop(0.7, ton(F.grund, -0.05)); g.addColorStop(1, ton(F.grund, -0.42));
-  c.fillStyle = g; c.fill(); c.strokeStyle = 'rgba(10,12,16,.8)'; c.lineWidth = 0.045; c.stroke();
-  // Motorhaube
-  linie(c, [[v - 1.3, -B / 2 + 0.24], [v - 0.14, -B * 0.24]], 'rgba(0,0,0,.25)', 0.03);
-  linie(c, [[v - 1.3, B / 2 - 0.24], [v - 0.14, B * 0.24]], 'rgba(0,0,0,.25)', 0.03);
-  if (F.art === 'pol') { vieleck(c, [[v - 1.3, -B / 2 + 0.26], [v - 0.14, -B * 0.25], [v - 0.14, B * 0.25], [v - 1.3, B / 2 - 0.26]], '#1d55a6'); re(c, v - 0.42, -B * 0.25, 0.14, B * 0.5, '#d8f21e'); }
-  if (F.art === 'fw') re(c, v - 0.45, -B * 0.3, 0.12, B * 0.6, '#f4f0e2');
-  if (F.art === 'rd') { vieleck(c, [[v - 0.75, -B * 0.33], [v - 0.2, -B * 0.22], [v - 0.2, B * 0.22], [v - 0.75, B * 0.33]], '#ff2d1a'); re(c, v - 0.84, -B * 0.34, 0.07, B * 0.68, '#f7e417'); }
-  streifen(c, F.art, h + 0.35, v - 1.55, B);
-  // Scheiben
-  glas(c, [[v - 1.35, -B / 2 + 0.17], [v - 1.85, -B / 2 + 0.27], [v - 1.85, B / 2 - 0.27], [v - 1.35, B / 2 - 0.17], [v - 1.24, 0]]);
-  glas(c, [[h + 0.62, -B / 2 + 0.27], [h + 0.22, -B / 2 + 0.2], [h + 0.22, B / 2 - 0.2], [h + 0.62, B / 2 - 0.27]]);
-  for (const s of [-1, 1]) for (const [a, e] of [[h + 0.68, h + 1.55], [h + 1.63, v - 1.88]]) glas(c, [[a, s * (B / 2 - 0.12)], [e, s * (B / 2 - 0.12)], [e - 0.02, s * (B / 2 - 0.27)], [a + 0.04, s * (B / 2 - 0.27)]]);
-  // Dach
-  const dx = h + 0.66, db = v - 1.9 - dx;
-  blech(c, dx, -B / 2 + 0.29, db, B - 0.58, 0.16, F.grund);
-  if (F.art === 'pol') { re(c, dx + 0.08, -B / 2 + 0.37, db - 0.16, B - 0.74, '#1d55a6'); }
-  if (F.art === 'rd') { if (typ === 'NEF' || typ === 'LNA') schraffur(c, dx + 0.07, -B / 2 + 0.36, 0.3, B - 0.72, '#ff2d1a', '#f7e417', 0.12); }
-  scheinwerfer(c, v + 0.01, B); ruecklicht(c, h, B);
-  balken(c, v - 2.08, B * 0.92, L);
-  blitzer(c, v - 0.1, -0.28, L, -1); blitzer(c, v - 0.1, 0.28, L, 1);
-  linie(c, [[h + 0.5, B / 2 - 0.45], [h + 0.1, B / 2 - 0.6]], '#1a1c1f', 0.035); // Antenne
-  return { dachX: dx + db * 0.43, dachB: db - 0.3, grund: F.art === 'pol' ? '#1d55a6' : F.grund };
+  const h = -L_ / 2, v = L_ / 2, w = B / 2, suv = ['NEF', 'LNA', 'ORGL', 'KVD'].includes(typ), lang = typ === 'BESTATTER';
+  raeder(c, [h + 0.9, v - 0.88], B, suv ? 1 : 0.88); spiegel(c, v - 1.72, B, false);
+  const hf = suv ? 1.25 : 1.35, ws = v - hf, wd = ws - 0.62; // Haube, Scheibenwurzel, Dachbeginn
+  c.beginPath(); c.moveTo(h + 0.16, -w + 0.09); c.lineTo(h + 1, -w + 0.02); c.lineTo(v - 0.9, -w + 0.03); c.bezierCurveTo(v - 0.3, -w + 0.05, v - 0.03, -w + 0.3, v, -w * 0.4); c.quadraticCurveTo(v + 0.03, 0, v, w * 0.4); c.bezierCurveTo(v - 0.03, w - 0.3, v - 0.3, w - 0.05, v - 0.9, w - 0.03); c.lineTo(h + 1, w - 0.02); c.lineTo(h + 0.16, w - 0.09); c.quadraticCurveTo(h, w - 0.14, h, w - 0.4); c.lineTo(h, -w + 0.4); c.quadraticCurveTo(h, -w + 0.14, h + 0.16, -w + 0.09); c.closePath();
+  const g = c.createLinearGradient(0, -w, 0, w); g.addColorStop(0, ton(F.grund, -0.25)); g.addColorStop(0.18, ton(F.grund, 0.28)); g.addColorStop(0.7, ton(F.grund, -0.04)); g.addColorStop(1, ton(F.grund, -0.42)); c.fillStyle = g; c.fill(); c.strokeStyle = 'rgba(10,12,16,.8)'; c.lineWidth = 0.045; c.stroke();
+  for (const s of [-1, 1]) { linie(c, [[ws + 0.08, s * w * 0.72], [v - 0.55, s * w * 0.62], [v - 0.1, s * w * 0.36]], 'rgba(0,0,0,.28)', 0.028); vieleck(c, [[v - 0.44, s * (w - 0.1)], [v - 0.1, s * (w - 0.34)], [v - 0.13, s * (w - 0.5)], [v - 0.42, s * (w - 0.24)]], '#fbf5d6', 'rgba(0,0,0,.6)', 0.022); }
+  linie(c, [[ws + 0.12, 0], [v - 0.2, 0]], 'rgba(0,0,0,.1)', 0.04); re(c, v - 0.05, -w * 0.36, 0.045, w * 0.72, '#17191c');
+  if (F.art === 'pol') { // blauer Keil mit gelber Kontur, Schriftzug auf der Haube
+    vieleck(c, [[ws + 0.12, -w * 0.66], [v - 0.5, -w * 0.52], [v - 0.5, w * 0.52], [ws + 0.12, w * 0.66]], '#1d55a6', '#d8f21e', 0.045); c.save(); c.translate(ws + 0.45, 0); c.rotate(Math.PI / 2); schrift(c, 'POLIZEI', 0, 0, 0.3, '#ffffff', B * 0.6); c.restore(); }
+  if (F.art === 'fw') { c.save(); c.translate(ws + 0.55, 0); c.rotate(Math.PI / 2); schrift(c, 'FEUERWEHR', 0, 0, 0.2, '#fff', B * 0.6); c.restore(); }
+  if (F.art === 'rd') { vieleck(c, [[ws + 0.14, -w * 0.66], [ws + 0.62, -w * 0.6], [ws + 0.62, w * 0.6], [ws + 0.14, w * 0.66]], '#ff3a1c'); c.save(); c.translate(ws + 0.39, 0); c.rotate(Math.PI / 2); schrift(c, suv && typ !== 'ORGL' ? 'NOTARZT' : 'ORGL', 0, 0, 0.24, '#fff', B * 0.6); c.restore(); }
+  // Flanken
+  for (const s of [-1, 1]) { const y = (d, k) => s < 0 ? -w + d : w - d - k; if (F.art === 'pol') { re(c, h + 0.3, y(0.05, 0.13), v - h - 1.3, 0.13, '#1d55a6'); re(c, h + 0.3, y(0.18, 0.04), v - h - 1.5, 0.04, '#d8f21e'); } else if (F.art === 'rd') { re(c, h + 0.3, y(0.05, 0.13), v - h - 1.3, 0.13, '#ff3a1c'); re(c, h + 0.3, y(0.18, 0.035), v - h - 1.5, 0.035, '#f0f02a'); } else if (F.art === 'fw') re(c, h + 0.3, y(0.06, 0.07), v - h - 1.3, 0.07, '#f4f0e2'); }
+  glas(c, [[ws + 0.02, -w + 0.17], [ws + 0.14, -w * 0.4], [ws + 0.16, 0], [ws + 0.14, w * 0.4], [ws + 0.02, w - 0.17], [wd, w - 0.31], [wd, -w + 0.31]]);
+  const hs = h + (suv || lang ? 0.2 : 0.16); glas(c, [[hs, -w + 0.24], [hs + 0.24, -w + 0.3], [hs + 0.24, w - 0.3], [hs, w - 0.24]]);
+  const d0 = hs + 0.26, db = wd - d0; for (const s of [-1, 1]) { const N = lang ? [[wd - 0.95, wd - 0.05]] : [[d0 + 0.05, d0 + 0.7], [d0 + 0.78, d0 + 1.55], [d0 + 1.63, wd - 0.02]]; for (const [a, e] of N) if (e - a > 0.2) glas(c, [[a, s * (w - 0.17)], [e + 0.1, s * (w - 0.17)], [e, s * (w - 0.3)], [a + 0.04, s * (w - 0.3)]]); }
+  blech(c, d0, -w + 0.31, db, B - 0.62, [0.1, 0.16, 0.16, 0.1], F.grund); if (!lang) for (const s of [-1, 1]) linie(c, [[d0 + 0.12, s * (w - 0.37)], [wd - 0.2, s * (w - 0.37)]], '#50565d', 0.045); // Dachreling
+  if (lang) { rr(c, d0 + 0.2, -w + 0.42, db - 1.5, B - 0.84, 0.1, '#2b2c31', 'rgba(255,255,255,.2)', 0.025); linie(c, [[d0 + 0.4, 0], [wd - 1.5, 0]], '#8f8f97', 0.03); }
+  ruecklicht(c, h, B); if (F.art !== 'ext' && typ !== 'KDD') { balken(c, wd - 0.34, B * 0.86, L); blitzer(c, v - 0.08, -0.3, L, -1); blitzer(c, v - 0.08, 0.3, L, 1); } else if (typ === 'KVD' || typ === 'KDD') blitzer(c, wd - 0.4, 0.35, L, 1);
+  if (['NEF', 'LNA'].includes(typ)) schraffur(c, h + 0.02, -w + 0.26, 0.11, B - 0.52);
+  linie(c, [[d0 + 0.3, -0.35], [d0 - 0.05, -0.45]], '#1a1c1f', 0.03); kreis(c, d0 + 0.3, -0.35, 0.05, '#222');
+  return { dachX: d0 + (db - 0.45) * 0.5, dachB: lang ? 0.01 : Math.max(0.7, db - 0.75), labelY: lang ? 0.45 : 0, grund: F.grund };
 }
 
+/** Transporter mit durchgehender Karosserie: KTW, MTW, ELW, Gruppenkraftwagen */
 function maleBus(c, typ, F, L_, B, L) {
-  const h = -L_ / 2, v = L_ / 2;
-  raeder(c, [h + 1.05, v - 0.95], B, 1);
-  spiegel(c, v - 1.15, B, true);
-  blech(c, h, -B / 2, L_, B, [0.18, 0.55, 0.55, 0.18], F.grund);
-  // Haube und Frontscheibe
-  if (F.art === 'pol') { rr(c, v - 0.6, -B / 2 + 0.3, 0.55, B - 0.6, [0.05, 0.3, 0.3, 0.05], '#1d55a6'); re(c, v - 0.4, -B / 2 + 0.3, 0.11, B - 0.6, '#d8f21e'); }
-  if (F.art === 'rd') { rr(c, v - 0.5, -B / 2 + 0.34, 0.4, B - 0.68, [0.05, 0.25, 0.25, 0.05], '#ff2d1a'); }
-  glas(c, [[v - 0.66, -B / 2 + 0.15], [v - 1.25, -B / 2 + 0.24], [v - 1.25, B / 2 - 0.24], [v - 0.66, B / 2 - 0.15], [v - 0.52, 0]]);
-  for (const s of [-1, 1]) for (let x = h + 0.45; x < v - 1.5; x += 0.95) {
-    const e = Math.min(x + 0.85, v - 1.35);
-    glas(c, [[x, s * (B / 2 - 0.07)], [e, s * (B / 2 - 0.07)], [e - 0.03, s * (B / 2 - 0.19)], [x + 0.03, s * (B / 2 - 0.19)]]);
-  }
-  const x0 = h + 0.14, x1 = v - 1.35, d = x1 - x0;
-  rr(c, x0, -B / 2 + 0.25, d, B - 0.5, 0.2, ton(F.grund, 0.08), 'rgba(0,0,0,.28)', 0.035);
-  for (const s of [-1, 1]) {
-    const y = s < 0 ? -B / 2 + 0.29 : B / 2 - 0.4;
-    if (F.art === 'fw') re(c, x0 + 0.1, y, d - 0.2, 0.11, '#f4f0e2');
-    else if (F.art === 'rd') re(c, x0 + 0.1, y, d - 0.2, 0.11, typ === 'KIT' ? '#7b3fa8' : '#ff2d1a');
-    else if (F.art === 'pol') { re(c, x0 + 0.1, y, d - 0.2, 0.11, '#1d55a6'); re(c, x0 + 0.1, y + (s < 0 ? 0.11 : -0.05), d - 0.2, 0.05, '#d8f21e'); }
-    else if (F.art === 'thw') re(c, x0 + 0.1, y, d - 0.2, 0.08, '#eef2f8');
-  }
-  // Dachsicken
-  for (let i = -1; i <= 1; i++) linie(c, [[x0 + 0.25, i * 0.26], [x1 - 0.25, i * 0.26]], 'rgba(0,0,0,.1)', 0.05);
-  const klima = (x, w = 0.9) => { kiste(c, x, -0.42, w, 0.84, '#d8dcdf'); for (let u = x + 0.12; u < x + w - 0.08; u += 0.13) linie(c, [[u, -0.3], [u, 0.3]], '#8d949a', 0.035); };
-  const luke = (x) => { rr(c, x, -0.34, 0.66, 0.68, 0.1, '#e4e7e9', '#555', 0.04); rr(c, x + 0.09, -0.25, 0.48, 0.5, 0.07, '#6d8292'); };
-  const antenne = (x, y) => { linie(c, [[x, y], [x - 0.55, y - 0.12]], '#15171a', 0.035); kreis(c, x, y, 0.075, '#2b2e33'); };
-  if (typ === 'ELW1' || typ === 'ELWSAN') { klima(h + 1.35, 0.8); antenne(h + 0.7, -0.45); antenne(h + 1.0, 0.45); antenne(h + 2.6, -0.3); kiste(c, h + 0.25, -0.3, 0.3, 0.6, '#eceff1'); linie(c, [[x0 + 0.2, B / 2 - 0.19], [x1 - 0.2, B / 2 - 0.19]], '#e7e2d2', 0.12); }
-  else if (typ === 'ERKKW') { kiste(c, h + 0.3, -0.55, 0.8, 1.1, '#d5d8da'); kreis(c, h + 1.6, 0, 0.3, '#cfd4d8', '#333'); kreis(c, h + 1.6, 0, 0.1, '#333'); vieleck(c, [[h + 2.5, -0.3], [h + 2.8, 0], [h + 2.5, 0.3], [h + 2.2, 0]], '#ffd200', '#111', 0.05); antenne(h + 0.5, 0.7); }
-  else if (typ === 'MTW' || typ === 'MTWSAN' || typ === 'MTWTHW') { luke(h + 1.4); leiter(c, h + 0.35, -0.55, 0.9, 1.1, '#8d949a'); }
-  else if (typ === 'HUND') { luke(h + 0.5); luke(h + 1.45); vieleck(c, [[h + 2.3, -0.4], [h + 3.1, -0.4], [h + 3.1, 0.4], [h + 2.3, 0.4]], '#e9ecee', '#444'); oval(c, h + 2.66, 0.06, 0.17, 0.14, '#222'); for (const [dx, dy] of [[0.2, -0.17], [0.26, -0.02], [0.2, 0.15], [0.02, -0.23]]) kreis(c, h + 2.66 + dx, dy, 0.065, '#222'); }
-  else if (typ === 'SEK') { luke(h + 1.3); kiste(c, h + 0.3, -0.6, 0.75, 1.2, '#1b1f25'); leiter(c, h + 2.2, -0.3, 1.0, 0.6, '#7b848e'); }
-  else if (typ === 'GRUKW') { luke(h + 1.0); klima(h + 1.95, 0.8); balken(c, h + 0.45, B * 0.9, L); }
-  else if (typ === 'GWBT' || typ === 'KIT') { klima(h + 1.0); kiste(c, h + 2.15, -0.45, 0.9, 0.9, typ === 'KIT' ? '#7b3fa8' : '#3f7d3a'); linie(c, [[x0 + 0.2, B / 2 - 0.19], [x1 - 0.2, B / 2 - 0.19]], '#e7e2d2', 0.13); }
-  else { klima(h + 0.65, 0.95); luke(h + 2.05); }
-  heckwarn(c, h, B); ruecklicht(c, h - 0.02, B); scheinwerfer(c, v + 0.01, B);
-  balken(c, v - 1.55, B * 0.95, L);
-  blitzer(c, v - 0.09, -0.3, L, -1); blitzer(c, v - 0.09, 0.3, L, 1);
-  if (F.art === 'rd') { blitzer(c, h + 0.34, -B / 2 + 0.2, L, -1); blitzer(c, h + 0.34, B / 2 - 0.2, L, 1); }
-  let dachX = x1 - 0.75, dachB = 0.95;
-  if (F.art === 'rd' && typ !== 'KIT') kreuz(c, v - 2.15, 0, 0.34, typ === 'ELWSAN' ? '#1b5fc4' : '#e3131b'), (dachX = v - 2.15), (dachB = 0);
-  return { dachX, dachB, labelY: dachB ? 0 : 0.5, grund: F.grund };
+  const h = -L_ / 2, v = L_ / 2, w = B / 2, hoch = ['ELW1', 'ELWSAN', 'KTWB', 'KTW4', 'GRUKW', 'ERKKW', 'GWBT', 'SEK'].includes(typ), t6 = ['MTW', 'KTW', 'KIT', 'MTWTHW', 'MTWSAN', 'HUND', 'DHF', 'VUD'].includes(typ);
+  raeder(c, [h + 1.0, v - 0.9], B, 0.95); spiegel(c, v - 1.05, B, true); const xd = transporterFront(c, v, B, F, t6 ? 0.9 : 0.78);
+  blech(c, h, -w, xd - h, B, [0.14, 0.04, 0.04, 0.14], F.grund); const x0 = h + 0.12, d = xd - x0;
+  // Dach etwas schmaler als der Wagenkasten, die Flanken fallen ab
+  rr(c, x0, -w + 0.2, d - 0.03, B - 0.4, [0.14, 0.2, 0.2, 0.14], ton(F.grund, hoch ? 0.12 : 0.06), 'rgba(0,0,0,.3)', 0.03);
+  const kasten = ['KTW', 'KTWB', 'KTW4', 'ELWSAN', 'STADTWERKE', 'ERKKW'].includes(typ); seitenscheiben(c, B, kasten ? [[xd - 0.8, xd + 0.32], [xd - 1.9, xd - 1.0]] : [[xd - 0.8, xd + 0.32], ...Array.from({ length: Math.max(1, Math.floor((d - 1) / 1.05)) }, (_, i) => [h + 0.35 + i * 1.05, Math.min(h + 1.3 + i * 1.05, xd - 0.9)])]);
+  for (const s of [-1, 1]) { const y = (q, k) => s < 0 ? -w + q : w - q - k; const [f1, f2] = { fw: ['#f4f0e2', '#eaf02a'], rd: [typ === 'KIT' ? '#7b3fa8' : '#ff3a1c', '#f0f02a'], pol: ['#1d55a6', '#d8f21e'], thw: ['#eef2f8', null], sek: ['#434a54', null] }[F.art] || [ton(F.grund, -0.25), null]; re(c, h + 0.16, y(0.135, 0.09), d + 0.2, 0.09, f1); if (f2) re(c, h + 0.16, y(0.225, 0.035), d + 0.1, 0.035, f2); }
+  for (let i = -2; i <= 2; i++) linie(c, [[x0 + 0.3, i * 0.2], [xd - 0.55, i * 0.2]], 'rgba(0,0,0,.075)', 0.04); // Dachsicken
+  const klima = (x, b = 0.85) => { kiste(c, x, -0.4, b, 0.8, '#e2e5e7'); kreis(c, x + b / 2, 0, 0.26, '#aeb5bb', '#6b737a', 0.03); for (let i = 0; i < 6; i++) linie(c, [[x + b / 2, 0], [x + b / 2 + Math.cos(i * 1.047) * 0.22, Math.sin(i * 1.047) * 0.22]], '#7d858c', 0.03); };
+  const luke = (x) => { rr(c, x, -0.3, 0.6, 0.6, 0.08, '#e9ecee', '#555', 0.035); rr(c, x + 0.08, -0.22, 0.44, 0.44, 0.06, '#7f94a4'); };
+  const antenne = (x, y) => { linie(c, [[x, y], [x - 0.5, y - 0.1]], '#15171a', 0.03); kreis(c, x, y, 0.07, '#2b2e33'); };
+  if (typ === 'ELW1' || typ === 'ELWSAN') { klima(h + 1.35, 0.8); antenne(h + 0.7, -0.45); antenne(h + 1.0, 0.45); antenne(h + 2.5, -0.35); antenne(h + 2.9, 0.4); rr(c, h + 0.2, -w + 0.26, 2.6, 0.13, 0.05, '#e7e2d2', '#777', 0.02); }
+  else if (typ === 'ERKKW') { kiste(c, h + 0.3, -0.5, 0.75, 1.0, '#d5d8da'); kreis(c, h + 1.6, 0, 0.28, '#cfd4d8', '#333'); vieleck(c, [[h + 2.5, -0.3], [h + 2.8, 0], [h + 2.5, 0.3], [h + 2.2, 0]], '#ffd200', '#111', 0.05); antenne(h + 0.5, 0.65); }
+  else if (typ === 'HUND' || typ === 'DHF') { luke(h + 0.4); luke(h + 1.25); oval(c, h + 2.36, 0.05, 0.15, 0.13, '#333'); for (const [dx, dy] of [[0.18, -0.16], [0.24, -0.02], [0.18, 0.14], [0.02, -0.22]]) kreis(c, h + 2.36 + dx, dy, 0.06, '#333'); }
+  else if (typ === 'SEK') { luke(h + 1.3); kiste(c, h + 0.3, -0.55, 0.75, 1.1, '#1b1f25'); }
+  else if (typ === 'GRUKW' || typ === 'POLBUS') { luke(h + 1.0); klima(h + 1.9, 0.8); balken(c, h + 0.42, B * 0.86, L); }
+  else if (typ === 'STADTWERKE') { leiter(c, h + 0.4, -0.55, 2.4, 0.36, '#c9ced3'); linie(c, [[h + 0.4, 0.4], [h + 2.9, 0.4]], '#e0731d', 0.16); }
+  else if (typ === 'VUD') { leiter(c, h + 0.4, 0.2, 1.9, 0.34, '#8d949a'); for (let i = 0; i < 4; i++) kreis(c, h + 0.5 + i * 0.42, -0.38, 0.14, '#ff5a0e', '#7a2a00', 0.02); }
+  else if (typ === 'GWBT' || typ === 'KIT') klima(h + 1.0);
+  else if (['KTW', 'KTWB', 'KTW4', 'ARZTKW'].includes(typ)) { luke(h + 0.45); klima(h + 1.25, 0.75); } else luke(h + 1.2);
+  heckwarn(c, h + 0.01, B); ruecklicht(c, h - 0.02, B); if (F.art !== 'ext') { balken(c, xd - 0.32, B * 0.84, L); blitzer(c, v - 0.07, -0.3, L, -1); blitzer(c, v - 0.07, 0.3, L, 1); if (F.art === 'rd' || F.art === 'pol') for (const s of [-1, 1]) blitzer(c, h + 0.3, s * (w - 0.3), L, s); } else rr(c, xd - 0.45, -0.35, 0.22, 0.7, 0.08, '#ffae12', '#7a4a00', 0.03), L.push({ x: xd - 0.34, y: -0.2, s: -1 }, { x: xd - 0.34, y: 0.2, s: 1 });
+  return { dachX: xd - 1.18, dachB: 1.15, grund: F.grund };
 }
 
 function maleReisebus(c, typ, F, L_, B, L) {
-  const h = -L_ / 2, v = L_ / 2;
-  raeder(c, [h + 1.8, v - 1.7], B, 1.15); spiegel(c, v - 0.2, B, true);
-  blech(c, h, -B / 2, L_, B, 0.45, F.grund); streifen(c, F.art, h + 0.4, v - 0.8, B);
-  glas(c, [[v - 0.55, -B / 2 + 0.16], [v - 0.12, -B / 2 + 0.35], [v - 0.05, 0], [v - 0.12, B / 2 - 0.35], [v - 0.55, B / 2 - 0.16]]);
-  rr(c, h + 0.3, -B / 2 + 0.42, L_ - 1.2, B - 0.84, 0.3, ton(F.grund, 0.12), 'rgba(0,0,0,.3)');
-  for (const x of [h + 1.0, v - 3.4]) { kiste(c, x, -0.5, 1.5, 1, '#e3e6e8'); for (let u = x + 0.2; u < x + 1.4; u += 0.18) linie(c, [[u, -0.36], [u, 0.36]], '#8d949a', 0.04); }
-  balken(c, v - 0.9, B, L); balken(c, h + 0.55, B * 0.9, L); heckwarn(c, h, B); scheinwerfer(c, v + 0.01, B); ruecklicht(c, h - 0.02, B);
-  return { dachX: 0, dachB: 2.4, grund: F.grund };
+  const h = -L_ / 2, v = L_ / 2, w = B / 2;
+  raeder(c, [h + 3.1, v - 2.6], B, 1.15); spiegel(c, v + 0.05, B, true); blech(c, h, -w, L_, B, [0.2, 0.3, 0.3, 0.2], F.grund); glas(c, [[v - 0.28, -w + 0.12], [v - 0.08, -w + 0.25], [v - 0.03, 0], [v - 0.08, w - 0.25], [v - 0.28, w - 0.12]]); seitenscheiben(c, B, Array.from({ length: 7 }, (_, i) => [h + 0.6 + i * 1.5, h + 1.95 + i * 1.5]));
+  rr(c, h + 0.3, -w + 0.22, L_ - 0.8, B - 0.44, 0.16, '#eef0ef', 'rgba(0,0,0,.3)'); re(c, v - 0.45, -0.9, 0.12, 1.8, '#15181c'); re(c, v - 0.42, -0.6, 0.06, 1.2, '#ffb52e');
+  for (const x of [h + 1.4, v - 4]) { kiste(c, x, -0.75, 1.9, 1.5, '#d5d9dc'); for (let u = x + 0.2; u < x + 1.8; u += 0.18) linie(c, [[u, -0.58], [u, 0.58]], '#9aa1a8', 0.04); } for (const x of [h + 4.6, h + 6.6]) rr(c, x, -0.4, 0.8, 0.8, 0.08, '#cdd3d8', '#666', 0.03); ruecklicht(c, h - 0.02, B);
+  return { dachX: h + 5.9, dachB: 1.2, labelY: 0.75, grund: '#eef0ef' };
 }
 
+/** Rettungswagen: Transporterfahrerhaus, breiterer Koffer mit Dachnase und eingebauten Blaulichtern */
 function maleKoffer(c, typ, F, L_, B, L) {
-  const h = -L_ / 2, v = L_ / 2, kab = 2.0, x1 = v - kab;
-  raeder(c, [h + 1.25, v - 0.95], B, 1);
-  spiegel(c, v - 1.05, B - 0.1, true);
-  // Fahrerhaus, schmaler als der Koffer
-  blech(c, x1 - 0.2, -B / 2 + 0.11, kab + 0.2, B - 0.22, [0.1, 0.55, 0.55, 0.1], F.grund);
-  rr(c, v - 0.52, -B / 2 + 0.36, 0.42, B - 0.72, [0.05, 0.25, 0.25, 0.05], '#ff2d1a');
-  re(c, v - 0.62, -B / 2 + 0.3, 0.07, B - 0.6, '#f7e417');
-  glas(c, [[v - 0.7, -B / 2 + 0.25], [v - 1.25, -B / 2 + 0.34], [v - 1.25, B / 2 - 0.34], [v - 0.7, B / 2 - 0.25], [v - 0.56, 0]]);
-  for (const s of [-1, 1]) { glas(c, [[x1 + 0.12, s * (B / 2 - 0.15)], [v - 0.78, s * (B / 2 - 0.15)], [v - 1.22, s * (B / 2 - 0.3)], [x1 + 0.18, s * (B / 2 - 0.3)]]); }
-  balken(c, v - 1.5, B * 0.86, L);
-  // Koffer
-  const x0 = h, d = x1 - x0 - 0.1;
-  rr(c, x1 - 0.12, -B / 2 + 0.1, 0.16, B - 0.2, 0.03, 'rgba(0,0,0,.35)');
-  blech(c, x0, -B / 2, d, B, 0.2, F.grund);
-  streifen(c, 'rd', x0 + 0.3, x0 + d - 0.12, B);
-  rr(c, x0 + 0.34, -B / 2 + 0.36, d - 0.5, B - 0.72, 0.14, ton(F.grund, 0.12), 'rgba(0,0,0,.22)', 0.03);
-  if (typ === 'RTW') {
-    kiste(c, x0 + 0.5, -0.45, 0.95, 0.9, '#d9dde0'); for (let u = x0 + 0.64; u < x0 + 1.36; u += 0.14) linie(c, [[u, -0.32], [u, 0.32]], '#8d949a', 0.035);
-    kreis(c, x0 + d - 1.45, 0, 0.6, '#ffffff', '#1b5fc4', 0.07); kreuz(c, x0 + d - 1.45, 0, 0.42, '#e3131b');
-    rr(c, x0 + d - 0.62, -0.33, 0.38, 0.66, 0.08, '#9fb4c4', '#445', 0.03);
-  } else if (typ === 'ARZTKW') {
-    rr(c, x0 + 0.5, -0.6, 1.5, 1.2, 0.12, '#ff8a1f', '#7a3c00', 0.04); kreuz(c, x0 + 1.25, 0, 0.45, '#ffffff');
-    kiste(c, x0 + d - 1.5, -0.45, 1.0, 0.9, '#d9dde0');
-  } else {
-    kiste(c, x0 + 0.45, -0.62, 0.8, 0.55, '#e0502c'); kiste(c, x0 + 0.45, 0.08, 0.8, 0.55, '#d9dde0');
-    leiter(c, x0 + 1.5, 0.3, d - 2.0, 0.34, '#8d949a');
-    for (let i = 0; i < 4; i++) linie(c, [[x0 + 1.55, -0.62 + i * 0.13], [x0 + d - 0.5, -0.62 + i * 0.13]], '#59616a', 0.07);
-    kreuz(c, x0 + d * 0.55, -0.02, 0.24, '#e3131b');
-  }
-  // seitliche Markise / Trittkante
-  linie(c, [[x0 + 0.5, B / 2 - 0.29], [x0 + d - 0.3, B / 2 - 0.29]], '#c7ccd0', 0.09);
-  blitzer(c, x0 + d - 0.18, -B / 2 + 0.2, L, -1); blitzer(c, x0 + d - 0.18, B / 2 - 0.2, L, 1);
-  blitzer(c, x0 + 0.4, -B / 2 + 0.2, L, -1); blitzer(c, x0 + 0.4, B / 2 - 0.2, L, 1);
-  blitzer(c, v - 0.09, -0.3, L, -1); blitzer(c, v - 0.09, 0.3, L, 1);
-  heckwarn(c, h, B); ruecklicht(c, h - 0.02, B); scheinwerfer(c, v + 0.01, B - 0.2);
-  return { dachX: x0 + d * 0.47, dachB: typ === 'RTW' ? 1.0 : 0, labelY: typ === 'RTW' ? 0 : 0.8, grund: F.grund };
+  const h = -L_ / 2, v = L_ / 2, w = B / 2, bk = B - 0.24; raeder(c, [h + 1.45, v - 0.92], B - 0.1, 1); spiegel(c, v - 1.05, B - 0.12, true); const xd = transporterFront(c, v, bk, F, 0.8); seitenscheiben(c, bk, [[xd - 0.5, xd + 0.32]]);
+  const e = xd - 0.55, d = e - h; blech(c, h, -w, d, B, [0.06, 0.04, 0.04, 0.06], F.grund);
+  for (const s of [-1, 1]) { const y = (q, k) => s < 0 ? -w + q : w - q - k; re(c, h + 0.1, y(0.03, 0.17), d - 0.14, 0.17, '#ff3a1c'); re(c, h + 0.1, y(0.2, 0.05), d - 0.14, 0.05, '#f0f02a'); for (let u = h + 0.55; u < e - 0.6; u += 1.1) re(c, u, y(0.06, 0.1), 0.42, 0.1, '#ffffff'); }
+  rr(c, h + 0.1, -w + 0.29, d - 0.12, B - 0.58, 0.08, ton(F.grund, 0.16), 'rgba(0,0,0,.24)', 0.03);
+  // Dachnase ueber dem Fahrerhaus
+  c.beginPath(); c.moveTo(e - 0.04, -w + 0.16); c.lineTo(xd - 0.14, -w + 0.34); c.quadraticCurveTo(xd + 0.02, 0, xd - 0.14, w - 0.34); c.lineTo(e - 0.04, w - 0.16); c.closePath(); c.fillStyle = ton(F.grund, 0.1); c.fill(); c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 0.035; c.stroke();
+  for (const s of [-1, 1]) { vieleck(c, [[e + 0.02, s * (w - 0.2)], [xd - 0.18, s * (w - 0.38)], [xd - 0.12, s * (w - 0.72)], [xd - 0.26, s * (w - 0.72)], [xd - 0.32, s * (w - 0.5)], [e + 0.02, s * (w - 0.36)]], '#1b5fc4', 'rgba(0,0,0,.6)', 0.025); linie(c, [[e + 0.1, s * (w - 0.27)], [xd - 0.22, s * (w - 0.45)]], 'rgba(190,225,255,.7)', 0.04); L.push({ x: xd - 0.3, y: s * (w - 0.48), s }); }
+  kiste(c, h + 0.35, -0.5, 1.05, 1.0, '#e4e7e9'); for (const y of [-0.24, 0.24]) { kreis(c, h + 0.88, y, 0.19, '#b3bac0', '#6b737a', 0.03); kreis(c, h + 0.88, y, 0.05, '#555'); } rr(c, h + 1.65, -0.3, 0.6, 0.6, 0.08, '#e9ecee', '#555', 0.035); rr(c, h + 1.73, -0.22, 0.44, 0.44, 0.06, '#7f94a4');
+  if (typ !== 'SRTW') { kreis(c, h + 2.75, 0.5, 0.2, '#fff', '#b9bfc4', 0.02); kreuz(c, h + 2.75, 0.5, 0.12, '#e3131b'); } else riffel(c, h - 0.35, -0.7, 0.4, 1.4); if (typ === 'ITW') { linie(c, [[h + 2.5, -0.7], [e - 0.4, -0.7]], '#c7ccd0', 0.09); kiste(c, e - 1.0, 0.3, 0.6, 0.4, '#d5d9dc'); }
+  for (const s of [-1, 1]) { rr(c, h + 0.06, s * (w - 0.33) - 0.13, 0.2, 0.26, 0.05, '#1b5fc4', 'rgba(0,0,0,.6)', 0.025); L.push({ x: h + 0.16, y: s * (w - 0.33), s }); blitzer(c, v - 0.07, s * 0.3, L, s); }
+  heckwarn(c, h + 0.01, B); ruecklicht(c, h - 0.02, B); return { dachX: h + 3.05, dachB: 1.1, labelY: -0.12, grund: F.grund };
 }
 
 function maleLkw(c, typ, F, L_, B, L) {
-  const h = -L_ / 2, v = L_ / 2, kab = Math.min(2.5, L_ * 0.31), x1 = v - kab;
+  const h = -L_ / 2, v = L_ / 2, gruppe = ['HLF20', 'LF20', 'LF10', 'TSFW', 'GKW', 'MZGW'].includes(typ), mann = gruppe ? (L_ > 7 ? 1.45 : 1.15) : 0, kab = 1.75 + mann, x1 = v - kab;
   raeder(c, L_ > 8.3 && typ !== 'DEKONP' ? [h + 1.25, h + 2.45, v - 1.2] : [h + 1.45, v - 1.2], B, 1.18);
-  re(c, x1 - 0.4, -B / 2 + 0.35, 0.6, B - 0.7, '#1c1e21');
-  spiegel(c, v - 0.45, B, true);
-  fahrerhaus(c, x1, v, B, F, L);
-  const x0 = h, e = x1 - 0.14, d = e - x0;
-  const R = { dachX: x1 + kab * 0.3, dachB: kab - 1.1, grund: F.grund };
-  if (F.art === 'rd') kreuz(c, x1 + kab * 0.3, 0, 0.36, '#e3131b'), (R.dachB = 0);
+  re(c, x1 - 0.3, -B / 2 + 0.3, 0.5, B - 0.6, '#1c1e21');
+  spiegel(c, v + 0.02, B, true);
+  fahrerhaus(c, x1, v, B, F, L, F.art === 'ext', mann);
+  const x0 = h, e = x1 - (gruppe ? 0.05 : 0.14), d = e - x0;
+  const R = { dachX: mann ? x1 + mann * 0.5 : x1 + 0.45, dachB: mann ? mann - 0.15 : 0.95, labelY: mann ? 0 : 0.62, grund: F.grund };
   const geraeteraum = () => aufbau(c, x0, e, B, F);
   const haspel = (y) => { rr(c, x0 - 0.3, y - 0.36, 0.42, 0.72, 0.08, '#2a2d31'); kreis(c, x0 - 0.09, y, 0.27, '#c22a22', '#1a1a1a'); kreis(c, x0 - 0.09, y, 0.15, null, '#e9e4d4', 0.06); kreis(c, x0 - 0.09, y, 0.06, '#c9ced3'); };
   const lichtmast = (x) => { linie(c, [[x, -0.05], [x - 1.5, -0.05]], '#3a3f45', 0.17); rr(c, x - 0.14, -0.55, 0.3, 1, 0.07, '#4a5057', '#111', 0.03); for (let i = 0; i < 3; i++) rr(c, x - 0.08, -0.47 + i * 0.31, 0.19, 0.24, 0.05, '#fdf3c4'); };
@@ -413,13 +384,19 @@ function maleLkw(c, typ, F, L_, B, L) {
       if (F.art === 'rd') { streifen(c, 'rd', x0 + lk + 0.2, e - 0.2, B); kreuz(c, x0 + lk + (d - lk) / 2, 0, 0.55, '#e3131b'); R.dachX = x0 + lk + 1.0; R.dachB = 1.2; R.grund = planeF; }
       else { R.dachX = x0 + lk + (d - lk) / 2; R.dachB = d * 0.6; R.grund = planeF; }
     }
+  } else if (typ === 'GWSAN') {
+    blech(c, x0 + 0.7, -B / 2, d - 0.7, B, 0.07, F.grund); streifen(c, 'rd', x0 + 0.8, e - 0.1, B); rr(c, x0 + 0.85, -B / 2 + 0.34, d - 1.0, B - 0.68, 0.08, ton(F.grund, 0.14), 'rgba(0,0,0,.22)', 0.03); riffel(c, x0, -B / 2 + 0.08, 0.66, B - 0.16, '#9aa1a8'); schraffur(c, x0, -B / 2 + 0.08, 0.1, B - 0.16);
+    lichtmast(e - 0.3); leiter(c, x0 + 1.1, -0.72, d - 2.6, 0.32, '#8d949a'); kreis(c, x0 + d * 0.45, 0.32, 0.36, '#fff', '#b9bfc4', 0.03); kreuz(c, x0 + d * 0.45, 0.32, 0.23, '#e3131b');
+  } else if (typ === 'ABSCHLEPP') {
+    riffel(c, x0, -B / 2 + 0.04, d, B - 0.08, '#8f969d'); for (const s of [-1, 1]) { re(c, x0, s * (B / 2 - 0.1) - 0.08, d, 0.16, F.grund); linie(c, [[x0 + 0.3, s * 0.62], [e - 0.6, s * 0.62]], '#5a6168', 0.3); } kreis(c, e - 0.35, 0, 0.26, '#4a5057', '#111'); linie(c, [[e - 0.4, 0], [x0 + 1.2, 0]], '#2b2e33', 0.05); schraffur(c, x0, -B / 2 + 0.05, 0.12, B - 0.1, '#d8141c', '#fff');
+  } else if (typ === 'BAUHOF') {
+    riffel(c, x0, -B / 2, d, B, '#7d6a4a'); rr(c, x0 + 0.1, -B / 2 + 0.1, d - 0.2, B - 0.2, 0.05, null, F.grund, 0.14); for (let i = 0; i < 3; i++) schraffur(c, x0 + 0.4, -0.75 + i * 0.32, 1.9, 0.2, '#d8141c', '#fff'); for (let i = 0; i < 5; i++) kreis(c, e - 0.6, -0.8 + i * 0.4, 0.17, '#ff5a0e', '#fff', 0.05); oval(c, x0 + 1.4, 0.55, 0.8, 0.32, '#c9b07a');
   } else if (typ === 'NEA') {
     riffel(c, x0, -B / 2, d, B, '#8f969d'); blech(c, x0 + 0.25, -B / 2 + 0.12, d - 0.5, B - 0.24, 0.12, F.grund);
     for (const u of [x0 + 1.0, x0 + 2.2]) { kreis(c, u, 0, 0.5, '#1c2630', '#c9ced3', 0.07); for (let i = 0; i < 6; i++) linie(c, [[u, 0], [u + Math.cos(i * 1.047) * 0.42, Math.sin(i * 1.047) * 0.42]], '#77808a', 0.11); kreis(c, u, 0, 0.11, '#c9ced3'); }
     for (let u = x0 + 3.0; u < e - 1.1; u += 0.16) linie(c, [[u, -0.7], [u, 0.7]], '#0b2450', 0.07);
     kreis(c, e - 0.7, -0.45, 0.2, '#555b61', '#111'); kreis(c, e - 0.7, -0.45, 0.1, '#111'); kiste(c, e - 0.95, 0.15, 0.55, 0.55, '#f2d21b'); schrift(c, '⚡', e - 0.68, 0.43, 0.45, '#111');
-    R.dachX = x1 + kab * 0.3;
-  } else if (typ === 'LMK') {
+      } else if (typ === 'LMK') {
     geraeteraum();
     linie(c, [[x0 + 0.6, 0], [e - 0.5, 0]], '#c9ced3', 0.34); linie(c, [[x0 + 0.6, 0], [e - 0.5, 0]], '#7b848e', 0.12);
     rr(c, x0 + 0.25, -0.85, 0.75, 1.7, 0.1, '#3a3f45', '#111');
@@ -427,13 +404,13 @@ function maleLkw(c, typ, F, L_, B, L) {
     kreis(c, e - 0.5, 0, 0.3, '#5b636c', '#111');
   } else { geraeteraum(); kiste(c, x0 + 0.5, -0.55, 1.2, 1.1, '#c3c9ce'); }
   heckwarn(c, x0, B); ruecklicht(c, x0 - 0.02, B); scheinwerfer(c, v + 0.01, B);
-  blitzer(c, x0 + 0.34, -B / 2 + 0.2, L, -1); blitzer(c, x0 + 0.34, B / 2 - 0.2, L, 1);
-  blitzer(c, v - 0.09, -0.34, L, -1); blitzer(c, v - 0.09, 0.34, L, 1);
+  if (F.art !== 'ext') { blitzer(c, x0 + 0.3, -B / 2 + 0.24, L, -1); blitzer(c, x0 + 0.3, B / 2 - 0.24, L, 1); blitzer(c, v - 0.02, -0.5, L, -1); blitzer(c, v - 0.02, 0.5, L, 1); }
+  else { rr(c, v - 0.75, -0.6, 0.22, 1.2, 0.08, '#ffae12', '#7a4a00', 0.03); L.push({ x: v - 0.64, y: -0.4, s: -1 }, { x: v - 0.64, y: 0.4, s: 1 }); }
   return R;
 }
 
 function maleDlk(c, typ, F, L_, B, L) {
-  const h = -L_ / 2, v = L_ / 2, x1 = v - 2.4;
+  const h = -L_ / 2, v = L_ / 2, x1 = v - 1.8;
   raeder(c, [h + 1.7, v - 1.3], B, 1.2); spiegel(c, v - 0.45, B, true);
   fahrerhaus(c, x1, v, B, F, L);
   aufbau(c, h + 0.4, x1 - 0.12, B, F);
@@ -625,7 +602,7 @@ function offenSprite(typ, T, s) {
         for (const s_ of [-1, 1]) { tuer(c, h + 0.1, s_ * (B / 2 - 0.05), B / 2, -s_ * 0.3); geraet(c, h + 0.8, s_, 1.6, s_ < 0 ? 1 : 0); geraet(c, h + 2.8, s_, 1.6, s_ < 0 ? 2 : 3); }
         riffel(c, h - 1.5, -B / 2 + 0.2, 1.55, B - 0.4);
       } else {
-        const x0 = form === 'fkh' ? h + 0.1 : h + (form === 'dlk' ? 0.6 : 0.2), e = form === 'fkh' ? h + L_ * 0.4 : v - Math.min(2.5, L_ * 0.31) - 0.2;
+        const x0 = form === 'fkh' ? h + 0.1 : h + (form === 'dlk' ? 0.6 : 0.2), e = form === 'fkh' ? h + L_ * 0.4 : v - (['HLF20', 'LF20', 'LF10', 'GKW', 'MZGW'].includes(typ) ? 3.2 : typ === 'TSFW' ? 2.9 : 1.75) - 0.2;
         const n = Math.max(1, Math.round((e - x0) / 1.5)), w = (e - x0) / n;
         for (let i = 0; i < n; i++) for (const s_ of [-1, 1]) geraet(c, x0 + i * w + 0.04, s_, w - 0.08, i * 2 + (s_ > 0 ? 1 : 0));
         if (form !== 'dlk' && form !== 'fkh') { rr(c, h - 0.6, -0.8, 0.65, 1.6, 0.05, '#8b939b', '#333'); kiste(c, h - 0.52, -0.66, 0.42, 0.6, '#2b2f34'); kreis(c, h - 0.31, -0.36, 0.14, '#c22a22'); kiste(c, h - 0.52, 0.06, 0.42, 0.6, '#d0d4d8'); }
@@ -700,10 +677,12 @@ export function maleFahrzeug(c, f, T, zeit = 0, o = {}) {
     const ws = glimmen('warm', 255, 244, 205); for (const s of [-1, 1]) licht(c, ws, v - 0.05, s * (B / 2 - 0.34), 0.55);
     c.restore();
   }
-  if (o.blau && !o.defekt) {
+  if (o.signal === 1 && !o.defekt && (zeit * 1.4 + phase) % 1 < 0.5) { const am = glimmen('amber', 255, 170, 20); for (const x of [h + 0.1, v - 0.15]) for (const s of [-1, 1]) { kreis(c, x, s * (B / 2 - 0.12), 0.1, '#ffae12'); licht(c, am, x, s * (B / 2 - 0.1), 0.8); } }
+  if (o.signal === 3 && o.blau && z > 3) { const k = (zeit * 1.3) % 1; c.strokeStyle = `rgba(27,95,196,${0.5 * (1 - k)})`; c.lineWidth = 0.12; for (const q of [0.5, 1.1]) { c.beginPath(); c.arc(v, 0, 0.9 + q + k * 1.6, -0.6, 0.6); c.stroke(); } }
+  if ((o.blau || (o.gelb && o.signal)) && !o.defekt) {
     const p = (zeit * 1.5 + phase) % 1, an = (a) => (p >= a && p < a + 0.09) || (p >= a + 0.15 && p < a + 0.24);
     const links = an(0), rechts = an(0.5);
-    const gl = glimmen('blau', 50, 130, 255), kern = glimmen('kern', 190, 225, 255);
+    const gl = o.gelb ? glimmen('amber', 255, 170, 20) : glimmen('blau', 50, 130, 255), kern = o.gelb ? glimmen('warm', 255, 244, 205) : glimmen('kern', 190, 225, 255);
     c.save(); c.globalCompositeOperation = 'lighter';
     let ersterL = true, ersterR = true;
     for (const q of roh.lampen) {
@@ -730,6 +709,11 @@ const FIGUR = {
   thw: { jacke: '#1d4aa3', hose: '#173a80', helm: '#ffd21a', reflex: ['#dfe6ea', '#e9ee3a'], schuh: '#16171a' },
   pol: { jacke: '#1a2a52', hose: '#141f3d', muetze: '#f7f8fa', reflex: ['#aeb9c6'], schuh: '#101114' },
   sek: { jacke: '#262a30', hose: '#1d2025', helm: '#2f353c', reflex: [], weste: '#14161a', schuh: '#0c0d0f' },
+  sanpf: { jacke: '#e2471f', hose: '#c23a1c', helm: '#f6f6f2', reflex: ['#eef2f4', '#e9ee3a'], schuh: '#1b1c20', hand: '#2f6fd0' },
+  arztpf: { jacke: '#e2471f', hose: '#2b3350', helm: '#ffffff', reflex: ['#eef2f4', '#e9ee3a'], schuh: '#1b1c20', schild: '#ff9a1f', hand: '#2f6fd0' },
+  psa: { jacke: '#f4f6f8', hose: '#e8ecef', haube: '#fbfcfd', reflex: [], schuh: '#c9d6e2', hand: '#2f6fd0' },
+  ordner: { jacke: '#2a2d33', hose: '#22252a', reflex: ['#e8eef0'], weste: '#ff7a1a', schuh: '#16171a' },
+  ext: { jacke: '#3b4a5a', hose: '#2b3138', reflex: ['#e8eef0'], weste: '#ff8a1f', schuh: '#24201c' },
   cbrn: { jacke: '#e6d51f', hose: '#cdbd10', haube: '#f0e02c', reflex: [], schuh: '#2a4a2a' },
   hund: { jacke: '#e2471f', hose: '#2b3350', reflex: ['#eef2f4'], schuh: '#3a2c1f' },
   bt: { jacke: '#2e5c33', hose: '#2b3040', reflex: ['#e8eef0'], weste: '#4c9a3f', schuh: '#24201c' },
@@ -753,7 +737,7 @@ function figur(c, K, art, pose, atem, haar) {
     rr(c, u - 0.06, s * 0.11 - 0.065, 0.21, 0.13, 0.06, K.schuh, R, 0.018);
   }
   // Arme: Oberarm Jacke, Hand Haut/Handschuh
-  const hand = art === 'fw' || art === 'thw' || art === 'sek' ? '#2a2c30' : art === 'cbrn' ? '#2f6a3a' : haut;
+  const hand = K.hand ? K.hand : art === 'fw' || art === 'thw' || art === 'sek' ? '#2a2c30' : art === 'cbrn' ? '#2f6a3a' : haut;
   for (const s of [-1, 1]) {
     const hx = traegt ? 0.34 : geht ? -schwung * s * 0.22 : 0.07, hy = s * (traegt ? 0.19 : 0.31);
     linie(c, [[-0.02, s * 0.23], [hx * 0.5, s * 0.3], [hx, hy]], R, 0.14);
@@ -793,7 +777,7 @@ function figur(c, K, art, pose, atem, haar) {
     else {
       linie(c, [[kx - 0.13, 0], [kx + 0.13, 0]], ton(K.helm, -0.16), 0.045);
       if (art === 'fw') { kreis(c, kx, 0, 0.118, null, '#cfd6da', 0.02); rr(c, kx + 0.09, -0.085, 0.055, 0.17, 0.025, '#3a4a58'); }
-      if (art === 'san' || art === 'arzt') kreuz(c, kx - 0.01, 0, 0.055, '#e3131b');
+      if (art.startsWith('san') || art.startsWith('arzt')) kreuz(c, kx - 0.01, 0, 0.055, '#e3131b');
       if (art === 'fuehr' || art === 'fuehrrot') { re(c, kx - 0.1, -0.022, 0.2, 0.044, '#d9141f'); }
       if (art === 'thw') rr(c, kx + 0.1, -0.075, 0.035, 0.15, 0.015, '#1d4aa3');
     }
@@ -843,10 +827,11 @@ const hundSprite = (nah) => {
 
 /** Zeichnet die Personen eines Trupps rund um den Ursprung (Kontext verschoben und um t.w gedreht). */
 export function maleTrupp(c, t, zeit = 0, o = {}) {
-  const z = o.z ?? 20, art = FIGUR[t.art] ? t.art : 'san', nr = typeof t.nr === 'number' ? t.nr : texthash(String(t.id ?? ''));
+  const z = o.z ?? 20, pflege = !!o.pflege && !t.traegt, art0 = FIGUR[t.art] ? t.art : 'san', art = o.psa && ['san', 'arzt', 'san'].includes(art0) ? 'psa' : pflege && (art0 === 'san' || art0 === 'arzt') ? art0 + 'pf' : art0, nr = typeof t.nr === 'number' ? t.nr : texthash(String(t.id ?? ''));
   const trage = o.trage, traegt = !!trage || !!t.traegt, geht = !!t.geht;
   const platz = (i) => {
     if (traegt) return [[1.35, 0, 0], [-1.35, 0, 0], [0, 0.66, 0], [0, -0.66, 0]][i] || [-2.2 - (i - 4) * 0.8, 0.3, 0];
+    if (pflege) return [[-0.3, 0.74, -1.57], [0.3, -0.74, 1.57], [-1.28, 0.05, 0], [0.75, 0.78, -1.75]][i] || [1.5, (i - 4) * 0.6, 3.14];
     if (geht) return [-i * 0.95, i % 2 ? 0.35 : -0.35, 0];
     if (t.n === 1) return [0, 0, 0];
     const a = i * TAU / Math.max(3, t.n) + nr * 0.7;
@@ -871,7 +856,7 @@ export function maleTrupp(c, t, zeit = 0, o = {}) {
   if (traegt) lege(c, trageSprite(trage?.hemd || null, trage?.sk || 0, nah));
   for (let i = 0; i < t.n; i++) {
     const [u, v, dreh] = platz(i), p = zeit * 1.5 + i * 0.5 + nr * 0.13;
-    const pose = geht ? 1 + Math.floor((((p % 1) + 1) % 1) * 8) : traegt ? 9 : 0;
+    const pose = geht ? 1 + Math.floor((((p % 1) + 1) % 1) * 8) : traegt || (pflege && Math.sin(zeit * 0.9 + i * 2.4 + nr) > -0.35) ? 9 : 0;
     const a = art === 'fuehr' && i === 0 ? 'fuehrrot' : art;
     const s = figurSprite(a, pose, !!o.atemschutz && (art === 'fw' || art === 'cbrn'), hash(nr * 7 + i) % 6, nah);
     // stehende schauen sich leicht um
@@ -902,7 +887,7 @@ export function malePatient(c, p, o = {}) {
     if (sk && SKF[sk]) re(c, -0.15, -0.2, 0.36, 0.36, SKF[sk]);
     return;
   }
-  const key = `pt:${o.steht ? 1 : 0}:${hemd}:${haar}:${haut}:${v}:${o.unterlage ? 1 : 0}${o.decke ? 1 : 0}${o.klemm ? 1 : 0}${o.infusion ? 1 : 0}:${sk}`;
+  const mat = o.mat || ''; const key = `pt:${mat}:${o.steht ? 1 : 0}:${hemd}:${haar}:${haut}:${v}:${o.unterlage ? 1 : 0}${o.decke ? 1 : 0}${o.klemm ? 1 : 0}${o.infusion ? 1 : 0}:${sk}`;
   const s = merke(key, () => blatt(-1.3, -0.85, 2.6, 1.7, PPM_FIGUR, (cc) => patient(cc, { ...o, hemd, sk, haar, haut, v })));
   lege(c, z < 14 ? klein('k' + key, s, 0.3) : s);
 }
@@ -951,11 +936,14 @@ function patient(c, o) {
   kreis(c, -0.72, 0, 0.16, haar, R, 0.018); kreis(c, -0.69, 0, 0.128, haut);
   c.fillStyle = haar; c.beginPath(); c.arc(-0.73, 0, 0.14, 1.55, TAU - 1.55); c.quadraticCurveTo(-0.73, 0, -0.73, 0.14); c.fill();
   for (const s of [-1, 1]) kreis(c, -0.655, s * 0.045, 0.014, '#2a1c14'); linie(c, [[-0.6, -0.025], [-0.6, 0.025]], '#8a4a3c', 0.016);
+  const hat = (k) => o.mat === undefined ? null : o.mat.includes(k); // null: alte Darstellung nach Farbe
+  if (hat('v')) { // Vakuummatratze oder Trage liegt schon unter dem Patienten; Schaumkissen am Kopf
+    rr(c, -0.92, -0.2, 0.09, 0.4, 0.04, '#dfe6ec', R, 0.012); }
   // Verbände
   const binde = (a, b, blut) => { linie(c, [a, b], '#f4f3ec', 0.1); linie(c, [[(a[0] + b[0]) / 2 - 0.015, (a[1] + b[1]) / 2], [(a[0] + b[0]) / 2 + 0.015, (a[1] + b[1]) / 2 + 0.01]], blut ? '#b3151b' : '#d8d6c8', 0.055); };
-  if (o.sk === 1 || (o.sk === 2 && o.v % 2)) binde([-0.74, -0.135], [-0.73, 0.135], true);
-  if (o.sk === 1 || o.sk === 2) binde([0.55, -0.2], [0.57, -0.06], o.sk === 1);
-  if (o.sk === 3 || (o.sk === 2 && !(o.v % 2))) binde([-0.18, hand[1][1] * 0.8 + 0.02], [-0.02, hand[1][1] * 0.85 + 0.02], false);
+  if (hat(1) === null ? o.sk === 1 || (o.sk === 2 && o.v % 2) : hat(1) && o.v % 2) binde([-0.74, -0.135], [-0.73, 0.135], true);
+  if (hat(1) === null ? o.sk === 1 || o.sk === 2 : hat(1) && !(o.v % 2)) binde([0.55, -0.2], [0.57, -0.06], o.sk === 1);
+  if (hat(1) === null ? o.sk === 3 || (o.sk === 2 && !(o.v % 2)) : hat(1)) binde([-0.18, hand[1][1] * 0.8 + 0.02], [-0.02, hand[1][1] * 0.85 + 0.02], false);
   if (o.sk === 5) { c.globalAlpha = 0.96; rr(c, -0.95, -0.34, 1.98, 0.68, 0.14, '#c9cdd2', '#555', 0.022); c.globalAlpha = 1; linie(c, [[-0.8, -0.1], [0, 0.05], [0.9, -0.12]], '#eef0f2', 0.03); linie(c, [[-0.5, 0.2], [0.4, 0.14]], '#9aa0a8', 0.025); }
   else if (o.decke) {
     const zuf = streu(o.v + 11);
@@ -963,12 +951,23 @@ function patient(c, o) {
     for (let i = 0; i < 16; i++) { const x = -0.4 + zuf() * 1.3, y = -0.27 + zuf() * 0.5, a = zuf() * 0.3; vieleck(c, [[x, y], [x + a, y + 0.03], [x + zuf() * 0.14, y + 0.11]], ['#f7dc6a', '#fff3b8', '#b98a18'][i % 3]); }
     linie(c, [[-0.46, -0.3], [-0.5, 0], [-0.45, 0.32]], '#e8eaec', 0.04);
   }
+  if (hat('b')) { vieleck(c, [[-0.42, -0.22], [0.02, -0.24], [0.06, 0.2], [-0.4, 0.23]], '#e9edf0', '#9aa3ab', 0.018); for (const y of [-0.12, 0, 0.12]) linie(c, [[-0.38, y], [0.02, y - 0.02]], 'rgba(150,165,178,.7)', 0.012); }
+  if (hat('t')) { const s = o.v % 2 ? 1 : -1; linie(c, [[0.3, s * 0.02], [0.33, s * 0.2]], '#15171a', 0.085); linie(c, [[0.28, s * 0.09], [0.38, s * 0.15]], '#e8772a', 0.035); }
+  if (hat('k')) { linie(c, [[0.09, -0.25], [0.09, 0.25]], '#f08a1c', 0.11); rr(c, 0.05, -0.05, 0.09, 0.1, 0.02, '#22262b'); }
+  if (hat('s')) { const s = o.v % 2 ? -1 : 1; linie(c, [[0.36, s * 0.13], [0.82, s * 0.16]], '#f39a2c', 0.19); linie(c, [[0.36, s * 0.13], [0.82, s * 0.16]], '#2f7fd0', 0.13); for (const x of [0.46, 0.6, 0.74]) linie(c, [[x, s * 0.06], [x + 0.01, s * 0.24]], '#f4f3ec', 0.045); }
+  if (hat('h')) { linie(c, [[-0.555, -0.14], [-0.555, 0.14]], '#f2f0e6', 0.12); linie(c, [[-0.555, -0.14], [-0.555, 0.14]], '#3a8fd0', 0.03); }
+  if (hat('m')) { for (const [x, y] of [[-0.36, -0.13], [-0.36, 0.12], [-0.1, 0.13]]) { kreis(c, x, y, 0.028, '#fff', '#555', 0.01); linie(c, [[x, y], [-0.2, 0.32], [-0.12, 0.6]], '#2f9a4a', 0.012); } rr(c, -0.32, 0.58, 0.44, 0.24, 0.04, '#e8a51c', '#3a2a00', 0.02); rr(c, -0.29, 0.61, 0.27, 0.18, 0.02, '#0c1a12'); linie(c, [[-0.28, 0.7], [-0.22, 0.7], [-0.2, 0.64], [-0.17, 0.77], [-0.14, 0.7], [-0.04, 0.7]], '#4dff7a', 0.016); kreis(c, 0.05, 0.66, 0.025, '#c22'); kreis(c, 0.05, 0.74, 0.02, '#fff'); }
+  if (hat('d')) { for (const [x, y] of [[-0.4, -0.13], [-0.12, 0.16]]) rr(c, x - 0.06, y - 0.05, 0.13, 0.11, 0.02, '#eaf3ff', '#2a6fb5', 0.015); linie(c, [[-0.4, -0.13], [-0.25, -0.42], [-0.1, -0.6]], '#777', 0.014); rr(c, -0.22, -0.8, 0.34, 0.24, 0.04, '#f2d21b', '#3a3000', 0.02); kreis(c, -0.05, -0.68, 0.055, '#e8641c', '#fff', 0.01); }
+  if (hat('o') || hat('a')) { const maske = hat('a') ? '#cfe6f5' : 'rgba(205,240,230,.85)'; rr(c, -0.665, -0.055, 0.1, 0.11, 0.045, maske, '#4a7a70', 0.012); linie(c, [[-0.6, 0.04], [-0.72, 0.24], [-0.98, 0.42]], hat('a') ? '#9cc4dd' : '#7fc9b0', hat('a') ? 0.035 : 0.02); if (hat('a')) { rr(c, -1.22, 0.34, 0.32, 0.26, 0.04, '#2f6fbd', '#0c2340', 0.02); re(c, -1.18, 0.39, 0.15, 0.1, '#cfeaff'); kreis(c, -0.96, 0.52, 0.03, '#fff'); } else { rr(c, -1.24, 0.38, 0.38, 0.13, 0.06, '#f4f6f7', '#555', 0.015); rr(c, -1.24, 0.38, 0.1, 0.13, 0.05, '#2468b5'); } }
   if (o.klemm) {
     c.save(); c.translate(0.42, 0); c.rotate(0.35 - o.v * 0.2);
     rr(c, -0.08, -0.5, 0.36, 1.15, 0.04, 'rgba(0,0,0,.3)'); rr(c, -0.17, -0.57, 0.36, 1.15, 0.04, '#77736c', '#33312d', 0.03);
     linie(c, [[-0.06, -0.52], [-0.04, 0.52]], 'rgba(255,255,255,.25)', 0.05); linie(c, [[0.05, -0.57], [0.11, -0.25], [0.02, 0.05]], '#403d38', 0.02);
     linie(c, [[0, 0.58], [0.08, 0.68]], '#8a4a2a', 0.03); c.restore();
     for (const [x, y, r] of [[0.75, 0.3, 0.09], [0.15, -0.42, 0.07], [0.82, -0.35, 0.05]]) vieleck(c, [[x - r, y], [x, y - r], [x + r, y + r * 0.5], [x - r * 0.3, y + r]], '#8d8780', '#44403a', 0.015);
+  }
+  if (hat('i')) { // Infusionsstaender am Kopfende mit laufender Infusion
+    const [hx, hy] = hand[0]; linie(c, [[-0.5, -0.66], [-0.36, -0.5], [hx - 0.12, hy + 0.02]], '#e8f6ff', 0.02); re(c, hx - 0.16, hy - 0.03, 0.08, 0.07, '#f4f3ec'); for (const a of [0.4, 2.5, 4.6]) linie(c, [[-0.55, -0.68], [-0.55 + Math.cos(a) * 0.14, -0.68 + Math.sin(a) * 0.12]], '#7d868e', 0.03); rr(c, -0.64, -0.77, 0.18, 0.14, 0.04, 'rgba(205,235,255,.95)', '#3a6a8a', 0.018); re(c, -0.6, -0.73, 0.09, 0.05, '#fff');
   }
   if (o.infusion) {
     linie(c, [[-0.62, -0.62], [-0.45, -0.52], [-0.3, -0.56], [hand[0][0] - 0.1, hand[0][1]]], '#dff0ff', 0.022);
@@ -1164,6 +1163,13 @@ export function maleObjekt(c, o) {
 
 /* ---------- Geräte ---------- */
 const GERAET = {
+  rucksack: [-0.55, -0.5, 1.1, 1, (c) => { rr(c, -0.3, -0.24, 0.66, 0.56, 0.1, 'rgba(0,0,0,.25)'); rr(c, -0.36, -0.32, 0.66, 0.56, 0.1, '#d3201c', '#3a0503', 0.03); re(c, -0.36, -0.07, 0.66, 0.05, '#eef2f4'); rr(c, -0.2, -0.27, 0.34, 0.17, 0.04, '#e8483a', '#5a0a06', 0.02); kreis(c, -0.03, 0.09, 0.1, '#fff'); kreuz(c, -0.03, 0.09, 0.07, '#e3131b'); for (const y of [-0.2, 0.12]) linie(c, [[-0.36, y], [-0.43, y + 0.03]], '#111', 0.04); }],
+  rucksackoffen: [-0.7, -0.6, 1.4, 1.2, (c) => { rr(c, -0.5, -0.36, 1.06, 0.82, 0.08, 'rgba(0,0,0,.25)'); rr(c, -0.56, -0.44, 0.52, 0.8, 0.07, '#d3201c', '#3a0503', 0.03); rr(c, -0.02, -0.44, 0.52, 0.8, 0.07, '#b81a17', '#3a0503', 0.03); for (const [x, y, f] of [[-0.5, -0.36, '#2f6fbd'], [-0.27, -0.36, '#e8b51c'], [-0.5, -0.1, '#3a9a4a'], [-0.27, -0.1, '#f2f3f0'], [0.04, -0.36, '#f2f3f0'], [0.27, -0.36, '#d9e6f0'], [0.04, -0.06, '#e8772a'], [0.27, -0.06, '#f2f3f0']]) rr(c, x, y, 0.19, 0.2, 0.03, f, 'rgba(0,0,0,.35)', 0.012); }],
+  zeltheizung: [-1.6, -0.8, 3.2, 1.6, (c) => { rr(c, -1.1, -0.38, 1.3, 0.9, 0.1, 'rgba(0,0,0,.25)'); for (const y of [-0.32, 0.32]) kreis(c, -0.8, y * 1.35, 0.13, '#17181b'); rr(c, -1.18, -0.46, 1.3, 0.92, 0.12, '#e0641a', '#5a2400', 0.03); riffel(c, -1.08, -0.34, 0.6, 0.68, '#c9ced3'); kreis(c, -0.22, -0.22, 0.12, '#3a3d42', '#c9ced3', 0.03); rr(c, -0.35, 0.02, 0.32, 0.26, 0.03, '#2b2e33'); kreis(c, -0.27, 0.15, 0.04, '#ff4a2a'); kreis(c, -0.13, 0.15, 0.04, '#4dd06a'); for (let i = 0; i < 9; i++) rr(c, 0.1 + i * 0.155, -0.24, 0.13, 0.48, 0.05, i % 2 ? '#e8a13a' : '#f3b34c', 'rgba(90,50,0,.5)', 0.015); }],
+  toilette: [-0.8, -0.8, 1.6, 1.6, (c) => { rr(c, -0.5, -0.46, 1.1, 1.1, 0.06, 'rgba(0,0,0,.25)'); rr(c, -0.56, -0.56, 1.1, 1.1, 0.06, '#2a7fc0', '#0c2f4d', 0.03); rr(c, -0.44, -0.44, 0.86, 0.86, 0.05, '#e6edf2'); kreis(c, -0.2, -0.2, 0.09, '#9aa1a8', '#444', 0.02); }],
+  lagertisch: [-1.2, -0.6, 2.4, 1.2, (c) => { rr(c, -0.95, -0.28, 2, 0.7, 0.04, 'rgba(0,0,0,.22)'); rr(c, -1, -0.35, 2, 0.7, 0.04, '#cfd5da', '#59626a', 0.025); for (const [x, f] of [[-0.92, '#f2f3f0'], [-0.62, '#2f6fbd'], [-0.32, '#e8b51c'], [-0.02, '#d3201c'], [0.28, '#f2f3f0'], [0.58, '#3a9a4a']]) { rr(c, x, -0.27, 0.25, 0.24, 0.02, f, 'rgba(0,0,0,.45)', 0.015); rr(c, x, 0.03, 0.25, 0.22, 0.02, ton(f, -0.12), 'rgba(0,0,0,.4)', 0.015); } }],
+  aluboxen: [-0.9, -0.7, 1.8, 1.4, (c) => { for (const [x, y, w, f] of [[-0.65, -0.45, 0.6, '#c3c9ce'], [0.02, -0.45, 0.6, '#b4bbc1'], [-0.65, 0.02, 0.6, '#aeb5bb'], [0.02, 0.02, 0.6, '#c9ced3']]) { kiste(c, x, y, w, 0.4, f); linie(c, [[x + 0.2, y + 0.33], [x + 0.4, y + 0.33]], '#33383e', 0.03); re(c, x + 0.05, y + 0.08, 0.16, 0.12, '#fff'); } }],
+  waschplatz: [-0.8, -0.6, 1.6, 1.2, (c) => { rr(c, -0.6, -0.3, 1.2, 0.62, 0.05, '#e9edf0', '#59626a', 0.03); for (const x of [-0.3, 0.3]) { oval(c, x, 0, 0.21, 0.19, '#bcd9ec'); kreis(c, x, 0, 0.03, '#555'); linie(c, [[x, -0.25], [x, -0.1]], '#8a939b', 0.05); } }],
   stromerzeuger: [-0.8, -0.6, 1.6, 1.2, (c) => {
     rr(c, -0.5, -0.3, 1.1, 0.75, 0.08, 'rgba(0,0,0,.25)'); rr(c, -0.58, -0.4, 1.1, 0.78, 0.08, '#d8301f', '#300', 0.025);
     rr(c, -0.58, -0.4, 1.1, 0.78, 0.08, null, '#1c1e21', 0.07); rr(c, -0.45, -0.28, 0.52, 0.54, 0.1, '#2b2e33'); kreis(c, -0.19, -0.01, 0.11, '#c9ced3', '#111');

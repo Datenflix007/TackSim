@@ -2,9 +2,9 @@
 import { Sim } from '../sim/spiel.js';
 import { BEFEHLE } from '../sim/bedienung.js';
 const TABELLEN = ['F', 'T', 'P', 'L', 'S', 'G', 'B'];
-const EINZELN = ['uhr', 'wind', 'wetter', 'anfragen', 'veranst', 'beendet', 'kliniken', 'zeichnung', 'auto', 'mikro', 'getrennt', 'wetterAuto', 'einspielAuto', 'uebergang', 'dmo', 'endlos', 'entscheidungen', 'wachen', 'ueberUnterwegs'];
+const EINZELN = ['uhr', 'wind', 'wetter', 'anfragen', 'veranst', 'beendet', 'kliniken', 'zeichnung', 'auto', 'mikro', 'getrennt', 'wetterAuto', 'einspielAuto', 'uebergang', 'dmo', 'endlos', 'entscheidungen', 'wachen', 'ueberUnterwegs', 'mensch', 'lstBelegt'];
 /** Nur fuer die Leitung noetig, spart Bandbreite */
-const OHNE = { T: ['pfad', 'leer', 'strapaze', 'pause', 'akku', 'heimat'], P: ['pfad', 'verfall', 'versorg'], F: ['vakt', 'km', 'zielP', 'dann', 'haengt', 'raus', 'ladung'], L: ['posten', 'nach', 'ruhe', 'unruhe', 'gefordert', '_gaffer'], S: ['last'], G: ['fort', 'dicht'], B: [] };
+const OHNE = { T: ['pfad', '_pf', 'leer', 'strapaze', 'pause', 'akku', 'heimat'], P: ['pfad', 'verfall', 'versorg', 'bind', 'medL', 'fehltSeit', 'besuch'], F: ['vakt', 'km', 'zielP', 'dann', 'haengt', 'raus', 'ladung'], L: ['posten', 'nach', 'ruhe', 'unruhe', 'gefordert', '_gaffer'], S: ['last'], G: ['fort', 'dicht'], B: [] };
 const zahl = (v) => typeof v === 'number' ? Math.round(v * 100) / 100 : v;
 const text = (v) => JSON.stringify(v, (_, w) => zahl(w)) ?? 'null';
 export class Sender {
@@ -26,9 +26,16 @@ export function baueSpiegel(karte, stand, sende) {
   };
   return s;
 }
-/** Prueft einen eingehenden Befehl und fuehrt ihn aus. rolle: el | fw | rd | pol | zu */
+const LST = new Set(['alarmiere', 'einruecken', 'rueckeEin', 'versetzeZu', 'setzeAnfahrt', 'setzeSignal', 'setzeSignalLage', 'sendeStatus', 'tanke', 'fordereExtern', 'fordereUeberregional', 'fordereMaterial', 'schalteUebergang', 'direktTransport', 'antworte', 'zeigeHin', 'meldeText']);
+const NURLST = new Set(['alarmiere', 'sendeStatus', 'direktTransport', 'schalteUebergang']);
+/** Darf diese Funktion den Befehl geben? null heisst ja. rolle: beide | lst | el | fw | rd | pol | zu */
+export function darf(sim, rolle, name, args) {
+  if (!Object.hasOwn(BEFEHLE, name) || !Array.isArray(args) || args.length > 8 || JSON.stringify(args).length > 20000) return 'unbekannt'; if (rolle === 'zu' && !['zeigeHin', 'meldeText'].includes(name)) return 'nur Zuschauen'; const art = BEFEHLE[name]; if (rolle === 'lst' && !LST.has(name)) return 'nur für die Einsatzleitung'; if (rolle === 'el' && sim.mensch.lst && NURLST.has(name)) return 'nur für die Leitstelle';
+  if (name === 'antworte') { const a = sim.anfragen.find((q) => q.id === args[0]); if (a && !sim.sieht(a, rolle)) return 'nicht deine Anfrage'; }
+  if (art && ['fw', 'rd', 'pol'].includes(rolle)) { for (const id of [].concat(args[0])) if (sim.dienstVon(id) !== rolle) return 'nicht dein Fachdienst'; } if (['fw', 'rd', 'pol'].includes(rolle) && ['stelleEin', 'einspielung', 'lageHier', 'zufallslage', 'setzeWetter', 'stelleTor'].includes(name)) return 'nur für die Einsatzleitung'; return null;
+}
+/** Prueft einen eingehenden Befehl und fuehrt ihn aus */
 export function fuehreBefehlAus(sim, rolle, name, args) {
-  if (!Object.hasOwn(BEFEHLE, name) || !Array.isArray(args) || args.length > 8 || JSON.stringify(args).length > 20000) return 'unbekannt'; if (rolle === 'zu' && !['zeigeHin', 'meldeText'].includes(name)) return 'nur Zuschauen'; const art = BEFEHLE[name];
-  if (art && ['fw', 'rd', 'pol'].includes(rolle)) { for (const id of [].concat(args[0])) if (sim.dienstVon(id) !== rolle) return 'nicht dein Fachdienst'; } if (['fw', 'rd', 'pol'].includes(rolle) && ['stelleEin', 'einspielung', 'lageHier', 'zufallslage', 'setzeWetter'].includes(name)) return 'nur für die Einsatzleitung'; if (name === 'einspielung') args = args.slice(0, 1);
+  const nein = darf(sim, rolle, name, args); if (nein) return nein; if (name === 'einspielung') args = args.slice(0, 1);
   try { return sim[name](...args); } catch (e) { console.error('Befehl fehlgeschlagen', name, e); return 'fehlgeschlagen'; }
 }

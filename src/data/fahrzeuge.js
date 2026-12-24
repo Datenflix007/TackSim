@@ -32,6 +32,8 @@ export const TYPEN = {
   ELWSAN: k('Einsatzleitwagen Sanitätsdienst', 'ELW San', 'hiorg', 'fuehr:3', 'fuehrung', 5.6, 2, W, { rad: r, fach: 'rettkfz', ecke: 'ELW' }),
   ARZTKW: k('Arzttruppkraftwagen', 'ArztTrKW', 'hiorg', 'arzt:3', 'arzt', 5.6, 2, W, { rad: r, fach: 'arztkfz', ecke: 'ATrKW' }, { rd: true }),
   KTW4: k('Krankentransportwagen, vier Tragen', 'KTW 4', 'hiorg', 'san:2', 'transport', 6.4, 2.2, W, { rad: g, fach: 'rettkfz', ecke: 'KTW 4' }, { platz: 4, sk: [2, 3], rd: true }),
+  ITW: k('Intensivtransportwagen', 'ITW', 'hiorg', 'arzt:3', 'transport arzt', 7.4, 2.4, W, { rad: r, fach: 'arztkfz', ecke: 'ITW' }, { platz: 1, sk: [1, 2], rd: true }),
+  SRTW: k('Schwerlast-Rettungswagen', 'S-RTW', 'hiorg', 'san:3', 'transport', 7.6, 2.5, W, { rad: r, fach: 'rettkfz', ecke: 'S-RTW' }, { platz: 1, sk: [1, 2, 3], rd: true }),
   UTV: k('Geländefahrzeug mit Trage (UTV)', 'UTV', 'hiorg', 'san:2', 'transport shuttle', 3.3, 1.6, W, { rad: g, fach: 'rettkfz', ecke: 'UTV' }, { platz: 1, sk: [1, 2, 3], gelaende: true }),
   BTLKW: k('Betreuungs-Lkw (Betten, Decken, Hygiene)', 'Bt-Lkw', 'hiorg', 'bt:3 bt:3', 'betreuung unterkunft logistik', 8, 2.5, W, { rad: r, fach: 'betreuung', ecke: 'Lkw' }),
   FKH: k('Feldkochherd mit Zugfahrzeug', 'FKH', 'hiorg', 'kueche:2 kueche:2', 'verpflegung', 9.2, 2.3, W, { rad: r, fach: 'verpflegung' }),
@@ -53,8 +55,14 @@ export const TYPEN = {
   VUD: k('Verkehrsdienst mit Sperrmaterial', 'VerkD', 'pol', 'pol:2 pol:2', 'verkehr', 5.4, 2, PO, { rad: r, text: 'VerkD', tg: 17 }),
   DHF: k('Diensthundführer', 'DHF', 'pol', 'pol:1 pol:1', '', 5.2, 2, PO, { rad: r, text: 'DHF', tg: 21 }),
   SEK: k('Spezialkräfte', 'SEK', 'pol', 'sek:4 sek:4', '', 5.4, 2.1, '#2a2f36', { rad: r, text: 'SEK', tg: 20 }),
+  ABSCHLEPP: k('Abschleppwagen mit Plateau', 'Abschlepp', 'ext', 'ext:1', '', 8.4, 2.5, '#f0a800', { rad: r, text: 'ABSCHL', tg: 15 }),
+  BESTATTER: k('Bestattungswagen', 'Bestatter', 'ext', 'ext:2', '', 5.6, 1.95, '#1c1d21', { rad: r, text: 'BEST', tg: 18 }),
+  KVD: k('Ärztlicher Bereitschaftsdienst', 'KVD', 'ext', 'ext:1', '', 4.4, 1.8, '#dfe5ea', { rad: r, text: 'KVD', tg: 21 }),
+  STADTWERKE: k('Entstörwagen der Stadtwerke', 'Stadtwerke', 'ext', 'ext:2', '', 5.6, 2, '#f4f6f7', { rad: r, text: 'SWA', tg: 21 }),
+  BAUHOF: k('Bauhof mit Sperrmaterial', 'Bauhof', 'ext', 'ext:3', '', 6.6, 2.3, '#ef7a10', { rad: r, text: 'BAUH', tg: 18 }),
+  BUS: k('Linienbus', 'Bus', 'ext', 'ext:1', '', 12, 2.55, '#2b7f9e', { rad: r, text: 'BUS', tg: 21 }),
 };
-export const staerke = (typ) => { const T = TYPEN[typ]; const n = T.trupps.reduce((s, q) => s + q.n, 0); if (T.org === 'hiorg' && T.rd && !T.kann.includes('fuehrung')) return T.kann.includes('arzt') ? [1, 0, n - 1, n] : [0, 0, n, n]; return T.kann.includes('fuehrung') ? [1, 1, Math.max(0, n - 2), n] : [0, 1, n - 1, n]; };
+export const staerke = (typ) => { const T = TYPEN[typ]; const n = T.trupps.reduce((s, q) => s + q.n, 0); if (T.org === 'ext') return [0, 0, n, n]; if (T.org === 'hiorg' && T.rd && !T.kann.includes('fuehrung')) return T.kann.includes('arzt') ? [1, 0, n - 1, n] : [0, 0, n, n]; if (n < 2) return [1, 0, 0, n]; return T.kann.includes('fuehrung') ? [1, 1, Math.max(0, n - 2), n] : [0, 1, n - 1, n]; };
 export const ALARM = [
   { id: 'rtw', name: 'Rettungswagen', typen: ['RTW'] }, { id: 'nef', name: 'RTW und Notarzt', typen: ['RTW', 'NEF'] }, { id: 'lz', name: 'Löschzug', typen: ['ELW1', 'HLF20', 'LF20', 'DLK'] }, { id: 'th', name: 'Technische Hilfe', typen: ['ELW1', 'HLF20', 'RW'] },
   { id: 'm1', name: 'MANV 10', typen: ['ELW1', 'HLF20', 'RTW', 'RTW', 'RTW', 'NEF', 'LNA', 'ORGL', 'GWSAN'] }, { id: 'm2', name: 'MANV 25', typen: ['ELW1', 'HLF20', 'LF20', 'LF20', 'RTW', 'RTW', 'RTW', 'RTW', 'RTW', 'KTWB', 'KTWB', 'NEF', 'NEF', 'LNA', 'ORGL', 'GWSAN', 'MTWSAN', 'ELWSAN', 'FUSTW'] },
@@ -63,9 +71,9 @@ export const ALARM = [
 ];
 
 /** Fachdienst fuer Anfahrt, Bereitstellung und Funk */
-export const DIENST = { fw: 'fw', thw: 'fw', hiorg: 'rd', pol: 'pol' }; export const DIENSTE = { fw: 'Feuerwehr und THW', rd: 'Rettungsdienst', pol: 'Polizei' };
+export const DIENST = { fw: 'fw', thw: 'fw', hiorg: 'rd', pol: 'pol', ext: 'ext' }; export const DIENSTE = { fw: 'Feuerwehr und THW', rd: 'Rettungsdienst', pol: 'Polizei' };
 /** Mitgefuehrtes Verbrauchsmaterial je Fahrzeug */
-export const VORRAT = { RTW: { pak: 5, o2: 8, verband: 8, decken: 4 }, KTW: { decken: 4, verband: 3, o2: 3 }, KTWB: { decken: 6, verband: 6, o2: 4 }, NEF: { verband: 4, o2: 3 }, ARZTKW: { verband: 10, o2: 5 }, GWSAN: { pak: 25, o2: 30, verband: 40, decken: 50, sprit: 20 }, ELWSAN: { pak: 80, akku: 20 }, MTWSAN: { decken: 10, verband: 12 }, WLF_MANV: { pak: 50, o2: 50, verband: 60, decken: 60, sprit: 30 }, WLF_LOG: { o2: 60, sprit: 60, wasser: 60, decken: 40, akku: 30, verband: 40 }, GWLOG: { o2: 30, sprit: 40, wasser: 40, akku: 20 }, GWBT: { decken: 50, wasser: 50, essen: 20 }, BTLKW: { decken: 120, wasser: 60 }, FKH: { essen: 250, wasser: 120 }, ELW1: { akku: 8, pak: 10 }, ELW2: { akku: 30, sprit: 10 }, HLF20: { sprit: 10, wasser: 6, decken: 4 }, LF20: { sprit: 8, wasser: 6 }, GKW: { sprit: 25 }, NEA: { sprit: 60 }, MZGW: { sprit: 40 } };
+export const VORRAT = { RTW: { pak: 5, o2: 8, verband: 8, decken: 4 }, KTW: { decken: 4, verband: 3, o2: 3 }, KTWB: { decken: 6, verband: 6, o2: 4 }, NEF: { verband: 4, o2: 3 }, ARZTKW: { verband: 10, o2: 5 }, GWSAN: { technik: 6, pak: 20, o2: 30, verband: 40, decken: 50, sprit: 20 }, ELWSAN: { pak: 80, akku: 20 }, MTWSAN: { decken: 10, verband: 12 }, WLF_MANV: { technik: 20, pak: 50, o2: 50, verband: 60, decken: 60, sprit: 30 }, WLF_LOG: { o2: 60, sprit: 60, wasser: 60, decken: 40, akku: 30, verband: 40 }, GWLOG: { technik: 25, o2: 30, sprit: 40, wasser: 40, akku: 20 }, GWBT: { decken: 50, wasser: 50, essen: 20 }, BTLKW: { decken: 120, wasser: 60 }, FKH: { essen: 250, wasser: 120 }, ELW1: { akku: 8, pak: 10 }, ELW2: { akku: 30, sprit: 10, technik: 10 }, HLF20: { technik: 4, sprit: 10, wasser: 6, decken: 4 }, LF20: { sprit: 8, wasser: 6 }, GKW: { sprit: 25, technik: 15 }, NEA: { sprit: 60 }, MZGW: { sprit: 40 } };
 /** Ueberregionale Kraefte: Vorlauf in realen Sekunden */
 export const UEBERREGIONAL = [
   { id: 'rd', name: 'Überörtlicher Rettungsdienst', text: '4 RTW, 2 KTW, 1 NEF aus den Nachbarkreisen', vorlauf: 1100, typen: ['RTW', 'RTW', 'RTW', 'RTW', 'KTW', 'KTW', 'NEF'] },

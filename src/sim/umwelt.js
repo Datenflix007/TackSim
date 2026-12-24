@@ -34,11 +34,17 @@ export const umwelt = {
   /* ---------- Betroffene: Betreuung, Unterkunft, Verpflegung, PSNV ---------- */
   betroffeneTick() {
     for (const l of Object.values(this.L)) { if (!l.betroffene || l.status !== 'aktiv') continue; const S = Object.values(this.S).filter((s) => s.lage === l.id && s.status === 'ok'); const T = (a, s) => Object.values(this.T).filter((t) => t.auf?.art === a && t.auf.stelle === s.id && t.auf.s[t.auf.i]?.dauer).length;
-      let platz = 0, essen = false, seele = 0; for (const s of S) { if (s.typ === 'betreuung') platz += 25 + 25 * T('betreuen', s); if (s.typ === 'unterkunft') platz += 60 + 45 * T('betreuen', s); if (s.typ === 'sammel') platz += 30; if (s.typ === 'verpflegung' && (s.lokal || T('betreuen', s))) essen = true; if (s.typ === 'psnv') seele += T('betreuen', s); }
-      l.betreut = Math.min(l.betroffene, platz, (l.betreut || 0) + platz / this.D(700)); l.verpflegt = essen ? Math.min(l.betroffene, (l.verpflegt || 0) + l.betroffene / this.D(1500)) : l.verpflegt || 0; l.psnv = Math.min(1, (l.psnv || 0) + seele / this.D(1800));
+      let platz = (l.busse || 0) * 50, essen = false, seele = 0; for (const s of S) { if (s.typ === 'betreuung') platz += 25 + 25 * T('betreuen', s); if (s.typ === 'unterkunft') platz += 60 + 45 * T('betreuen', s); if (s.typ === 'sammel') platz += 30; if (s.typ === 'verpflegung' && (s.lokal || T('betreuen', s))) essen = s.lokal ? 2 : essen || 1; if (s.typ === 'psnv') seele += T('betreuen', s); }
+      l.betreut = Math.min(l.betroffene, platz, (l.betreut || 0) + platz / this.D(700)); { const plus = Math.min(l.betroffene - (l.verpflegt || 0), l.betroffene / this.D(1500)); if (essen === 2 || (essen && plus > 0 && this.verbrauche(l, 'essen', plus))) l.verpflegt = (l.verpflegt || 0) + plus; else l.verpflegt ||= 0; } this.essenFrage(l, essen); l.psnv = Math.min(1, (l.psnv || 0) + seele / this.D(1800));
       const offen = l.betroffene - l.betreut; if (l.eintreffen && offen > 4) { l.unruhe = (l.unruhe || 0) + 1; if (l.unruhe % Math.round(this.D(1500)) === 0) { this.vertrauen = Math.max(0, this.vertrauen - 3); this.sprich('Einsatzstelle', `${Math.round(offen)} unverletzte Betroffene stehen ohne Betreuung herum${['regen', 'schnee', 'gewitter', 'sturm'].includes(this.wetter) ? ' und frieren' : ''}.`, { prio: 2, x: l.x, y: l.y }); this.tipp('betr' + l.id, 'Unverletzte brauchen einen Ort: Sammelstelle, Betreuungsstelle oder eine Schule als Notunterkunft. Rechtsklick auf ein öffentliches Gebäude zeigt, wofür es taugt.'); } }
       if (l.betreut >= l.betroffene * 0.98 && !l.betreutZeit) { l.betreutZeit = this.t; this.sprich('Betreuungsdienst', `Alle ${l.betroffene} Betroffenen sind untergebracht und registriert.`, { prio: 1 }); this.wertung(2, `${l.titel}: Betroffene vollständig betreut`); }
     }
+  },
+
+  /** Vorraete der Betreuung gehen aus: einkaufen lassen */
+  essenFrage(l, essen) {
+    if (this.mikro < 2 || l.essenFrage > this.t || this.anteil(l, 'essen') > 25 || (l.verpflegt || 0) >= l.betroffene * 0.95 || essen !== 1 || l.bestellt?.essen > this.t) return; l.essenFrage = this.t + 900; const f = this.boten(l.id)[0];
+    this.anfrage({ von: 'Betreuungsdienst', titel: 'Verpflegung', lage: l.id, text: 'Die Lebensmittel reichen nicht für alle Betroffenen. Woher bekommen wir Nachschub?', optionen: [...(f ? [{ text: `${f.ruf} zum Einkaufen in den Supermarkt schicken`, funk: 'Einkaufsfahrt zum Supermarkt läuft', tu: 'besorge', a: [f.id, 'essen', l.id], lob: 2 }] : []), { text: 'Über die Leitstelle nachfordern', funk: 'Nachschub kommt über die Leitstelle', tu: 'fordereMaterial', a: [l.id, 'essen'], lob: 1 }, { text: 'Nur noch Getränke ausgeben', funk: 'Vorerst nur Getränke ausgeben', lob: -1 }], frist: 150, standard: 0 });
   },
 
   /* ---------- Ueberregionale Kraefte ---------- */
@@ -46,9 +52,13 @@ export const umwelt = {
     const U = UEBERREGIONAL.find((q) => q.id === id), l = this.L[lid]; if (!U || !l) return; if (this.ueberUnterwegs?.[id] > this.t) { this.melde('tipp', { text: `${U.name} ist bereits angefordert.` }); return; } (this.ueberUnterwegs ||= {})[id] = this.t + this.D(5400);
     const v = this.D(U.vorlauf * this.r.zw(0.85, 1.2)); this.plane(v, { tu: 'ueberDa', a: [id, lid] }); (l.erwartet ||= []).push({ id, name: U.name, an: this.t + v }); this.sprich('Leitstelle', `${U.name} ist angefordert, Eintreffen in etwa ${Math.max(1, Math.round(v / 60))} Minuten.`, { rolle: 'lst', prio: 2 }); this.melde('stand');
   },
+  /** Gedachte Wache am Kartenrand, von der auswaertige Fahrzeuge kommen */
+  randwache() {
+    let w = this.wachen.find((q) => q.id === 'ueber');
+    if (!w) { const G = this.karte.grenzen, m = [(G[0] + G[2]) / 2, (G[1] + G[3]) / 2]; let p = null, b = -1; for (const s of this.karte.strassen) if (['autobahn', 'haupt'].includes(s.typ)) for (const q of [s.pkt[0], s.pkt.at(-1)]) { const d = Math.hypot(q[0] - m[0], q[1] - m[1]); const e = this.graph.fang(q[0], q[1]); if (d > b && e?.d < 3) { b = d; p = q; } } p ||= m; w = { id: 'ueber', typ: 'rd', name: 'Überregionale Kräfte', x: p[0], y: p[1], extern: true, verzug: 0 }; this.wachen.push(w); } return w;
+  },
   ueberDa(id, lid) {
-    const U = UEBERREGIONAL.find((q) => q.id === id), l = this.L[lid]; if (l) l.erwartet = (l.erwartet || []).filter((e) => e.id !== id); if (!l || l.status === 'beendet') return; let w = this.wachen.find((q) => q.id === 'ueber');
-    if (!w) { const G = this.karte.grenzen, m = [(G[0] + G[2]) / 2, (G[1] + G[3]) / 2]; let p = null, b = -1; for (const s of this.karte.strassen) if (['autobahn', 'haupt'].includes(s.typ)) for (const q of [s.pkt[0], s.pkt.at(-1)]) { const d = Math.hypot(q[0] - m[0], q[1] - m[1]); const e = this.graph.fang(q[0], q[1]); if (d > b && e?.d < 3) { b = d; p = q; } } p ||= m; w = { id: 'ueber', typ: 'rd', name: 'Überregionale Kräfte', x: p[0], y: p[1], extern: true, verzug: 0 }; this.wachen.push(w); }
+    const U = UEBERREGIONAL.find((q) => q.id === id), l = this.L[lid]; if (l) l.erwartet = (l.erwartet || []).filter((e) => e.id !== id); if (!l || l.status === 'beendet') return; this.randwache();
     const n = (this.ueberNr = (this.ueberNr || 0) + 1), ids = []; U.typen.forEach((t, i) => { const f = this.neuesFahrzeug(t, `Überörtlich ${n}/${i + 1}`, 'ueber'); if (f) { f.ueber = true; ids.push(f.id); } }); this.alarmiere(ids, lid, { still: true }); ids.forEach((i, k) => { this.F[i].ab = 1 + k * 4; }); this.sprich('Leitstelle', `${U.name} erreicht das Stadtgebiet und fährt den Bereitstellungsraum an.`, { rolle: 'lst', prio: 3 });
   },
 

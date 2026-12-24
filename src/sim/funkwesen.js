@@ -3,7 +3,7 @@
 import { TYPEN, DIENST } from '../data/fahrzeuge.js';
 
 /** Funkmeldesystem: Bedeutung der Statusziffern */
-export const FMS = { 0: 'Dringender Sprechwunsch', 1: 'Einsatzbereit über Funk', 2: 'Einsatzbereit auf Wache', 3: 'Einsatz übernommen', 4: 'Am Einsatzort', 5: 'Sprechwunsch', 6: 'Nicht einsatzbereit', 7: 'Patient aufgenommen', 8: 'Am Transportziel', 9: 'Anmeldung im fremden Funkkreis' };
+export const FMS = { 0: 'Priorisierter Sprechwunsch', 1: 'Einsatzbereit über Funk', 2: 'Einsatzbereit auf Wache', 3: 'Einsatz übernommen', 4: 'Ankunft Einsatzstelle', 5: 'Sprechwunsch', 6: 'Nicht einsatzbereit', 7: 'Patient an Bord', 8: 'Am Transportziel', 9: 'Bedingt verfügbar, Notarzt an Bord' };
 const POLNAMEN = /^(Polizei|Absperrposten|Einsatzleitstelle Polizei|VB Pol)/;
 
 export const funkwesen = {
@@ -52,8 +52,10 @@ export const funkwesen = {
   setzeDmo(an) { this.dmo = !!an; this.sprich(this.el, an ? 'An alle: Einsatzstellenfunk auf Direktbetrieb, Gruppe 307 F.' : 'An alle: zurück in den Netzbetrieb.', { an: 'alle', rolle: 'el', prio: 1 }); this.melde('stand'); },
   /** Statuswechsel erkennen und als FMS-Meldung ausgeben */
   fmsTick() {
-    for (const id in this.F) { const f = this.F[id]; let s = f.defekt ? 6 : f.status; if (f.sprech) s = f.sprech === 2 ? 0 : 5; if (f.fms === s) continue; const alt = f.fms; f.fms = s; if (alt === undefined && s === 2) continue; const m = { t: this.t, ruf: f.ruf, id, s, text: FMS[s], kreis: DIENST[TYPEN[f.typ].org] === 'pol' ? 'pol' : 'bos' }; m.fremd = m.kreis === 'pol' && !this.polVerbindung(f.lage); this.status.push(m); if (this.status.length > 200) this.status.splice(0, 60); if (alt !== undefined || s === 3) this.melde('fms', m); }
+    for (const id in this.F) { const f = this.F[id]; let s = f.defekt ? 6 : f.status; if (f.sprech) s = f.sprech === 2 ? 0 : 5; if (f.fmsFehler) s = f.fmsFehler; if (f.fms === s) continue; const alt = f.fms; f.fms = s; if (alt === undefined && s === 2) continue; const m = { t: this.t, ruf: f.ruf, id, s, text: FMS[s] + (f.fmsFehler ? ' (unerlaubte Statusfolge)' : ''), kreis: DIENST[TYPEN[f.typ].org] === 'pol' ? 'pol' : 'bos' }; m.fremd = m.kreis === 'pol' && !this.polVerbindung(f.lage); this.status.push(m); if (this.status.length > 200) this.status.splice(0, 60); if (alt !== undefined || s === 3) this.melde('fms', m); }
   },
+  /** Einmalige Zusatzmeldung ohne Statuswechsel, etwa 9 bei Notarztbegleitung */
+  meldeStatus(f, s) { const m = { t: this.t, ruf: f.ruf, id: f.id, s, text: FMS[s], kreis: 'bos' }; this.status.push(m); this.melde('fms', m); },
   /** Anfragen einer Einheit setzen deren Status auf Sprechwunsch */
   sprechwunsch(a, an) { const f = Object.values(this.F).find((q) => q.ruf === a.von); if (f) f.sprech = an ? (a.dringend ? 2 : 1) : 0; },
 };

@@ -45,10 +45,16 @@ Jede Datei exportiert ein Array von Zeilen `{id, name, gruppe, stichwort, ort, a
 
 ## Module des Simulationskerns
 `Sim` in `sim.js` hält den Zustand und den Takt. Fachliche Teile hängen als Methodensammlungen am Prototyp:
-`auftraege.js` (Auftragstaktik, Transport, Wachdienst), `raum.js` (Anfahrten, Fahrwege, Flächen, Gebäudenutzung), `parken.js` (Fischgrätmuster), `fuehrung.js` (Stab, Abschnitte, Entscheidungen, Material, Einzelbefehle), `abschluss.js` (Einrücken, Leichenschau, Medien, Sperren, Nachforderungen), `funkwesen.js` (Funkkreise, FMS-Status, Netzlast), `umwelt.js` (Wetter, Besucher, Betreuung, Endlosdienst, überregionale Kräfte), `bedienung.js` (Eingriffe der Oberfläche, Liste `BEFEHLE`).
+`auftraege.js` (Auftragstaktik, Transport, Wachdienst), `raum.js` (Anfahrten, Fahrwege, Flächen, Gebäudenutzung), `parken.js` (Fischgrätmuster), `fuehrung.js` (Stab, Abschnitte, Entscheidungen, Material, Einzelbefehle), `abschluss.js` (Einrücken, Leichenschau, Medien, Sperren, Nachforderungen), `funkwesen.js` (Funkkreise, FMS-Status, Netzlast), `umwelt.js` (Wetter, Besucher, Betreuung, Endlosdienst, überregionale Kräfte), `bedienung.js` (Eingriffe der Oberfläche, Liste `BEFEHLE`), `tore.js` (Zaun, Zufahrtstore, Alarmstufen), `logistik.js` (Tanken, Besorgungen, externe Dienste), `infektion.js` (Schutzstufen, Desinfektion), `leitstelle.js` (Statusbuchstaben, Funktionen, Automatik), `versorgung.js` (Behandlungsschritte, Material am Patienten).
+
+## Funktionen und Automatik
+`sim.mensch = {lst, el}` sagt, welche Funktion ein Mensch besetzt. `rollenTick` beantwortet Anfragen der unbesetzten Seite und ruft `lstKi` oder `elKi`. `sim.sieht(anfrage, rolle)` entscheidet, wem eine Anfrage gezeigt wird. Die Spielansicht ruft Befehle über eine Hülle auf (`zentrale.js`, `huelle`), die mit `darf` aus `abgleich.js` prüft; `simRoh` ist die ungeprüfte Simulation und wird vom Netz benutzt.
+
+## Versorgung
+`schritteVon(fall)` leitet aus den Maßnahmen eines Fallbilds Schritte mit Artikel ab. `behandlungTick` arbeitet sie mit dem Fortschritt `p.behandelt` ab und bucht aus `lage.med`. Artikel mit Kennung 0 in `ARTIKEL` sind Geräte und kommen nach dem Abtransport zurück. `p.mat` steuert, was am Patienten gezeichnet wird.
 
 ## Fahrwege
-`Gelaende.fz` ist ein Kostengitter (0 gesperrt, 1 Straße, 2 befestigt, 3 Hof, 4 Wiese, 7 Acker). `fahrroute` verbindet Straßenrouting mit Gitterwegsuche für Anfang und Ende. Häuser, Wasser, Wald und Gleise bleiben gesperrt, Stände und Zelte kommen über `setzeHindernisse` dazu.
+`Gelaende.fz` ist ein Kostengitter (0 gesperrt, 1 Straße, 2 befestigt, 3 Hof, 4 Wiese, 7 Acker). `fahrroute` verbindet Straßenrouting mit Gitterwegsuche für Anfang und Ende. Häuser, Wasser, Wald und Gleise bleiben gesperrt, Stände und Zelte kommen über `setzeHindernisse` dazu. Um Veranstaltungsgelände liegt ein Zaun (`setzeZaun`), `torroute` wählt das günstigste Tor.
 
 ## Mehrspieler (`src/netz/`)
 - `kanal.js`: Übertragungswege. `SupabaseKanal` spricht das Realtime-Protokoll (Phoenix, vsn 1.0.0) direkt, `TabKanal` nutzt BroadcastChannel. Große Nachrichten werden mit gzip verdichtet und gestückelt.

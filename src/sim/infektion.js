@@ -1,5 +1,5 @@
 // Infektionsschutz: Verdacht erkennen, Schutzstufe festlegen, Fahrzeug je nach Erreger unterschiedlich lange desinfizieren.
-import { FALL } from './sim.js';
+import { FALL } from '../data/tafeln.js';
 export const SCHUTZ = [
   { name: 'Basishygiene', text: 'Handschuhe, Wischdesinfektion', anlegen: 0, desinf: 0 },
   { name: 'Kontaktschutz', text: 'Schutzkittel, Handschuhe', anlegen: 45, desinf: 900 },

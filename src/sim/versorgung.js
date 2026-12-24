@@ -1,6 +1,6 @@
 // Versorgung am Patienten: Massnahmen aus dem Fallbild, dafuer noetiges Material und Zuordnung der Helfer.
 // Beladung GW-San nach dem Begleitheft zum Ausstattungssatz GW-San Bund (BBK, 2012). Uebrige Fahrzeuge: Annahmen.
-import { FALL } from './sim.js';
+import { FALL } from '../data/tafeln.js';
 export const ARTIKEL = {
   verband: ['Verbandpäckchen', 1], tourniquet: ['Tourniquets', 1], brand: ['Brandwundenverbandtücher', 1], infusion: ['Infusionen mit System', 1], hws: ['HWS-Orthesen', 1], schiene: ['Schienensätze', 1], becken: ['Beckenschlingen', 1], decke: ['Rettungs- und Einwegdecken', 1], o2: ['Sauerstoffplätze', 0], beatmung: ['Beatmungsgeräte und -beutel', 0], monitor: ['Monitore und Pulsoxymeter', 0], aed: ['Defibrillatoren', 0], trage: ['Tragen und Spineboards', 0],
 }; // zweiter Wert: 1 wird verbraucht, 0 kommt nach dem Abtransport zurueck
@@ -25,7 +25,7 @@ export const SATZ = { frage: ['Hallo, können Sie mich hören?', 'Wo tut es weh?
 export const versorgung = {
   medLage(p) { const l = this.L[p.stelle ? this.S[p.stelle]?.lage : p.lage]; return l?.art === 'sanfall' && this.veranst ? this.L[this.veranst.lage] : l; },
   med(l) { return (l.med ||= {}); },
-  ladeMed(l, B, k = 1) { if (!l || !B) return; const M = this.med(l); for (const a in B) { const m = (M[a] ||= { ist: 0, soll: 0 }); m.ist += Math.round(B[a] * k); m.soll = Math.max(m.soll, m.ist); } l.medLeer = null; },
+  ladeMed(l, B, k = 1) { if (!l || !B) return; const M = this.med(l); for (const a in B) { const m = (M[a] ||= { ist: 0, soll: 0 }); m.ist += Math.round(B[a] * k); const weg = Object.values(this.P).reduce((n, p) => n + (this.medLageAlt(p) === l ? (p.bind || []).filter((b) => b === a).length : 0), 0); m.soll = Math.max(m.soll, m.ist + weg); } l.medLeer = null; },
   /** Entnimmt einen Artikel. false: nichts mehr da */
   nimmMed(l, a) {
     if (!a || this.mikro < 2 || !l) return true; const m = l.med?.[a]; if (m?.ist > 0) { m.ist--; m.weg = (m.weg || 0) + 1; return true; }

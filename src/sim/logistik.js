@@ -7,11 +7,13 @@ export const BESORGUNG = {
   hygiene: { name: 'Hygiene, Decken, Kleidung', text: 'Einkauf für die Unterkunft', wo: 'markt', sek: 540, bringt: { decken: 40 } },
   med: { name: 'Medizinisches Material', text: 'Nachschub für UHS, BHP und Fahrzeuge', wo: 'rd', sek: 300, bringt: { verband: 45, o2: 24, pak: 30, decken: 10 } },
   tus: { name: 'Technik und Sicherheit', text: 'Kabel, Leuchtmittel, Kraftstoffkanister', wo: 'fw', sek: 300, bringt: { technik: 30, sprit: 40 } },
+  praktikant: { name: 'Praktikant Jonas', text: 'Abholung', wo: 'markt', sek: 90, bringt: {}, still: true },
   iuk: { name: 'Information und Kommunikation', text: 'Akkus, Funkgeräte, Ladegeräte', wo: 'hiorg', sek: 240, bringt: { akku: 30 } },
 };
 const BOTEN = ['MTW', 'MTWSAN', 'GWLOG', 'KDOW', 'GWBT', 'MTWTHW', 'WLF_LOG', 'BTLKW', 'KIT', 'HUND'];
 /** Externe Dienste: Vorlauf und Arbeitszeit in realen Sekunden */
 export const EXTERN = {
+  taxi: { name: 'Taxi', typ: 'TAXI', text: 'Bringt Patienten ohne Klinikbedarf nach Hause', vorlauf: 700, sek: 60, still: true },
   abschlepp: { name: 'Abschleppdienst', typ: 'ABSCHLEPP', text: 'Räumt Unfallfahrzeuge von der Fahrbahn', vorlauf: 900, sek: 600 },
   bestatter: { name: 'Bestatter', typ: 'BESTATTER', text: 'Überführt Verstorbene nach der Freigabe', vorlauf: 1200, sek: 480 },
   kvd: { name: 'Ärztlicher Bereitschaftsdienst', typ: 'KVD', text: 'Leichenschau und Totenschein bei natürlichem Tod', vorlauf: 1500, sek: 600 },
@@ -37,7 +39,7 @@ export const logistik = {
   /* ---------- Dienstfahrten ---------- */
   dienstFrei(f) { return !!f && !f.defekt && !f.pause && !f.dienst && !f.extern && f.ab === null && [1, 2, 4].includes(f.status) && !f.pat.length && !f.laedt.length && !f.sammelt && !TYPEN[f.typ].luft; },
   dienstfahrt(f, d) { f.dienst = { ...d, lage: d.lage ?? f.lage ?? null }; if (f.gebunden) f.gebunden = null; f.bereit = false; this.aufsitzen(f, { art: 'dienst' }); },
-  starteDienst(f) { const d = f.dienst; if (!d) return this.heim(f); f.lage = null; f.stelle = f.slot = f.zuteilung = f.fuerPA = null; f.haelt = f.befohlen = false; for (const t of f.trupps) { this.T[t].lage = null; this.T[t].halt = null; } f.status = d.art === 'tanken' ? 6 : 3; f.signal = 0; f.signalFest = false; this.fahre(f, [d.x, d.y], { art: 'dienst' }); },
+  beginneFahrt(f) { const d = f.dienst; if (!d) return this.heim(f); f.lage = null; f.stelle = f.slot = f.zuteilung = f.fuerPA = null; f.haelt = f.befohlen = false; for (const t of f.trupps) { this.T[t].lage = null; this.T[t].halt = null; } f.status = d.art === 'tanken' ? 6 : 3; f.signal = 0; f.signalFest = false; this.fahre(f, [d.x, d.y], { art: 'dienst' }); },
   dienstAngekommen(f) { const d = f.dienst; f.status = d.art === 'tanken' ? 6 : 4; f.pause = { art: d.art, bis: this.t + this.D(d.sek), txt: d.art === 'tanken' ? 'tankt' : 'besorgt ' + (BESORGUNG[d.was]?.name || 'Material') }; },
   fahrtFertig(f) {
     const d = f.dienst; f.dienst = null; f.pause = null; if (d.art === 'tanken') { f.tank = 1; f.tankFrage = 0; } const l = d.lage && this.L[d.lage]; if (d.art === 'besorgen' && l && l.status !== 'beendet') { f.mitbringsel = d.was; this.sprich(f.ruf, `${BESORGUNG[d.was].name} an Bord, Rückfahrt zur Einsatzstelle.`, { prio: 0 }); }

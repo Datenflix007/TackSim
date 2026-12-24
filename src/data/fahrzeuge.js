@@ -60,6 +60,7 @@ export const TYPEN = {
   KVD: k('Ärztlicher Bereitschaftsdienst', 'KVD', 'ext', 'ext:1', '', 4.4, 1.8, '#dfe5ea', { rad: r, text: 'KVD', tg: 21 }),
   STADTWERKE: k('Entstörwagen der Stadtwerke', 'Stadtwerke', 'ext', 'ext:2', '', 5.6, 2, '#f4f6f7', { rad: r, text: 'SWA', tg: 21 }),
   BAUHOF: k('Bauhof mit Sperrmaterial', 'Bauhof', 'ext', 'ext:3', '', 6.6, 2.3, '#ef7a10', { rad: r, text: 'BAUH', tg: 18 }),
+  TAXI: k('Taxi', 'Taxi', 'ext', 'ext:1', '', 4.8, 1.85, '#ead9ae', { rad: r, text: 'TAXI', tg: 20 }),
   BUS: k('Linienbus', 'Bus', 'ext', 'ext:1', '', 12, 2.55, '#2b7f9e', { rad: r, text: 'BUS', tg: 21 }),
 };
 export const staerke = (typ) => { const T = TYPEN[typ]; const n = T.trupps.reduce((s, q) => s + q.n, 0); if (T.org === 'ext') return [0, 0, n, n]; if (T.org === 'hiorg' && T.rd && !T.kann.includes('fuehrung')) return T.kann.includes('arzt') ? [1, 0, n - 1, n] : [0, 0, n, n]; if (n < 2) return [1, 0, 0, n]; return T.kann.includes('fuehrung') ? [1, 1, Math.max(0, n - 2), n] : [0, 1, n - 1, n]; };

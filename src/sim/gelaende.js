@@ -11,7 +11,7 @@ export class Gelaende {
     this.fz = new Uint8Array(this.W * this.H).fill(3); const wer = (v) => { const g = this.g; this.g = this.fz; v(); this.g = g; };
     wer(() => { const K = { wiese: 4, park: 4, sport: 4, spielfeld: 4, acker: 7, platz: 2, parkplatz: 2, industrie: 2, schule: 2, klinik: 2, wald: 0, friedhof: 0, bahn: 8, wasser: 0 }; for (const f of k.flaechen) if (K[f.typ] !== undefined) poly(f.pkt, K[f.typ]); for (const l of k.linien) linie(l.pkt, l.typ === 'gleis' ? 5 : l.breite || (l.typ === 'bach' ? 4 : 14), 0); for (const s of k.strassen) if (s.typ === 'weg') linie(s.pkt, 3, 2); for (const g of k.gebaeude) poly(g.pkt, 0); });
     const F = this.fz, W = this.W, haus = this.g; for (let n = W + 1; n < F.length - W - 1; n++) if (F[n] && haus[n] !== 9 && (haus[n - 1] === 9 || haus[n + 1] === 9 || haus[n - W] === 9 || haus[n + W] === 9)) F[n] = Math.min(12, F[n] + 6);
-    wer(() => { for (const s of k.strassen) if (s.typ !== 'weg') linie(s.pkt, BREITE[s.typ] || 5, 1); }); this.dyn = new Uint8Array(this.g.length); this._poly = poly;
+    wer(() => { for (const s of k.strassen) if (s.typ !== 'weg') linie(s.pkt, BREITE[s.typ] || 5, 1); }); this.dyn = new Uint8Array(this.g.length); this._poly = poly; this.pfad = new Uint8Array(this.g.length); { const g = this.g; this.g = this.pfad; for (const s of k.strassen) if (s.typ === 'weg') linie(s.pkt, 3.4, 1); this.g = g; }
     this.D = new Float32Array(this.g.length); this.V = new Int32Array(this.g.length); this.M = new Int32Array(this.g.length); this.lauf = 0;
   }
   i(x) { return Math.max(0, Math.min(this.W - 1, Math.floor((x - this.x0) / this.c))); }
@@ -22,6 +22,8 @@ export class Gelaende {
   /* ---------- Fahrzeuge abseits der Strasse ---------- */
   setzeHindernisse(L) { this.dyn.fill(0); const g = this.g; this.g = this.dyn; for (const P of L) this._poly(P, 1); this.g = g; }
   fahrbar(x, y) { const n = this.j(y) * this.W + this.i(x); return this.dyn[n] ? 0 : this.fz[n]; }
+  /** Liegt hier ein Fuss- oder Wirtschaftsweg, der frei bleiben soll? */
+  pfadNah(x, y) { return this.pfad[this.j(y) * this.W + this.i(x)] === 1; }
   freiFahrbar(x, y, r = 40) { if (this.fahrbar(x, y)) return [x, y]; for (let d = this.c; d < r; d += this.c) for (let a = 0; a < 16; a++) { const X = x + Math.cos(a * 0.3927) * d, Y = y + Math.sin(a * 0.3927) * d; if (this.fahrbar(X, Y)) return [X, Y]; } return null; }
   geradeFz(a, b) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / (this.c * 0.6)); const m = Math.max(this.fahrbar(...a), this.fahrbar(...b), 4); for (let s = 0; s <= n; s++) { const v = this.fahrbar(a[0] + (b[0] - a[0]) * s / n, a[1] + (b[1] - a[1]) * s / n); if (!v || v > m) return false; } return true; }
   /** Fahrweg ueber freies Gelaende. Ohne Ziel b: bis zur naechsten erreichbaren Strasse. Haeuser, Wasser, Wald, Gleise bleiben gesperrt. */

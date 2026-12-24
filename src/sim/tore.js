@@ -9,7 +9,7 @@ const SCHNELL = [0.72, 0.74, 0.87, 1]; const TIEFE = 7; const FREI_MAX = 3;
 export const tore = {
   /** Punkte entlang der Grenze bewerten: Wo liegt eine Strasse nah und ist der Weg hinein frei? */
   legeTore(V, ort) {
-    V.tore = null; const P = V.gebiet; if (!P || V.zaun === false || V.staende.some((q) => q.innen)) return; const strasse = this.karte.strassen.filter((s) => s.typ !== 'weg');
+    V.tore = null; const P = V.gebiet; if (!P || V.zaun === false || V.umzugWeg || V.staende.some((q) => q.innen)) return; const strasse = this.karte.strassen.filter((s) => s.typ !== 'weg');
     if (strasse.some((s) => s.pkt.some((q) => inPoly(q[0], q[1], P)))) return; // Stadtfest auf offener Strasse: kein Zaun
     const G = this.gel, K = []; let umfang = 0; P.forEach((a, i) => { const b = P[(i + 1) % P.length], L = abst(a, b); umfang += L; if (L < 18) return; let nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L; if (inPoly((a[0] + b[0]) / 2 + nx * 2, (a[1] + b[1]) / 2 + ny * 2, P)) { nx = -nx; ny = -ny; }
       for (let s = 9; s <= L - 9; s += 9) { const x = a[0] + (b[0] - a[0]) * s / L, y = a[1] + (b[1] - a[1]) * s / L; K.push({ x, y, nx, ny }); } });
@@ -30,7 +30,7 @@ export const tore = {
   torroute(a, z, o = {}) {
     const V = this.veranst; if (!V?.tore) return null; const ia = inPoly(a[0], a[1], V.gebiet), iz = inPoly(z[0], z[1], V.gebiet); if (!ia && !iz) return null; const kurz = (p, q) => { const G = this.gel, A = G.freiFahrbar(p[0], p[1], 60) || p, B = G.freiFahrbar(q[0], q[1], 60) || q; const W = G.fahrweg(A, B, 90000); const pkt = W ? W.pkt.slice() : [A, B]; if (abst(p, A) > 0.5) pkt.unshift(p); const v = o.gelaende ? 6.5 : 3.8; return { pkt, v: pkt.slice(1).map(() => v) }; };
     const dauer = (R) => { let s = 0; for (let i = 1; i < R.pkt.length; i++) s += abst(R.pkt[i - 1], R.pkt[i]) / (R.v[i - 1] || 5); return s; }; if (ia && iz) return kurz(a, z);
-    const offen = V.tore.some((t) => t.modus !== 'zu'); let best = null, bz = 1e9; for (const t of V.tore) { if (offen && t.modus === 'zu') continue; const m = [t.x + t.nx * TIEFE, t.y + t.ny * TIEFE], i = [t.x - t.nx * TIEFE, t.y - t.ny * TIEFE]; const aussen = ia ? this.fahrroute(m, z, o) : this.fahrroute(a, m, o), innen = ia ? kurz(a, i) : kurz(i, z); const s = dauer(aussen) + dauer(innen) + (t.auf >= 1 ? 0 : 22); if (s < bz) { bz = s; const [p, q] = ia ? [innen, aussen] : [aussen, innen]; const e = p.pkt.at(-1), f = q.pkt[0]; best = { pkt: [...p.pkt, ...(abst(e, f) > 0.4 ? [f] : []), ...q.pkt.slice(1)], v: [...p.v, ...(abst(e, f) > 0.4 ? [3.2] : []), ...q.v], tor: t.id }; } }
+    const offen = V.tore.some((t) => t.modus !== 'zu'); let best = null, bz = 1e9; const fest = !ia && V.zufahrt && V.tore.some((t) => t.id === V.zufahrt && t.modus !== 'zu') ? V.zufahrt : null; for (const t of V.tore) { if ((offen && t.modus === 'zu') || (fest && t.id !== fest)) continue; const m = [t.x + t.nx * TIEFE, t.y + t.ny * TIEFE], i = [t.x - t.nx * TIEFE, t.y - t.ny * TIEFE]; const aussen = ia ? this.fahrroute(m, z, o) : this.fahrroute(a, m, o), innen = ia ? kurz(a, i) : kurz(i, z); const s = dauer(aussen) + dauer(innen) + (t.auf >= 1 ? 0 : 22); if (s < bz) { bz = s; const [p, q] = ia ? [innen, aussen] : [aussen, innen]; const e = p.pkt.at(-1), f = q.pkt[0]; best = { pkt: [...p.pkt, ...(abst(e, f) > 0.4 ? [f] : []), ...q.pkt.slice(1)], v: [...p.v, ...(abst(e, f) > 0.4 ? [3.2] : []), ...q.v], tor: t.id }; } }
     return best;
   },
   /** Wartet das Fahrzeug vor einem noch geschlossenen Tor? */
@@ -45,7 +45,7 @@ export const tore = {
   },
   /** modus: frei (dauerhaft offen), bedarf (Ordner oeffnen bei Annaeherung), zu */
   stelleTor(id, modus) {
-    const V = this.veranst, t = V?.tore?.find((q) => q.id === id); if (!t || !['frei', 'bedarf', 'zu'].includes(modus) || t.modus === modus) return; if (modus === 'frei' && V.tore.filter((q) => q.modus === 'frei').length >= FREI_MAX) { this.melde('tipp', { text: 'Der Ordnerdienst kann höchstens drei Tore gleichzeitig freihalten.' }); return; }
+    const V = this.veranst, t = V?.tore?.find((q) => q.id === id); if (!t || !['frei', 'bedarf', 'zu'].includes(modus) || t.modus === modus) return; if (modus === 'frei' && V.phase === 'laufend' && V.tore.filter((q) => q.modus === 'frei').length >= FREI_MAX) { this.melde('tipp', { text: 'Der Ordnerdienst kann höchstens drei Tore gleichzeitig freihalten.' }); return; }
     if (modus === 'zu' && V.tore.filter((q) => q.modus !== 'zu').length < 2) { this.melde('tipp', { text: 'Ein Tor muss als Rettungszufahrt nutzbar bleiben.' }); return; } t.modus = modus;
     this.sprich(this.el, `Ordnerdienst: ${t.name} ${{ frei: 'öffnen und als Rettungszufahrt freihalten', bedarf: 'nur für Einsatzfahrzeuge öffnen', zu: 'geschlossen halten' }[modus]}.`, { an: 'Ordnerdienst', rolle: 'el', prio: 0 });
     for (const f of Object.values(this.F)) if (f.weg?.tor && f.zielP && !f.weg.innen) { const z = f.zielP, d = f.dann, w = f.zw; if (abst([f.x, f.y], [t.x, t.y]) > 30) { this.fahre(f, z, d); f.zw = w; } } this.melde('stand');
@@ -59,6 +59,6 @@ export const tore = {
   setzeSignalLage(lid, n) { const l = this.L[lid]; if (!l) return; l.signal = Math.max(0, Math.min(3, Math.round(+n || 0))); for (const f of Object.values(this.F)) if (f.lage === lid && !f.signalFest && (f.status === 3 || f.ab !== null)) f.signal = l.signal; this.melde('stand'); },
   /** Tempo in der Menge: Blaulicht schafft Platz, das Martinshorn erschreckt Besucher */
   mengenTempo(f, dt) {
-    const V = this.veranst, s = [3, 7].includes(f.status) ? f.signal ?? 3 : 0; let v = 4.6 - 3 * V.dichte; if (s === 1) v += 0.2; if (s === 2) v += 0.9; if (s === 3) { v += 1.2; V.schreck = Math.min(60, (V.schreck || 0) + dt * V.dichte); if (V.schreck > 20 && !(V.schreckZeit > this.t - 600)) { V.schreckZeit = this.t; this.vertrauen = Math.max(0, this.vertrauen - 2); this.sprich('Ordnerdienst', 'Das Martinshorn auf dem Gelände macht die Leute unruhig, einige rennen los. Bitte nur mit Blaulicht fahren.', { prio: 2, x: f.x, y: f.y }); } } return Math.max(1.1, v);
+    const V = this.veranst, s = [3, 7].includes(f.status) ? f.signal ?? 3 : 0; let v = V.schritt ? 1.9 : s === 0 ? 3.4 - 1.6 * V.dichte : s === 1 ? 3.6 - 1.6 * V.dichte : s === 2 ? 6 - 3.4 * V.dichte : 8 - 4.4 * V.dichte; if (V.gasse > this.t) v *= 1.3; if (V.phase === 'raeumung') v *= 0.7; if (s === 3) { V.schreck = Math.min(60, (V.schreck || 0) + dt * V.dichte); if (V.schreck > 20 && !(V.schreckZeit > this.t - 600)) { V.schreckZeit = this.t; this.vertrauen = Math.max(0, this.vertrauen - 2); this.sprich('Ordnerdienst', 'Das Martinshorn auf dem Gelände macht die Leute unruhig, einige rennen los. Bitte nur mit Blaulicht fahren.', { prio: 2, x: f.x, y: f.y }); } } return Math.max(1.1, v);
   },
 };

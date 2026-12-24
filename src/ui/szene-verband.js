@@ -31,7 +31,7 @@ export const verbandSzene = {
     this.anker = A; for (const a of A) this._anker(a); for (const a of A) this._gliederung(a); return weg;
   },
   _anker(a) {
-    const { sim } = this, z = this.s.z, G = this.optionen.groesse, br = Math.min(48, 38 + z * 5) * G; a.br = br; const s = a.s; if (z > 1.6) a.Y -= Math.min(70, ({ bhp: 20, pa: 8, uhs: 7, dekon: 8, rmhp: 0, br: 0, unterkunft: 9 }[s.typ] ?? 5) * (s.k || 1) * z * 0.9) + (['rmhp', 'br'].includes(s.typ) ? 0 : 12); const { X, Y } = a; this.stellenBild(s, X, Y, br); this.nimm(X - br / 2, Y - br * 0.45, br, br * 0.9); const voll = s.n >= sim.kap(s) && ['pa', 'bhp', 'uhs'].includes(s.typ); const t = this.stelleText(s); this.c.font = `600 12px ${SCHRIFT}`; const b = this.c.measureText(t).width + 10; this.nimm(X - b / 2, Y + br * 0.42, b, 18); this.text(t, X, Y + br * 0.42 + 9, { gr: 12, feld: 'rgba(255,255,255,.94)', farbe: voll ? '#c8102e' : '#14191c' }); this.warnung(s, X, Y, br); this.treff('stelle', s.id, X, Y, br * 0.5, 3);
+    const { sim } = this, z = this.s.z, G = this.optionen.groesse, br = Math.min(48, 38 + z * 5) * G; a.br = br; const s = a.s; if (z > 1.6) a.Y -= Math.min(z > 5 ? 260 : 70, ({ bhp: 20, pa: 8, uhs: 7, dekon: 8, rmhp: 0, br: 0, unterkunft: 9 }[s.typ] ?? 5) * (s.k || 1) * z * 0.9) + (['rmhp', 'br'].includes(s.typ) ? 0 : 12); const { X, Y } = a; this.stellenBild(s, X, Y, br); this.nimm(X - br / 2, Y - br * 0.45, br, br * 0.9); const voll = s.n >= sim.kap(s) && ['pa', 'bhp', 'uhs'].includes(s.typ); const t = this.stelleText(s); this.c.font = `600 12px ${SCHRIFT}`; const b = this.c.measureText(t).width + 10; this.nimm(X - b / 2, Y + br * 0.42, b, 18); this.text(t, X, Y + br * 0.42 + 9, { gr: 12, feld: 'rgba(255,255,255,.94)', farbe: voll ? '#c8102e' : '#14191c' }); this.warnung(s, X, Y, br); this.treff('stelle', s.id, X, Y, br * 0.5, 3);
   },
   warnung(s, X, Y, br) { if (!(s.strom === 'aus' || s.o2 || s.stoerung) || Math.sin(this.zeit * 6) < -0.3) return; this.text(s.strom === 'aus' ? 'kein Strom' : s.o2 ? 'O₂ knapp' : 'Unruhe', X, Y - br * 0.42 - 9, { gr: 12, feld: '#c8102e', farbe: '#fff' }); },
   /** Zeilen: weitere Stellen, dann Verbaende je Organisation */
@@ -54,7 +54,7 @@ export const verbandSzene = {
   /** Farbiger Ring am Boden: gehoert zusammen, gehoert zu welcher Organisation */
   _truppRing(t) { const c = this.c, z = this.s.z, f = this.truppFarbe(t), r = t.traegt ? 1.9 : t.n > 2 ? 1.45 : 1.25; const an = this.auswahl.has(t.id); c.save(); c.translate(t.x, t.y); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fillStyle = f + '38'; c.fill(); c.lineWidth = Math.max(0.07, 2.2 / z); c.strokeStyle = 'rgba(255,255,255,.85)'; c.stroke(); c.lineWidth = Math.max(0.05, 1.5 / z); c.strokeStyle = an ? '#d94a12' : f; if (t.im === false && !t.auf && !t.streife && !t.halt) c.setLineDash([0.35, 0.25]); c.stroke(); c.setLineDash([]); c.restore(); },
   truppFarbe(t) { return ORGFARBE[t.fz && this.sim.F[t.fz] ? TYPEN[this.sim.F[t.fz].typ].org : ARTORG[t.art]] || '#444c51'; },
-  truppName(t) { if (!t.fz) return t.name; const f = this.sim.F[t.fz]; return `${f ? TYPEN[f.typ].kurz : ''} ${t.name.split(' ').at(-1)}${f && f.trupps.length > 1 ? ', Trupp ' + (t.nr + 1) : ''}`.trim(); },
+  truppName(t) { if (!t.fz) return t.name; const f = this.sim.F[t.fz]; const n = t.name.split(' ').at(-1), k = f ? TYPEN[f.typ].kurz : ''; return `${k === n ? '' : k} ${n}${f && f.trupps.length > 1 ? ', Trupp ' + (t.nr + 1) : ''}`.trim(); },
 
   /* ---------- Festgelaende: Zaun und Tore ---------- */
   _tore() {

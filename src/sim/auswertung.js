@@ -1,5 +1,5 @@
 // Nachbesprechung: Kennzahlen, Punktwert und konkrete Lernhinweise.
-import { FALL } from './sim.js';
+import { FALL } from '../data/tafeln.js';
 const mm = (s) => s == null ? '–' : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 export const auswertung = {
   bewerte() {

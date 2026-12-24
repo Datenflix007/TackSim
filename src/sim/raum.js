@@ -1,6 +1,6 @@
 // Ordnung des Raumes: Anfahrten je Fachdienst, Fahrwege im Gelaende, Stellplaetze im Fischgraetmuster,
 // Stellen (auch in Gebaeuden), Patientenkette mit Laufwegen, Absperrposten.
-import { abst, inPoly, mitte, rahmen, flaeche } from '../karte/geo.js';
+import { abst, inPoly, mitte, rahmen, flaeche, schnitt } from '../karte/geo.js';
 import { DIENST, DIENSTE, TYPEN } from '../data/fahrzeuge.js';
 import { fischgraet, MASSE } from './parken.js';
 import { STELLEN } from './sim.js';
@@ -142,7 +142,7 @@ export const raum = {
   aufstellflaeche(typ, x, y, w) {
     const M = MASS[typ]; if (!M) return { x, y, w, ok: true }; const passt = (X, Y, W) => { const c = Math.cos(W), q = Math.sin(W); let f = 0; const nu = Math.max(2, Math.ceil((M[2] - M[0]) / 4)), nv = Math.max(2, Math.ceil((M[3] - M[1]) / 4)); for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const u = M[0] + (M[2] - M[0]) * i / nu, v = M[1] + (M[3] - M[1]) * j / nv; const A = X + u * c - v * q, B = Y + u * q + v * c; if (this.gel.wert(A, B) !== 1 || this.gel.dyn[this.gel.j(B) * this.gel.W + this.gel.i(A)]) f++; else if (this.gel.fz[this.gel.j(B) * this.gel.W + this.gel.i(A)] === 1 && !['el', 'eal'].includes(typ)) f += 0.3; else if (PARK.includes(typ) && !this.gel.fahrbar(A, B)) f++; } return f; };
     const R0 = Math.hypot(M[2] - M[0], M[3] - M[1]) / 2; const fremd = (X, Y) => Object.values(this.S).some((o) => { const m = MASS[o.typ]; return m && Math.hypot(o.x - X, o.y - Y) < (R0 + Math.hypot(m[2] - m[0], m[3] - m[1]) / 2) * 0.86; }); let best = null, bf = 1e9;
-    for (let r = 0; r <= 60; r += 4) for (let a = 0; a < (r ? 12 : 1); a++) for (const dw of [0, Math.PI, 1.5708, -1.5708]) { const X = x + Math.cos(a * 0.5236) * r, Y = y + Math.sin(a * 0.5236) * r; if (r > bf) continue; const f = passt(X, Y, w + dw) * 9 + r + (dw ? 1.5 : 0) + (fremd(X, Y) ? 70 : 0) + (this.zone(X, Y) ? 200 : 0); if (f < bf) { bf = f; best = { x: X, y: Y, w: w + dw, ok: passt(X, Y, w + dw) < 1 }; } } return best;
+    const quer = (X, Y) => this.karte.linien.some((l) => { for (let i = 1; i < l.pkt.length; i++) if (schnitt([x, y], [X, Y], l.pkt[i - 1], l.pkt[i])) return true; return false; }); for (let r = 0; r <= 110; r += r < 60 ? 4 : 10) for (let a = 0; a < (r ? 12 : 1); a++) for (const dw of [0, Math.PI, 1.5708, -1.5708]) { const X = x + Math.cos(a * 0.5236) * r, Y = y + Math.sin(a * 0.5236) * r; if (r > bf) continue; const f = passt(X, Y, w + dw) * 9 + r + (dw ? 1.5 : 0) + (fremd(X, Y) ? 130 : 0) + (this.zone(X, Y) ? 200 : 0); if (f < bf && !(r > 12 && f + 90 >= bf && quer(X, Y)) && !(r > 12 && bf > 1e8 && quer(X, Y))) { bf = f; best = { x: X, y: Y, w: w + dw, ok: passt(X, Y, w + dw) < 1 }; } } return best;
   },
   ausrichtung(x, y) { const f = this.graph.fang(x, y, { fuss: true }), e = f && this.graph.ka[f.e]; let w = e ? Math.atan2(this.graph.kn[e.b][1] - this.graph.kn[e.a][1], this.graph.kn[e.b][0] - this.graph.kn[e.a][0]) : 0; if (Math.cos(w) < 0) w += Math.PI; return { w, name: e?.name }; },
   /** o: fuer (rd|fw|pol) beim Bereitstellungsraum, pkt eigene Flaeche, still ohne Funkspruch */

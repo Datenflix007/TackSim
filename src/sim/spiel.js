@@ -1,8 +1,9 @@
 // Fabrik: Szenario, freies Spiel, Wachdienst und eigene Szenarien starten.
 import { Sim, ALARM } from './sim.js';
 import { SZENARIEN, VORLAGEN, MUSTER, vorlage, baueLage, szenarioHelfer, setzeAlarm, veranstaltungAuf } from '../data/szenarien.js';
-Object.assign(Sim.prototype, szenarioHelfer); setzeAlarm(ALARM);
-export function starteSzenario(karte, id, o = {}) { const z = SZENARIEN.find((q) => q.id === id); const s = new Sim(karte, { modus: 'szenario', titel: z.name, uhr: z.uhr * 3600, wetter: z.wetter, mikro: z.anleitung ? 1 : undefined, wetterAuto: !z.anleitung, ...o });
+import { bedienung } from './bedienung.js';
+Object.assign(Sim.prototype, szenarioHelfer, bedienung); setzeAlarm(ALARM);
+export function starteSzenario(karte, id, o = {}) { const z = SZENARIEN.find((q) => q.id === id); const s = new Sim(karte, { modus: 'szenario', titel: z.name, uhr: z.uhr * 3600, wetter: z.wetter, ...o, ...(z.anleitung ? { mikro: 1, wetterAuto: false } : {}) });
   // Varianz: Uhrzeit, Wetter, Patientenzahlen und Zeitpunkt der Stoerungen wechseln bei jedem Start
   s.szenario = { id, name: z.name, ziele: z.ziele, anleitung: z.anleitung }; s.varianz = !z.anleitung && o.varianz !== false; if (s.varianz) { s.uhr += Math.round(s.r.zw(-1, 1) * 2700); if (!z.wetter && !o.wetter && s.r() < 0.45) s.wetter = s.r.aus(['bedeckt', 'regen', 'nebel', 'hitze']); if (id !== 'chlor') s.wind = { w: s.r() * 6.28, v: s.r.zw(1, 7) }; } z.start(s); if (z.anleitung) s.naechsteEnt = 1e9;
   if (s.varianz) { for (const q of s.plan) if (q.einsp) q.t *= s.r.zw(0.7, 1.35); if (s.r() < 0.5) s.plane(s.r.zw(700, 1700), { einsp: s.r.aus(['presse', 'panne', 'klinik', 'wind', 'parallel']) }); s.plan.sort((a, b) => a.t - b.t); } return s; }

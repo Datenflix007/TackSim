@@ -42,3 +42,17 @@ Jede Datei exportiert ein Array von Zeilen `{id, name, gruppe, stichwort, ort, a
 - `feuer`: `{n (1–9 Brandstellen), i (20–70), max (3–30), wachs? (0.06–0.14)}`; `gas`: `{stoff, staerke (15–60), un, kemler}` (dann `kontam:true`, `abstand:90`)
 - `objekte`: `pkw1|pkw2|bus|lkw|baum|truemmer|traktor|krad|boot|keins`
 - `gewicht`: relative Häufigkeit (alltäglich 3–6, selten 0.2–1); `zeit`: `tag|nacht`; `wetter`: `regen|sturm|schnee|heiter`; `betroffene`: Zahl Unverletzter, die Betreuung brauchen
+
+## Module des Simulationskerns
+`Sim` in `sim.js` hält den Zustand und den Takt. Fachliche Teile hängen als Methodensammlungen am Prototyp:
+`auftraege.js` (Auftragstaktik, Transport, Wachdienst), `raum.js` (Anfahrten, Fahrwege, Flächen, Gebäudenutzung), `parken.js` (Fischgrätmuster), `fuehrung.js` (Stab, Abschnitte, Entscheidungen, Material, Einzelbefehle), `abschluss.js` (Einrücken, Leichenschau, Medien, Sperren, Nachforderungen), `funkwesen.js` (Funkkreise, FMS-Status, Netzlast), `umwelt.js` (Wetter, Besucher, Betreuung, Endlosdienst, überregionale Kräfte), `bedienung.js` (Eingriffe der Oberfläche, Liste `BEFEHLE`).
+
+## Fahrwege
+`Gelaende.fz` ist ein Kostengitter (0 gesperrt, 1 Straße, 2 befestigt, 3 Hof, 4 Wiese, 7 Acker). `fahrroute` verbindet Straßenrouting mit Gitterwegsuche für Anfang und Ende. Häuser, Wasser, Wald und Gleise bleiben gesperrt, Stände und Zelte kommen über `setzeHindernisse` dazu.
+
+## Mehrspieler (`src/netz/`)
+- `kanal.js`: Übertragungswege. `SupabaseKanal` spricht das Realtime-Protokoll (Phoenix, vsn 1.0.0) direkt, `TabKanal` nutzt BroadcastChannel. Große Nachrichten werden mit gzip verdichtet und gestückelt.
+- `abgleich.js`: `Sender` bildet feldweise Unterschiede (etwa 2 KB/s), `baueSpiegel` ersetzt bei Mitspielenden alle `BEFEHLE` durch Nachrichten an die Leitung. `fuehreBefehlAus` prüft Name, Umfang und Rolle.
+- `sitzung.js`: Räume, Rollen, Beitritt, Neustart.
+
+Regel für die Oberfläche: Zustand nie direkt ändern, immer eine Methode aus `BEFEHLE` mit einfachen Werten aufrufen. Sonst wirkt die Änderung im Mehrspieler nicht.

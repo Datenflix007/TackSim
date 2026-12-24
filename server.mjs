@@ -58,7 +58,7 @@ server.on('error', (fehler) => {
 });
 server.on('listening', () => {
   const url = `http://127.0.0.1:${port}/`;
-  console.log(`LAGEBILD läuft auf ${url} (Beenden mit Strg+C)`);
+  console.log(`TackSim läuft auf ${url} (Beenden mit Strg+C)`);
   if (!process.argv.includes('--kein-browser')) browserOeffnen(url);
 });
 server.listen(port, '127.0.0.1');

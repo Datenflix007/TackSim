@@ -1,6 +1,6 @@
 # Architektur
 
-LAGEBILD ist eine statische Web-App ohne Laufzeit-Abhängigkeiten: ES-Module, Canvas 2D, kein Build-Zwang.
+TackSim ist eine statische Web-App ohne Laufzeit-Abhängigkeiten: ES-Module, Canvas 2D, kein Build-Zwang.
 Code, Kommentare und Bezeichner sind deutsch (ASCII-Umlaute: ae/oe/ue/ss in Bezeichnern, echte Umlaute in Texten).
 
 | Ordner | Inhalt | Darf benutzen |

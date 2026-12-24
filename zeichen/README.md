@@ -538,7 +538,7 @@ Nachgezeichnet nach den „Empfehlungen für Taktische Zeichen im Bevölkerungss
 | 10.9.27 | <img src="svg/10_9_27-gefahr-durch-explosionsfaehige-kampfmittel-oder-explosivstof.svg" width="72" alt=""> | Gefahr durch explosionsfähige Kampfmittel oder Explosivstoffe | 47 |
 | 10.9.28 | <img src="svg/10_9_28-gefahr-durch-explosion.svg" width="72" alt=""> | Gefahr durch Explosion | 47 |
 
-## Ergänzungen für LAGEBILD (nicht Teil der Empfehlung)
+## Ergänzungen für TackSim (nicht Teil der Empfehlung)
 
 | Nr. | Zeichen | Bedeutung | Seite |
 |---|---|---|---|

@@ -1,7 +1,7 @@
 // Uebertragungswege fuer Mehrspieler. Jeder Kanal bietet: verbinde(), sende(art, daten), schliesse(), beiNachricht(art, daten).
 // Supabase Realtime wird direkt ueber sein WebSocket-Protokoll (Phoenix, vsn 1.0.0) angesprochen, ohne Zusatzbibliothek
 // und ohne Datenbanktabellen: Es genuegen Projekt-URL und oeffentlicher Schluessel.
-const PRAEFIX = 'lagebild-';
+const PRAEFIX = 'tacksim-';
 export const neuerCode = () => { const Z = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', a = crypto.getRandomValues(new Uint32Array(6)); return Array.from(a, (n) => Z[n % Z.length]).join(''); };
 export const pruefeCode = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
 export function pruefeZugang(z) { const url = String(z?.url || '').trim().replace(/\/+$/, ''), key = String(z?.key || '').trim(); if (!/^https:\/\/[\w.-]+$/.test(url) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(url)) throw new Error('Die Projekt-URL sieht so aus: https://abcdefgh.supabase.co'); if (key.length < 20) throw new Error('Der öffentliche Schlüssel (anon oder publishable) fehlt.'); let rolle = ''; try { rolle = JSON.parse(atob(key.split('.')[1])).role; } catch { /* neuere Schluessel sind kein JWT */ } if (key.startsWith('sb_secret_') || rolle === 'service_role') throw new Error('Das ist der geheime Schlüssel. Bitte den öffentlichen (anon oder publishable) verwenden.'); return { url, key }; }

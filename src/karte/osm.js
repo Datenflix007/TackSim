@@ -21,7 +21,7 @@ export function ausXml(text) {
   for (const e of d.getElementsByTagName('relation')) { const t = tags(e); if (!t.building && !t.landuse && !t.natural) continue; elements.push({ type: 'relation', id: e.getAttribute('id'), tags: t, members: [...e.children].filter((q) => q.tagName === 'member' && q.getAttribute('type') === 'way').map((q) => ({ type: 'way', role: q.getAttribute('role'), geometry: W.get(q.getAttribute('ref')) })) }); }
   const b = d.querySelector('bounds'); if (b) { s = +b.getAttribute('minlat'); n = +b.getAttribute('maxlat'); w = +b.getAttribute('minlon'); o = +b.getAttribute('maxlon'); } else for (const p of N.values()) { s = Math.min(s, p.lat); n = Math.max(n, p.lat); w = Math.min(w, p.lon); o = Math.max(o, p.lon); } return { osm: { elements }, box: { s, w, n, e: o } };
 }
-/** Overpass-Antwort → LAGEBILD-Karte */
+/** Overpass-Antwort → TackSim-Karte */
 export function wandle(osm, box, name) {
   const urs = { lat: (box.s + box.n) / 2, lon: (box.w + box.e) / 2 }, pr = projektion(urs); const zu = (g) => g.map((q) => pr.zu(q.lat, q.lon).map((v) => Math.round(v * 10) / 10)); const a = pr.zu(box.n, box.w), b = pr.zu(box.s, box.e);
   const k = { format: 'lagebild-karte', version: 1, id: 'k' + Date.now().toString(36), name, quelle: 'osm', nachweis: NACHWEIS, ursprung: urs, grenzen: [a[0], a[1], b[0], b[1]].map(Math.round), strassen: [], gebaeude: [], flaechen: [], linien: [], orte: [], wachen: [], kliniken: [], veranstaltungen: [], szenarien: [] };

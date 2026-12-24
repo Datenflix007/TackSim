@@ -15,4 +15,4 @@ if [ -n "$PY" ]; then
   exec "$PY" -c "import http.server as h; H=h.SimpleHTTPRequestHandler; H.extensions_map.update({'.js':'text/javascript','.mjs':'text/javascript','.svg':'image/svg+xml'}); h.test(HandlerClass=H, port=8137, bind='127.0.0.1')"
 fi
 
-oeffnen dist/lagebild.html
+oeffnen dist/tacksim.html

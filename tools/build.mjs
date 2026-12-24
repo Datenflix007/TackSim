@@ -1,4 +1,4 @@
-// Baut dist/lagebild.html: eine eigenständige Datei, die auch per Doppelklick (file://) läuft.
+// Baut dist/tacksim.html: eine eigenständige Datei, die auch per Doppelklick (file://) läuft.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import * as esbuild from 'esbuild';
@@ -26,7 +26,7 @@ async function buendeln(einstieg, optionen) {
 }
 
 const js = await buendeln('src/main.js', { format: 'iife', target: 'es2022' });
-const css = await buendeln('src/stil/lagebild.css', {
+const css = await buendeln('src/stil/tacksim.css', {
   loader: { '.woff2': 'dataurl', '.woff': 'dataurl', '.ttf': 'dataurl', '.svg': 'dataurl', '.png': 'dataurl' },
 });
 
@@ -41,7 +41,7 @@ function ersetzen(muster, ersatz, name) {
   html = html.replace(muster, ersatz);
 }
 
-ersetzen(/<link\b[^>]*href=["'](?:\.\/)?src\/stil\/lagebild\.css["'][^>]*>/i,
+ersetzen(/<link\b[^>]*href=["'](?:\.\/)?src\/stil\/tacksim\.css["'][^>]*>/i,
   () => `<style>${css.replace(/<\/style/gi, '<\\/style')}</style>`, 'Stylesheet-Tag');
 ersetzen(/<script\b[^>]*src=["'](?:\.\/)?src\/main\.js["'][^>]*>\s*<\/script>/i, () => '', 'Skript-Tag');
 // Das Modul lief verzögert; das Inline-Skript gehört deshalb ans Ende des body.
@@ -49,7 +49,7 @@ const skript = `<script>${js.replace(/<\/script/gi, '<\\/script').replace(/<!--/
 const ende = html.toLowerCase().lastIndexOf('</body>');
 html = ende < 0 ? html + skript : html.slice(0, ende) + skript + html.slice(ende);
 
-const ziel = join(wurzel, 'dist', 'lagebild.html');
+const ziel = join(wurzel, 'dist', 'tacksim.html');
 mkdirSync(join(wurzel, 'dist'), { recursive: true });
 writeFileSync(ziel, html);
 console.log(`${relative(wurzel, ziel)} gebaut (${(Buffer.byteLength(html) / 1024).toFixed(0)} KB)`);

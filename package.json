@@ -1,7 +1,7 @@
 {
-  "name": "lagebild",
-  "version": "4.6.0",
-  "description": "LAGEBILD – taktische Einsatzsimulation für Katastrophenschutz und Sanitätsdienst",
+  "name": "tacksim",
+  "version": "4.6.1",
+  "description": "TackSim – Strategiespiel rund um kleine und große Einsatzlagen",
   "type": "module",
   "private": true,
   "license": "MIT",

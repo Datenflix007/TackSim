@@ -9,7 +9,7 @@ set "PY="
 py -3 --version >nul 2>&1 && set "PY=py -3"
 if not defined PY python --version >nul 2>&1 && set "PY=python"
 if not defined PY (
-  start "" "dist\lagebild.html"
+  start "" "dist\tacksim.html"
   goto :eof
 )
 start "" /b cmd /c "ping -n 3 127.0.0.1 >nul & start http://127.0.0.1:8137/"

@@ -1,6 +1,6 @@
-# LAGEBILD
+# TackSim
 
-Taktische Einsatzsimulation für Katastrophenschutz, Sanitätsdienst und Feuerwehr. Du führst vor Ort, disponierst in der Leitstelle oder machst beides: erkunden, Stellen einrichten, Kräfte einsetzen, auf Lageänderungen reagieren.
+Strategiespiel rund um kleine und große Einsatzlagen. Du führst vor Ort, disponierst in der Leitstelle oder machst beides: erkunden, Stellen einrichten, Kräfte einsetzen, auf Lageänderungen reagieren.
 
 ![Behandlungsplatz 50 bei einer Zugentgleisung](docs/bilder/behandlungsplatz.jpg)
 
@@ -8,7 +8,7 @@ Taktische Einsatzsimulation für Katastrophenschutz, Sanitätsdienst und Feuerwe
 
 - **Windows:** `start.bat` doppelklicken. Der Browser öffnet sich von selbst.
 - **macOS/Linux:** `./start.sh`
-- **Ohne Node und Python:** `dist/lagebild.html` doppelklicken. Diese eine Datei enthält das ganze Spiel. Hintergrundkacheln von OpenStreetMap können dort fehlen, der Rest läuft.
+- **Ohne Node und Python:** `dist/tacksim.html` doppelklicken. Diese eine Datei enthält das ganze Spiel. Hintergrundkacheln von OpenStreetMap können dort fehlen, der Rest läuft.
 
 Keine Installation, keine Laufzeit-Abhängigkeiten, keine Anmeldung. Internet braucht nur der Import eigener Städte.
 
@@ -89,7 +89,7 @@ Die Leitung rechnet die Simulation und muss ihr Fenster geöffnet halten. Der Ra
 ```
 npm ci            # nur für den Build (esbuild)
 npm test          # Einheitentests, alle Szenarien werden automatisch durchgespielt
-npm run build     # dist/lagebild.html
+npm run build     # dist/tacksim.html
 npm run stadt     # Auenstadt neu erzeugen
 npm run zeichen   # SVG-Dateien neu schreiben
 ```

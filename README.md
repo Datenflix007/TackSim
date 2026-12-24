@@ -2,7 +2,37 @@
 
 Strategiespiel rund um kleine und große Einsatzlagen. Du führst vor Ort, disponierst in der Leitstelle oder machst beides: erkunden, Stellen einrichten, Kräfte einsetzen, auf Lageänderungen reagieren.
 
-![Behandlungsplatz 50 bei einer Zugentgleisung](docs/bilder/behandlungsplatz.jpg)
+**[Im Browser spielen](https://datenflix007.github.io/TackSim/)**
+
+[![Film: vom Überblick über die Einsatzabschnitte hinein bis zur Sichtung, Patientenablage und zum Behandlungsplatz 50](docs/film/tacksim.webp)](https://datenflix007.github.io/TackSim/film/tacksim.mp4)
+
+Die Vorschau läuft von selbst, ein Klick öffnet das [Video in voller Qualität](https://datenflix007.github.io/TackSim/film/tacksim.mp4) (38 Sekunden).
+
+## Vom Überblick bis zum einzelnen Patienten
+
+Dieselbe Lage, dreimal gezoomt. Je näher du herangehst, desto mehr löst sich die Zusammenfassung in Stellen, Fahrzeuge, Trupps und Patienten auf.
+
+**Weit draußen** fassen Tafeln die Einsatzabschnitte zusammen: Stellen, Belegung, Fahrzeuge und Stärke.
+
+![Tafeln mit Kräften und Stärke je Einsatzabschnitt auf der Stadtkarte](docs/bilder/zoom-1.jpg)
+
+**Näher dran** hängen die Verbände an ihren Stellen, Schadenstelle und Bereitstellungsraum werden sichtbar.
+
+![Schadenstelle, Einsatzleitung und Bereitstellungsraum mit ihren Verbänden](docs/bilder/zoom-2.jpg)
+
+**Ganz nah** liegt die Kette aus Sichtung, Patientenablage, Behandlungsplatz 50 und Halteplatz in einer Achse.
+
+![Sichtung, Patientenablage, Behandlungsplatz und Halteplatz in einer Reihe](docs/bilder/zoom-3.jpg)
+
+### Die Kette im Detail
+
+| Sichtung | Patientenablage |
+|---|---|
+| ![Sichtungsstelle mit Notarzt und Patienten auf Tragen](docs/bilder/sichtung.jpg) | ![Patientenablage mit zwei Reihen Liegen, Material und Leichtverletzten](docs/bilder/patientenablage.jpg) |
+
+| Behandlungsplatz 50 | Ausgang und Abtransport |
+|---|---|
+| ![Behandlungsplatz 50 mit sechs Bereichen, Eingang und Ausgang](docs/bilder/behandlungsplatz.jpg) | ![Ausgang des Behandlungsplatzes mit Ladeplätzen und Halteplatz](docs/bilder/bhp-ausgang.jpg) |
 
 ## Starten
 
@@ -50,7 +80,7 @@ Keine Installation, keine Laufzeit-Abhängigkeiten, keine Anmeldung. Internet br
 - **384 taktische Zeichen** als SVG in [`zeichen/`](zeichen/README.md), dazu Zeichentrainer und Sichtungstrainer nach mSTaRT.
 - **Nachbesprechung** mit Kennzahlen, Hinweisen und Funkprotokoll zum Speichern.
 
-![Behandlungsplatz 50 mit Ausgangssichtung und vier Ladeplätzen](docs/bilder/bhp-ausgang.jpg)
+![Führungsansicht mit Gesamtstärke, Stab und Stellfläche der Führungsfahrzeuge](docs/bilder/fuehrung.jpg)
 
 ![Hochwasser mit Leuchtturm und Notunterkunft](docs/bilder/hochwasser.jpg)
 

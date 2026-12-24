@@ -29,7 +29,7 @@ export const umwelt = {
   einlass(an) { if (!this.veranst) return; this.veranst.einlassstopp = !!an; this.sprich('Veranstalter', an ? 'Einlassstopp ist veranlasst, wir leiten die Besucher um.' : 'Einlass ist wieder geöffnet.', { prio: 1 }); },
   streifenBuehne() { const V = this.veranst, b = V?.staende.find((q) => q.typ === 'buehne'); if (!b) return; Object.values(this.T).filter((t) => t.streife && !t.bsw && !t.auf).slice(0, 2).forEach((t, i) => this.haltePosition(t.id, b.x + (i ? 16 : -16), b.y + 12)); },
   gedraengeRisiko() { if (this.r() < 0.45) this.plane(this.D(500), { tu: 'szGedraenge', a: [this.veranst?.staende.find((q) => q.typ === 'buehne')?.name] }); },
-  tempoFuss(x, y) { let k = { schnee: 0.8, sturm: 0.88, gewitter: 0.9, regen: 0.95 }[this.wetter] || 1; const V = this.veranst; if (V && !V.zu && inPoly(x, y, V.gebiet)) k *= 1.05 - 0.5 * V.dichte; return k; },
+  tempoFuss(x, y) { let k = { schnee: 0.8, sturm: 0.88, gewitter: 0.9, regen: 0.95 }[this.wetter] || 1; const V = this.veranst; if (V && !V.zu && inPoly(x, y, V.gebiet) && !this.schutzBei(x, y)) k *= 1.05 - 0.5 * V.dichte; return k; },
 
   /* ---------- Betroffene: Betreuung, Unterkunft, Verpflegung, PSNV ---------- */
   betroffeneTick() {

@@ -36,6 +36,8 @@ Keine Installation, keine Laufzeit-Abhängigkeiten, keine Anmeldung. Internet br
 - **Mehrspieler** über Supabase mit Sitzungscode.
 - **13 Einspielungen**, zufällig oder über die Übungsleitung: Stromerzeuger defekt, Sauerstoff knapp, Winddrehung, Klinik abgemeldet, Mayday, Gewitter und mehr.
 - **Sprechfunk** mit Sprechwunsch, Entscheidungen und Sprachausgabe.
+- **Handgriffe:** Rechtsklick auf Patient, Fahrzeug oder Stelle. Nächste Kraft schicken, Stromerzeuger auf- und abbauen, Lichtmast, Blaulicht, Material, Auftrag für die eigene Besatzung.
+- **Bauzaun** mit Zufahrt und Personalzugang: Besucher bleiben draußen, Ordner fragen bei Zweifelsfällen nach.
 - **Übungsleitung** mit Einsatzstopp, Abbruch einzelner oder aller Einsätze und Fehlermeldung als vorausgefülltes GitHub-Issue (Ziel in `src/projekt.js`).
 - **Karteneditor:** eigene Stadt aus OpenStreetMap laden oder selbst zeichnen, Wachen mit Fuhrpark, Veranstaltungsgelände mit Ständen, eigene Szenarien mit Zeitplan. Karten lassen sich als Datei weitergeben.
 - **381 taktische Zeichen** als SVG in [`zeichen/`](zeichen/README.md), dazu Zeichentrainer und Sichtungstrainer nach mSTaRT.

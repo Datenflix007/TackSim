@@ -1,5 +1,6 @@
 // Zeichnet Lage, Kraefte, Patienten und Gefahren ueber der Karte. Detailgrad haengt stufenlos vom Zoom ab:
 // weit weg taktische Formationen (Zug, Gruppe), dann Einzelfahrzeuge, ganz nah Trupps, Personen, Zelte.
+import { handgriffSzene } from './szene-handgriffe.js';
 import { verkehrBild } from './szene-verkehr.js'; import { nahSzene } from './szene-nah.js'; import { katsSzene } from './szene-kats.js';
 import { setze, svg, person } from '../zeichen/baukasten.js';
 import { NACH_NR, PA, PAARZT, patientZeichen, PERSON } from '../zeichen/katalog.js';
@@ -31,7 +32,7 @@ export class Szene {
 
   zeichne(dt, eilig, laeuft) {
     this.zeit += dt; const { c, s } = this; const sim = this.sim; const fertig = this.bild.zeichne(c, s, this.dpr, eilig); this.treffer = []; this.belegt.length = 0; this.nachher = null; if (!sim) return fertig;
-    const z = s.z; this.namen = new Set(); this.welt(); if (!this.blind) this._verkehr(laeuft ? dt * Math.min(3, laeuft) : 0); this._innenraum(); this._flut(); this._ortsteile(); this._suche(); this._wasserrettung(); this._veranstaltung(laeuft ? dt : 0); this._tore(); this._zonen(); this._flaechen(); if (this.optionen.fuehrung) this._fuehrung(); this._stellenBoden(); if (z > 0.5) this._objekte(); this._barrieren(); this._rand(); if (z > 1.1) this._schlaeuche(); if (z >= 1.7 && !this.blind) this._personen(); this._feuer(laeuft ? dt : 0); if (z >= 2) this._fahrzeugeNah(); this._stellenDach();
+    const z = s.z; this.namen = new Set(); this.welt(); if (!this.blind) this._verkehr(laeuft ? dt * Math.min(3, laeuft) : 0); this._innenraum(); this._flut(); this._ortsteile(); this._suche(); this._wasserrettung(); this._veranstaltung(laeuft ? dt : 0); this._tore(); this._zonen(); this._flaechen(); if (this.optionen.fuehrung) this._fuehrung(); this._stellenBoden(); if (z > 0.5) this._objekte(); this._barrieren(); this._rand(); this._handgriffe(); if (z > 1.1) this._schlaeuche(); if (z >= 1.7 && !this.blind) this._personen(); this._feuer(laeuft ? dt : 0); if (z >= 2) this._fahrzeugeNah(); this._stellenDach();
     this._nacht(); if (this.optionen.fuehrung) for (const l of Object.values(sim.L)) if (l.anfahrt && l.status !== 'beendet') this._anfahrtsPfeile(l); this._wetter(dt); this.schirm(); this._wege(); this._marker(); if (this.optionen.fuehrung) this._fuehrungText(); this._auswahl(); this._entwurf(); for (const f of this.nachher || []) f(); this._hervor(); this._effekte(dt); return fertig;
   }
   /* ---------- Veranstaltung ---------- */
@@ -52,7 +53,7 @@ export class Szene {
   /* ---------- Licht und Wetter ---------- */
   _nacht() {
     const d = this.sim.dunkel; if (d <= 0.02) return; const k = 0.34, W = Math.ceil(this.s.w * k), H = Math.ceil(this.s.h * k), n = this.nacht; if (n.width !== W || n.height !== H) { n.width = W; n.height = H; } const x = n.getContext('2d'); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, W, H); x.fillStyle = `rgba(9,14,38,${0.6 * d})`; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'destination-out'; const licht = (wx, wy, r, a) => { const [X, Y] = this.zuPx(wx, wy), R = r * this.s.z * k; if (R < 1.5 || X < -r * this.s.z || Y < -r * this.s.z || X > this.s.w + r * this.s.z || Y > this.s.h + r * this.s.z) return; const G = x.createRadialGradient(X * k, Y * k, 0, X * k, Y * k, R); G.addColorStop(0, `rgba(0,0,0,${a})`); G.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = G; x.beginPath(); x.arc(X * k, Y * k, R, 0, TAU); x.fill(); };
-    for (const f of Object.values(this.sim.F)) if (f.status !== 2) { licht(f.x, f.y, this.sim.kann(f, 'nea') ? 95 : this.sim.kann(f, 'licht') && f.status === 4 ? 48 : 14, 0.85); if (f.weg) licht(f.x + Math.cos(f.w) * 14, f.y + Math.sin(f.w) * 14, 15, 0.7); } for (const s of Object.values(this.sim.S)) licht(s.x, s.y, s.typ === 'bhp' ? 36 : 22, s.strom === 'aus' ? 0.25 : 0.85); for (const g of Object.values(this.sim.G)) if (g.typ === 'feuer' && !g.aus) for (const q of g.zellen) if (q.i > 5) licht(q.x, q.y, 14 + q.i / 5, 0.6); for (const t of Object.values(this.sim.T)) if (!t.im) licht(t.x, t.y, 6, 0.5); if (this.sim.veranst && !this.sim.veranst.zu) for (const q of this.sim.veranst.staende) licht(q.x, q.y, q.typ === 'buehne' ? 40 : 17, 0.8);
+    for (const f of Object.values(this.sim.F)) if (f.status !== 2) { licht(f.x, f.y, f.mast === false ? 14 : this.sim.kann(f, 'nea') ? 95 : this.sim.kann(f, 'licht') && f.status === 4 ? 48 : 14, 0.85); if (f.weg) licht(f.x + Math.cos(f.w) * 14, f.y + Math.sin(f.w) * 14, 15, 0.7); } for (const s of Object.values(this.sim.S)) licht(s.x, s.y, s.typ === 'bhp' ? 36 : 22, s.strom === 'aus' ? 0.25 : 0.85); for (const g of Object.values(this.sim.G)) if (g.typ === 'feuer' && !g.aus) for (const q of g.zellen) if (q.i > 5) licht(q.x, q.y, 14 + q.i / 5, 0.6); for (const t of Object.values(this.sim.T)) if (!t.im) licht(t.x, t.y, 6, 0.5); if (this.sim.veranst && !this.sim.veranst.zu) for (const q of this.sim.veranst.staende) licht(q.x, q.y, q.typ === 'buehne' ? 40 : 17, 0.8);
     this.schirm(); this.c.imageSmoothingEnabled = true; this.c.drawImage(n, 0, 0, this.s.w, this.s.h); this.welt();
   }
   /* ---------- Marker im Bildschirmraum ---------- */
@@ -111,4 +112,4 @@ export class Szene {
   _effekte(dt) { const { c } = this; for (let i = this.effekte.length - 1; i >= 0; i--) { const e = this.effekte[i]; e.a += dt; if (e.a > 0.9) { this.effekte.splice(i, 1); continue; } const [X, Y] = this.zuPx(e.x, e.y); c.globalAlpha = 1 - e.a / 0.9; c.strokeStyle = e.farbe; c.lineWidth = 3; c.beginPath(); c.arc(X, Y, 6 + e.a * 34, 0, TAU); c.stroke(); c.globalAlpha = 1; } }
   finde(X, Y, arten) { let b = null, bs = -1e9; for (const t of this.treffer) { if (arten && !arten.includes(t.art)) continue; const d = Math.hypot(t.X - X, t.Y - Y); if (d > t.r + 5) continue; const s = t.pr * 10 - d; if (s > bs) { bs = s; b = t; } } return b; }
 }
-Object.assign(Szene.prototype, lageSzene, verbandSzene, verkehrBild, nahSzene, katsSzene);
+Object.assign(Szene.prototype, lageSzene, verbandSzene, verkehrBild, nahSzene, katsSzene, handgriffSzene);

@@ -59,6 +59,11 @@ Jede Datei exportiert ein Array von Zeilen `{id, name, gruppe, stichwort, ort, a
 ## Wachdienst (`wachdienst.js`, `verkehr.js`)
 `sim.planung` hält die Zeit an, bis `starteDienst` kommt. Besetzt kein Mensch die Einsatzleitung, startet der Dienst sofort. Trupps haben `modus` `streife|bereit|trage`. `veranst.transport` steuert, ob eigene Fahrzeuge in die Klinik fahren.
 
+## Handgriffe und Bauzaun (`handgriffe.js`)
+`naechsteFuer(pid)` liefert je Art die nächste freie Kraft, `truppZu` und `fzZu` führen aus. `auftraegeFuer(f)` leitet aus `bedarf(l)` ab, was eine Besatzung gerade tun könnte. Strom: `f.stromAn` merkt den Einsatzort des Geräts, `s.quelleFz` und `s.reserveFz` die Quelle, `s.ausfall` ob die eigene Versorgung defekt ist. `f.mast` ist `true`, `false` oder leer (selbsttätig bei Dunkelheit).
+
+Der Zaun ist eine Barriere vom Typ `zaun` mit Polygon und `zugang` (`fz`, `fuss`). `zaunGitter` sperrt ihn im Fahrzeuggitter bis auf die Zufahrt. Im Fußweggitter ist er nur sehr teuer, damit niemand eingeschlossen werden kann. Der Vorteil von 12 Prozent bei der Behandlung und die Aufbauzeiten sind Annahmen.
+
 ## Übungsleitung und Zuordnung (`uebung.js`)
 `setzeStopp` verschiebt alle Zeitpunkte, zu denen Neues entsteht, laufende Einsätze bleiben unberührt. `brichAb` löscht Patienten, Gefahren, Stellen, Aufträge und offene Fragen eines Einsatzes und schickt die Kräfte heim, `l.abgebrochen` nimmt ihn aus der Wertung. Neue Stellen bekommen ihren Einsatz über `lageFuer`: Entfernung, aber mit Vorrang für Massenanfälle und Einsätze mit vielen Kräften. `halteplatzTick` lässt freie Rettungsmittel laufend umparken. `fehlerbericht` enthält nur Spieldaten.
 

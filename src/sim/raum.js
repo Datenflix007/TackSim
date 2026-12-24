@@ -23,7 +23,7 @@ export const raum = {
     for (const s of Object.values(this.S)) if (FEST.includes(s.typ) && !s.geb) { const [a, b, c, d] = MASS[s.typ]; L.push([[a, b], [c, b], [c, d], [a, d]].map(([u, v]) => this.lokal(s, u, v))); }
     for (const l of Object.values(this.L)) if (l.status !== 'beendet') for (const o of l.objekte || []) { const m = { waggon: [26, 3.4], bus: [12.5, 3], lkw: [14, 3], zelttruemmer: [22, 12] }[o.typ]; if (m) L.push(kasten(o.x, o.y, ...m, o.w)); else if (o.typ === 'ruine') L.push(o.pkt); }
     for (const q of this.veranst?.bau || []) { const m = { wc: [6.2, 2.5], dixi: [4.6, 1.3], wasser: [3, 2], info: [3.2, 2.6], pause: [6, 4], licht: [1.6, 1.6] }[q.typ]; if (m) L.push(kasten(q.x, q.y, ...m, q.w)); }
-    this.gel.setzeHindernisse(L); this.setzeZaun();
+    this.gel.setzeHindernisse(L); this.setzeZaun(); this.zaunGitter();
   },
 
   /* ---------- Fahrwege ---------- */
@@ -59,7 +59,7 @@ export const raum = {
     else { const a = w.pkt[w.i], b = w.pkt[w.i + 1], l = abst(a, b) || 1, k = w.s / l; const off = T.luft || w.i === 0 || rest <= 2 || grund < 6 ? 0 : 1.7; const zx = a[0] + (b[0] - a[0]) * k - (b[1] - a[1]) / l * off, zy = a[1] + (b[1] - a[1]) * k + (b[0] - a[0]) / l * off; const fern = abst([zx, zy], [f.x, f.y]) > 12, g = fern ? 1 : Math.max(0.4, Math.min(1, dt * 6)); f.x += (zx - f.x) * g; f.y += (zy - f.y) * g; let dw = Math.atan2(b[1] - a[1], b[0] - a[0]) + (rueck ? Math.PI : 0) - f.w; dw = Math.atan2(Math.sin(dw), Math.cos(dw)); f.w += dw * Math.min(1, dt * (rueck ? 2.4 : 5)); }
     for (const t of f.trupps) { const q = this.T[t]; if (q?.im) { q.x = f.x; q.y = f.y; } }
   },
-  imGedraenge(x, y) { const V = this.veranst; return V && !V.zu && inPoly(x, y, V.gebiet); },
+  imGedraenge(x, y) { const V = this.veranst; return V && !V.zu && inPoly(x, y, V.gebiet) && !this.schutzBei(x, y); },
 
   /* ---------- Anfahrt je Fachdienst ---------- */
   /** o = {richtung: Grad (0 Ost, 90 Sued)} oder {x, y}; null hebt die Vorgabe auf */

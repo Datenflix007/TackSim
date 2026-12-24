@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="de"><meta charset="utf-8"><title>Grafiktest</title>
+<style>@font-face{font-family:"Barlow Semi Condensed";font-weight:700;src:url(../assets/fonts/barlow-semi-condensed-latin-700-normal.woff2)}
+body{margin:0;background:#222}canvas{display:block}</style>
+<body><script type="module">
+// Testraster: ?s=fz|trupp|pat|obj  &nacht=1  &z=px/m  &t=Zeit  &offen=1  &perf=1
+import * as G from '../src/ui/grafik.js';
+import { TYPEN } from '../src/data/fahrzeuge.js';
+await document.fonts.load('700 20px "Barlow Semi Condensed"');
+const q = new URLSearchParams(location.search), teil = q.get('s') || 'fz', nacht = q.has('nacht') ? 0.85 : 0, t0 = +(q.get('t') || 0.02);
+const X = (l, b, farbe, org, kurz, luft) => ({ l, b, farbe, org, kurz, luft });
+const NEU = { UTV: X(3.2, 1.6, '#f4f1e6', 'hiorg', 'UTV'), ARZTKW: X(7.4, 2.4, '#f4f1e6', 'hiorg', 'ArztTrKw'), FKH: X(9.5, 2.3, '#f4f1e6', 'hiorg', 'FKH'), BTLKW: X(8, 2.5, '#f4f1e6', 'hiorg', 'BtLKW'), KIT: X(5.9, 2.1, '#f4f1e6', 'hiorg', 'KIT'), VBEAMT: X(4.9, 1.9, '#1f5fa8', 'pol', 'VB'), GWLOG: X(7.8, 2.5, '#c8102e', 'fw', 'GW-L'), POLBUS: X(11, 2.55, '#1f5fa8', 'pol', 'PolBus'), KTW4: X(6.4, 2.2, '#f4f1e6', 'hiorg', 'KTW-4') };
+const ALLE = { ...NEU, ...TYPEN };
+const cv = document.body.appendChild(document.createElement('canvas')), c = cv.getContext('2d');
+const W = 1600; let H = 1000;
+const HEMD = ['#6d7f8c', '#a35d4b', '#4e6b52', '#8a6d9b', '#b08a4a', '#4a5f8a', '#9b4a5c', '#5d5d5d'];
+const marke = (s, x, y) => { c.setTransform(1, 0, 0, 1, 0, 0); c.font = '700 15px "Barlow Semi Condensed"'; c.fillStyle = nacht ? '#ddd' : '#111'; c.textAlign = 'center'; c.fillText(s, x, y); };
+const bei = (x, y, z, w, fn) => { c.save(); c.setTransform(1, 0, 0, 1, x, y); c.scale(z, z); c.rotate(w); fn(); c.restore(); };
+const liste = [];
+if (teil === 'fz') {
+  const typen = Object.keys(ALLE).filter((k) => !q.get('nur') || q.get('nur').split(',').includes(k)), z = +(q.get('z') || 26), sp = +(q.get('sp') || 5), zh = (q.has('offen') ? 7.4 : 4.2) * z + 14, zw = W / sp;
+  H = Math.ceil(typen.length / sp) * zh + 10;
+  typen.forEach((k, i) => liste.push(() => { const x = (i % sp + 0.5) * zw, y = (Math.floor(i / sp) + 0.5) * zh; marke(k, x, y - zh / 2 + 16);
+    bei(x, y + 6, z, +(q.get('w') || 0), () => G.maleFahrzeug(c, { typ: k, id: i, w: +(q.get('w') || 0) }, ALLE[k], t + i * 0.13, { z, blau: !q.has('ruhig'), fahrt: q.has('fahrt'), bremst: q.has('bremst'), offen: q.has('offen'), defekt: k === q.get('defekt'), dunkel: nacht })); }));
+}
+if (teil === 'trupp') {
+  const arten = 'fw san arzt fuehr thw pol sek cbrn hund bt psnv kueche'.split(' '), z = +(q.get('z') || 36); H = arten.length * 2.3 * z + 40;
+  const F = [['steht', {}, false], ['geht', { geht: true }, false], ['trägt', { traegt: 1 }, true], ['Atemschutz', { geht: true }, false, true]];
+  F.forEach((f, j) => liste.push(() => marke(f[0], 200 + j * 380, 20)));
+  arten.forEach((a, i) => { liste.push(() => marke(a, 40, 40 + (i + 0.5) * 2.3 * z)); F.forEach((f, j) => liste.push(() => bei(200 + j * 380 + (j === 1 || j === 3 ? z * 1.3 : 0), 40 + (i + 0.5) * 2.3 * z, z * 1.3, 0, () => G.maleTrupp(c, { art: a, n: 3 + (j === 2 ? 1 : 0), nr: i + 1, ...f[1] }, t, { z, atemschutz: f[3], trage: f[2] ? { hemd: HEMD[i % 8], sk: 1 + i % 4 } : null })))); });
+}
+if (teil === 'pat') {
+  const z = +(q.get('z') || 100); H = 1260;
+  const V = [['liegt', {}], ['Unterlage', { unterlage: true }], ['Decke', { unterlage: true, decke: true }], ['Infusion', { unterlage: true, infusion: true }], ['klemmt', { klemm: true }], ['steht', { steht: true }]];
+  V.forEach((v, j) => { liste.push(() => marke(v[0], 140 + j * 260, 20)); for (let sk = 0; sk < 6; sk++) liste.push(() => bei(140 + j * 260, 100 + sk * 150, z, 0, () => G.malePatient(c, { nr: sk * 7 + j, alter: 15 + j * 12 + sk * 3 }, { hemd: HEMD[(sk + j) % 8], sk, z, ...v[1] }))); });
+  ['stromerzeuger', 'lichtmast', 'sanbox', 'sauerstoff', 'trage', 'pylon', 'absperrband', 'funktisch', 'feldkueche', 'biertischgarnitur', 'muell', 'wassersack'].forEach((a, i) => { const x = 80 + (i % 8) * 200, y = 1010 + Math.floor(i / 8) * 130; liste.push(() => { marke(a, x, y - 50); bei(x, y + 10, a === 'absperrband' ? 40 : 55, 0, () => G.maleGeraet(c, a)); }); });
+}
+if (teil === 'obj') {
+  const z = 30; H = 1150;
+  const O = [[{ typ: 'pkw', farbe: '#2b5fa8' }, 130, 90], [{ typ: 'pkw', farbe: '#b8bcc0', x: 1 }, 330, 90], [{ typ: 'traktor' }, 530, 90], [{ typ: 'krad' }, 690, 90], [{ typ: 'boot' }, 850, 90], [{ typ: 'stand' }, 1050, 90], [{ typ: 'stand', x: 3 }, 1240, 90], [{ typ: 'truemmer', g: 0.6 }, 1380, 90], [{ typ: 'truemmer', g: 1.6, x: 2 }, 1500, 90],
+    [{ typ: 'bus' }, 220, 270], [{ typ: 'lkw' }, 700, 250], [{ typ: 'baum' }, 1230, 280], [{ typ: 'waggon' }, 420, 500], [{ typ: 'waggon', gekippt: true }, 1200, 500], [{ typ: 'waggon', lok: true }, 420, 660], [{ typ: 'waggon', lok: true, gekippt: true }, 1200, 660], [{ typ: 'zelttruemmer' }, 420, 940]];
+  O.forEach(([o, x, y]) => liste.push(() => { marke(o.typ, x, y - 60); bei(x, y, z, 0, () => G.maleObjekt(c, o)); }));
+}
+let t = t0;
+cv.width = W; cv.height = Math.ceil(H);
+const male = () => { c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = nacht ? '#2a2d33' : '#8d9094'; c.fillRect(0, 0, W, H); if (nacht && teil !== 'fz') c.filter = 'brightness(.6)'; for (const f of liste) f(); c.filter = 'none'; };
+male();
+if (q.has('perf')) {
+  // 80 Fahrzeuge + 150 Trupps je Bild
+  const k = Object.keys(ALLE), z = 14, zeiten = [];
+  for (let n = 0; n < 60; n++) { const a = performance.now(); t = n / 60; c.setTransform(1, 0, 0, 1, 0, 0); c.fillRect(0, 0, W, H);
+    for (let i = 0; i < +(q.get('nf') ?? 80); i++) bei(100 + (i % 10) * 150, 60 + Math.floor(i / 10) * 70, z, i, () => G.maleFahrzeug(c, { typ: k[i % k.length], id: i, w: i }, ALLE[k[i % k.length]], t, { z, blau: !q.has('ruhig') && i % 2 === 0, fahrt: true }));
+    for (let i = 0; i < +(q.get('nt') ?? 150); i++) bei(60 + (i % 20) * 75, 600 + Math.floor(i / 20) * 50, z * 1.3, 0, () => G.maleTrupp(c, { art: ['fw', 'san', 'pol', 'thw'][i % 4], n: 3, nr: i, geht: i % 2 }, t, { z }));
+    c.getImageData(0, 0, 1, 1); zeiten.push(performance.now() - a); }
+  zeiten.sort((a, b) => a - b); window.perf = { median: zeiten[30], max: zeiten[59] };
+}
+window.fertig = true;
+</script></body></html>

@@ -31,3 +31,14 @@ Meter relativ zum Kartenursprung, **x nach Osten, y nach Süden** (Bildschirmric
 `befund` ist die Grundlage für mSTaRT:
 `{gehfaehig:bool, atmung:bool, atmungNachFreimachen:bool, af:int, radialis:bool, rekap:number, spritzendeBlutung:bool, befolgtAnweisungen:bool, stridor:bool, toedlicheVerletzung:bool}`
 Sichtungskategorie `sk`: 1 rot, 2 gelb, 3 grün, 4 blau, 5 schwarz (tot), 0 ungesichtet.
+
+## Einsatzmuster (`src/data/einsaetze-*.js`)
+Jede Datei exportiert ein Array von Zeilen `{id, name, gruppe, stichwort, ort, aao, text, anruf:[…], gewicht, pat?, ursache?, arbeit?, feuer?, gas?, klemm?, radius?, objekte?, zeit?, wetter?, betroffene?}`.
+- `gruppe`: `Brand|Technische Hilfe|CBRN|Polizeilage|Wasser|Unwetter|Betreuung|MANV`
+- `ort`: `gebaeude|gross|industrie|schule|platz|bad|strasse|hauptstrasse|autobahn|gleis|wald|wasser|acker|sport|bahnhof|klinik`
+- `aao`: Schlüssel aus `src/data/fahrzeuge.js` (TYPEN)
+- `pat`: `{1:n,2:n,3:n,4:n,5:n}`; `ursache`: `verkehr|zug|explosion|brand|einsturz|cbrn|gewalt|panik`
+- `arbeit`: `{name, sek (120–2400, reale Sekunden), kann? (th|leiter|pumpen|raeumen|loeschen|messen), text (Abschlussmeldung)}`
+- `feuer`: `{n (1–9 Brandstellen), i (20–70), max (3–30), wachs? (0.06–0.14)}`; `gas`: `{stoff, staerke (15–60), un, kemler}` (dann `kontam:true`, `abstand:90`)
+- `objekte`: `pkw1|pkw2|bus|lkw|baum|truemmer|traktor|krad|boot|keins`
+- `gewicht`: relative Häufigkeit (alltäglich 3–6, selten 0.2–1); `zeit`: `tag|nacht`; `wetter`: `regen|sturm|schnee|heiter`; `betroffene`: Zahl Unverletzter, die Betreuung brauchen

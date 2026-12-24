@@ -29,7 +29,7 @@ export class Graph {
     const n = this.kn.length; this.netz = new Int32Array(n).fill(-1); let best = -1, bg = 0; for (let s = 0, c = 0; s < n; s++) { if (this.netz[s] >= 0) continue; let g = 0; const st = [s]; this.netz[s] = c; while (st.length) { const u = st.pop(); g++; for (const [v] of this.adj[u]) if (this.netz[v] < 0) { this.netz[v] = c; st.push(v); } } if (g > bg) { bg = g; best = c; } c++; } this.haupt = best;
   }
   fang(x, y, { fuss = false } = {}) { const Z = 60, cx = Math.floor(x / Z), cy = Math.floor(y / Z); let best = null, bd = 1e9; for (let r = 0; r < 60; r++) { for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; for (const e of this.H.get((cx + i) + ',' + (cy + j)) || []) { const k = this.ka[e]; if (this.netz[k.a] !== this.haupt || (!fuss && k.typ === 'weg')) continue; const q = aufStrecke(x, y, this.kn[k.a], this.kn[k.b]); if (q[3] < bd) { bd = q[3]; best = { e, t: q[2], x: q[0], y: q[1], d: q[3] }; } } } if (best && bd < r * Z) break; } return best; }
-  route(von, nach) {
+  route(von, nach, meide) { const nahe = meide ? (k) => { const a = this.kn[k.a], b = this.kn[k.b]; return aufStrecke(meide[0], meide[1], a, b)[3] < meide[2]; } : null;
     const s = this.fang(von[0], von[1]), z = this.fang(nach[0], nach[1]); if (!s || !z) return { pkt: [von, nach], l: abst(von, nach), zeit: abst(von, nach) / 5 };
     const ks = this.ka[s.e], kz = this.ka[z.e]; if (s.e === z.e) return this._fertig([von, [s.x, s.y], [z.x, z.y], nach], [ks.v]);
     const g = new Map(), vor = new Map(), zu = new Set(), heap = []; const h = (i) => Math.hypot(this.kn[i][0] - z.x, this.kn[i][1] - z.y) / 33;
@@ -37,7 +37,7 @@ export class Graph {
     const pop = () => { const r = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let c = 0; for (;;) { let m = 2 * c + 1; if (m >= heap.length) break; if (m + 1 < heap.length && heap[m + 1][0] < heap[m][0]) m++; if (heap[c][0] <= heap[m][0]) break; [heap[c], heap[m]] = [heap[m], heap[c]]; c = m; } } return r; };
     const st = (i, d) => { if (!(g.get(i) <= d)) { g.set(i, d); push(d + h(i), i); } }; st(ks.a, ks.l * s.t / ks.v); st(ks.b, ks.l * (1 - s.t) / ks.v);
     const ez = { [kz.a]: kz.l * z.t / kz.v }; ez[kz.b] = kz.l * (1 - z.t) / kz.v; let ende = null, beste = 1e18;
-    while (heap.length) { const [f, u] = pop(); if (f >= beste) break; if (zu.has(u)) continue; zu.add(u); const gu = g.get(u); if (u in ez && gu + ez[u] < beste) { beste = gu + ez[u]; ende = u; } for (const [v, e] of this.adj[u]) { const k = this.ka[e]; let c = k.l / k.v; if (k.typ === 'weg') c *= 4; if (this.sperr.has(e)) c += 600; const d = gu + c; if (d < (g.get(v) ?? 1e18)) { g.set(v, d); vor.set(v, u); push(d + h(v), v); } } }
+    while (heap.length) { const [f, u] = pop(); if (f >= beste) break; if (zu.has(u)) continue; zu.add(u); const gu = g.get(u); if (u in ez && gu + ez[u] < beste) { beste = gu + ez[u]; ende = u; } for (const [v, e] of this.adj[u]) { const k = this.ka[e]; let c = k.l / k.v; if (k.typ === 'weg') c *= 4; if (this.sperr.has(e)) c += 600; if (nahe && nahe(k)) c += 240; const d = gu + c; if (d < (g.get(v) ?? 1e18)) { g.set(v, d); vor.set(v, u); push(d + h(v), v); } } }
     if (ende === null) return { pkt: [von, nach], l: abst(von, nach), zeit: abst(von, nach) / 5 };
     const P = [nach, [z.x, z.y]]; let u = ende; for (let n = 0; u !== undefined && n < 1e5; n++) { P.push(this.kn[u]); u = vor.get(u); } P.push([s.x, s.y], von); P.reverse(); return this._fertig(P);
   }

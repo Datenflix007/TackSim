@@ -1,0 +1,59 @@
+// Funkwesen: getrennte Kreise fuer BOS (Feuerwehr, Rettungsdienst, THW) und Polizei, FMS-Statusmeldungen
+// statt Klartext, Netzauslastung durch Funkverkehr, Menschenmengen und Wetter.
+import { TYPEN, DIENST } from '../data/fahrzeuge.js';
+
+/** Funkmeldesystem: Bedeutung der Statusziffern */
+export const FMS = { 0: 'Dringender Sprechwunsch', 1: 'Einsatzbereit über Funk', 2: 'Einsatzbereit auf Wache', 3: 'Einsatz übernommen', 4: 'Am Einsatzort', 5: 'Sprechwunsch', 6: 'Nicht einsatzbereit', 7: 'Patient aufgenommen', 8: 'Am Transportziel', 9: 'Anmeldung im fremden Funkkreis' };
+const POLNAMEN = /^(Polizei|Absperrposten|Einsatzleitstelle Polizei|VB Pol)/;
+
+export const funkwesen = {
+  /** Sprechfunk. o.kreis: bos | pol | tel; ohne Angabe aus dem Absender abgeleitet */
+  sprich(von, text, o = {}) {
+    let kreis = o.kreis || (o.rolle === 'anrufer' ? 'tel' : null);
+    if (!kreis) { const f = Object.values(this.F).find((q) => q.ruf === von); kreis = f ? (DIENST[TYPEN[f.typ].org] === 'pol' ? 'pol' : 'bos') : POLNAMEN.test(von) ? 'pol' : 'bos'; }
+    const m = { t: this.t, von, an: o.an || this.el, text, prio: o.prio ?? 1, rolle: o.rolle || 'einheit', x: o.x, y: o.y, dringend: !!o.dringend, kreis };
+    this.verkehr = (this.verkehr || 0) + 0.035;
+    if (kreis === 'pol' && !o.offen) {
+      const weg = this.polVerbindung(o.lage);
+      if (weg) { m.ueber = weg; } else { m.fremd = true; if (m.prio >= 3) this.plane(this.D(this.real ? 90 : 150), { tu: 'polMeldung', a: [von, text, o.x, o.y] }); }
+    }
+    if (!m.fremd && kreis !== 'tel' && !o.klar && m.rolle === 'einheit') m.text = this.verrauscht(text, m.prio);
+    if (kreis === 'tel' && !o.klar) m.text = this.verrauscht(text, 1, 0.12);
+    this.funk.push(m); if (this.funk.length > 600) this.funk.splice(0, 100); this.melde('funk', m); return m;
+  },
+  /** Meldung aus dem Polizeifunk erreicht die Einsatzleitung verspaetet ueber die Leitstelle */
+  polMeldung(von, text, x, y) { this.sprich('Leitstelle', `Von der Polizei: ${text}`, { prio: 3, rolle: 'lst', x, y, kreis: 'bos' }); },
+  /** Verbindung zur Polizei: Verbindungsbeamter vor Ort oder Uebergang an der Leitstelle */
+  polVerbindung(lid) {
+    if (!this.getrennt) return 'gemeinsamer Funk';
+    for (const f of Object.values(this.F)) if (f.typ === 'VBEAMT' && f.status === 4 && (!lid || f.lage === lid)) return f.ruf;
+    return this.uebergang > this.t ? 'Leitstellenübergang' : null;
+  },
+  /** Leitstelle schaltet fuer begrenzte Zeit eine Gespraechsgruppe zusammen */
+  schalteUebergang() { this.uebergang = this.t + 900; this.netzExtra ||= []; this.netzExtra.push({ k: 0.12, bis: this.t + 900 }); this.sprich('Leitstelle', 'Zusammenarbeitsgruppe mit der Polizei ist für fünfzehn Minuten geschaltet.', { rolle: 'lst', prio: 2 }); },
+  /** Schlechtes Netz verschluckt Woerter */
+  verrauscht(text, prio, plus = 0) {
+    const q = Math.max(0, (this.netz || 0) - 0.62) * 0.55 + (this.netz > 0.7 ? plus : 0); if (q <= 0.01) return text;
+    return text.split(' ').map((w, i) => i && w.length > 3 && this.r() < q * (prio >= 3 ? 0.6 : 1) ? '…' : w).join(' ').replace(/(… ?)+/g, '… ').trim();
+  },
+  netzname() { const n = this.netz || 0; return n > 0.85 ? 'überlastet' : n > 0.65 ? 'stark belastet' : n > 0.4 ? 'belastet' : 'frei'; },
+  netzTick() {
+    this.verkehr = (this.verkehr || 0) * 0.965; const V = this.veranst; let n = Math.min(0.55, this.verkehr);
+    n += Math.min(0.28, Object.values(this.F).filter((f) => [3, 4, 7].includes(f.status)).length * 0.006);
+    if (V && !V.zu) n += Math.min(0.42, V.dichte * V.dichte * (V.besucher || 900) / 3600);
+    n += { sturm: 0.14, gewitter: 0.18, schnee: 0.05 }[this.wetter] || 0;
+    if (this.netzExtra) { this.netzExtra = this.netzExtra.filter((e) => e.bis > this.t); for (const e of this.netzExtra) n += e.k; }
+    if (this.dmo) n -= 0.24; if (Object.values(this.L).some((l) => l.stab?.S6 && l.status !== 'beendet')) n -= 0.16;
+    this.netz += (Math.max(0, Math.min(1, n)) - this.netz) * 0.04; const stufe = this.netz > 0.85 ? 2 : this.netz > 0.65 ? 1 : 0;
+    if (stufe > (this.netzStufe || 0)) this.sprich('Leitstelle', stufe === 2 ? 'Das Funknetz ist überlastet. Nur noch dringende Sprüche, sonst Status und Melder nutzen.' : 'Hohe Netzauslastung. Bitte kurz fassen und Statusmeldungen nutzen.', { rolle: 'lst', prio: 2, klar: true });
+    this.netzStufe = stufe;
+  },
+  /** Einsatzstellenfunk auf Direktbetrieb umstellen: entlastet das Netz, Leitstelle hoert nicht mehr mit */
+  setzeDmo(an) { this.dmo = !!an; this.sprich(this.el, an ? 'An alle: Einsatzstellenfunk auf Direktbetrieb, Gruppe 307 F.' : 'An alle: zurück in den Netzbetrieb.', { an: 'alle', rolle: 'el', prio: 1 }); this.melde('stand'); },
+  /** Statuswechsel erkennen und als FMS-Meldung ausgeben */
+  fmsTick() {
+    for (const id in this.F) { const f = this.F[id]; let s = f.defekt ? 6 : f.status; if (f.sprech) s = f.sprech === 2 ? 0 : 5; if (f.fms === s) continue; const alt = f.fms; f.fms = s; if (alt === undefined && s === 2) continue; const m = { t: this.t, ruf: f.ruf, id, s, text: FMS[s], kreis: DIENST[TYPEN[f.typ].org] === 'pol' ? 'pol' : 'bos' }; m.fremd = m.kreis === 'pol' && !this.polVerbindung(f.lage); this.status.push(m); if (this.status.length > 200) this.status.splice(0, 60); if (alt !== undefined || s === 3) this.melde('fms', m); }
+  },
+  /** Anfragen einer Einheit setzen deren Status auf Sprechwunsch */
+  sprechwunsch(a, an) { const f = Object.values(this.F).find((q) => q.ruf === a.von); if (f) f.sprech = an ? (a.dringend ? 2 : 1) : 0; },
+};

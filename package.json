@@ -1,0 +1,17 @@
+{
+  "name": "lagebild",
+  "version": "1.0.0",
+  "description": "LAGEBILD – taktische Einsatzsimulation für Katastrophenschutz und Sanitätsdienst",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "author": "Felix Staacke",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test",
+    "stadt": "node tools/stadt-erzeugen.mjs",
+    "zeichen": "node tools/zeichen-export.mjs",
+    "build": "node tools/build.mjs"
+  },
+  "devDependencies": { "esbuild": "^0.25.0" }
+}

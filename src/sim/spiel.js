@@ -1,0 +1,10 @@
+// Fabrik: Szenario, freies Spiel, Wachdienst und eigene Szenarien starten.
+import { Sim, ALARM } from './sim.js';
+import { SZENARIEN, VORLAGEN, baueLage, szenarioHelfer, setzeAlarm, veranstaltungAuf } from '../data/szenarien.js';
+Object.assign(Sim.prototype, szenarioHelfer); setzeAlarm(ALARM);
+export function starteSzenario(karte, id, o = {}) { const z = SZENARIEN.find((q) => q.id === id); const s = new Sim(karte, { modus: 'szenario', titel: z.name, uhr: z.uhr * 3600, wetter: z.wetter, ...o }); s.szenario = { id, name: z.name, ziele: z.ziele, anleitung: z.anleitung }; s.bauend = true; z.start(s); return s; }
+export function starteFrei(karte, o = {}) { const s = new Sim(karte, { modus: 'frei', titel: 'Freies Spiel', dichte: o.dichte ?? 240, einspielAuto: o.einspielAuto ?? true, ...o }); s.naechste = 6; if (o.groesse) s.plane(o.grossNach ?? 40, { tu: 'szLage', a: [o.groesse] }); return s; }
+/** Eigenes Szenario aus dem Editor */
+export function starteEigenes(karte, z, o = {}) { const s = new Sim(karte, { modus: 'szenario', titel: z.name, uhr: (z.uhr ?? 14) * 3600, wetter: z.wetter, ...o }); s.szenario = { id: z.id, name: z.name, ziele: z.ziele || [] }; if (z.wind) s.wind = { ...z.wind }; if (z.veranstaltung) { const v = karte.veranstaltungen.find((q) => q.id === z.veranstaltung); if (v) s.starteVeranstaltung(veranstaltungAuf(s, v)); } for (const l of z.lagen || []) { const d = { x: l.x, y: l.y, titel: l.titel, anruf: l.anruf, pat: l.pat, ort: l.ort }; for (const k in d) if (d[k] === undefined || d[k] === '') delete d[k]; if (l.nach) s.plane(l.nach, { tu: 'szLage', a: [l.typ, d] }); else baueLage(s, l.typ, d); } for (const e of z.einspielungen || []) s.plane(e.nach, { einsp: e.k }); return s; }
+export function starteWachdienst(karte, v, o = {}) { const s = new Sim(karte, { modus: 'szenario', titel: v.name || 'Sanitätswachdienst', uhr: (v.uhr ?? 17) * 3600, einspielAuto: o.einspielAuto ?? false, ...o }); s.szenario = { id: 'wachdienst', name: v.name, ziele: [] }; s.starteVeranstaltung(veranstaltungAuf(s, { dauer: 1800, ...v })); return s; }
+export { Sim, SZENARIEN, VORLAGEN, baueLage, veranstaltungAuf };

@@ -48,18 +48,19 @@ export const umwelt = {
   },
 
   /* ---------- Ueberregionale Kraefte ---------- */
-  fordereUeberregional(id, lid) {
+  /** seite: Flussseite, auf der die Kraefte gebraucht werden */
+  fordereUeberregional(id, lid, seite) {
     const U = UEBERREGIONAL.find((q) => q.id === id), l = this.L[lid]; if (!U || !l) return; if (this.ueberUnterwegs?.[id] > this.t) { this.melde('tipp', { text: `${U.name} ist bereits angefordert.` }); return; } (this.ueberUnterwegs ||= {})[id] = this.t + this.D(5400);
-    const v = this.D(U.vorlauf * this.r.zw(0.85, 1.2)); this.plane(v, { tu: 'ueberDa', a: [id, lid] }); (l.erwartet ||= []).push({ id, name: U.name, an: this.t + v }); this.sprich('Leitstelle', `${U.name} ist angefordert, Eintreffen in etwa ${Math.max(1, Math.round(v / 60))} Minuten.`, { rolle: 'lst', prio: 2 }); this.melde('stand');
+    const v = this.D(U.vorlauf * this.r.zw(0.85, 1.2) * (this.kstab('VL') ? 0.6 : 1)); this.plane(v, { tu: 'ueberDa', a: [id, lid, seite] }); (l.erwartet ||= []).push({ id, name: U.name, an: this.t + v }); this.sprich('Leitstelle', `${U.name} ist angefordert, Eintreffen in etwa ${Math.max(1, Math.round(v / 60))} Minuten.`, { rolle: 'lst', prio: 2 }); this.melde('stand');
   },
   /** Gedachte Wache am Kartenrand, von der auswaertige Fahrzeuge kommen */
   randwache() {
     let w = this.wachen.find((q) => q.id === 'ueber');
     if (!w) { const G = this.karte.grenzen, m = [(G[0] + G[2]) / 2, (G[1] + G[3]) / 2]; let p = null, b = -1; for (const s of this.karte.strassen) if (['autobahn', 'haupt'].includes(s.typ)) for (const q of [s.pkt[0], s.pkt.at(-1)]) { const d = Math.hypot(q[0] - m[0], q[1] - m[1]); const e = this.graph.fang(q[0], q[1]); if (d > b && e?.d < 3) { b = d; p = q; } } p ||= m; w = { id: 'ueber', typ: 'rd', name: 'Überregionale Kräfte', x: p[0], y: p[1], extern: true, verzug: 0 }; this.wachen.push(w); } return w;
   },
-  ueberDa(id, lid) {
-    const U = UEBERREGIONAL.find((q) => q.id === id), l = this.L[lid]; if (l) l.erwartet = (l.erwartet || []).filter((e) => e.id !== id); if (!l || l.status === 'beendet') return; this.randwache();
-    const n = (this.ueberNr = (this.ueberNr || 0) + 1), ids = []; U.typen.forEach((t, i) => { const f = this.neuesFahrzeug(t, `Überörtlich ${n}/${i + 1}`, 'ueber'); if (f) { f.ueber = true; ids.push(f.id); } }); this.alarmiere(ids, lid, { still: true }); ids.forEach((i, k) => { this.F[i].ab = 1 + k * 4; }); this.sprich('Leitstelle', `${U.name} erreicht das Stadtgebiet und fährt den Bereitstellungsraum an.`, { rolle: 'lst', prio: 3 });
+  ueberDa(id, lid, seite) {
+    const U = UEBERREGIONAL.find((q) => q.id === id), l = this.L[lid]; if (l) l.erwartet = (l.erwartet || []).filter((e) => e.id !== id); if (!l || l.status === 'beendet') return; const rw = this.randwache(), ea = seite != null && this.kats?.ea?.find((e) => e.nr === seite), zx = ea?.x ?? l.x, zy = ea?.y ?? l.y, ein = this.erreichbar(rw.x, rw.y, zx, zy) && seite == null ? null : this.randzufahrt(zx, zy);
+    const n = (this.ueberNr = (this.ueberNr || 0) + 1), ids = []; U.typen.forEach((t, i) => { const f = this.neuesFahrzeug(t, `Überörtlich ${n}/${i + 1}`, 'ueber'); if (f) { f.ueber = true; if (ein) { f.x = ein[0]; f.y = ein[1]; } ids.push(f.id); } }); const S = seite != null && this.kats ? this.eaStellen(seite) : []; this.alarmiere(ids, lid, { still: true }); ids.forEach((i, k) => { const f = this.F[i]; f.ab = 1 + k * 4; const zu = (id === 'bhp' && S.find((q) => q.typ === 'bhp')) || S.find((q) => q.typ === 'br'); if (zu) f.zuteilung = zu.id; }); this.sprich('Leitstelle', `${U.name} erreicht das Stadtgebiet und fährt den Bereitstellungsraum an.`, { rolle: 'lst', prio: 3 });
   },
 
   /* ---------- Endlosmodus ---------- */

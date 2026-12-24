@@ -4,7 +4,7 @@ import { abst, inPoly } from '../karte/geo.js';
 import { TYPEN } from '../data/fahrzeuge.js';
 
 export const SIGNAL = ['ohne Sondersignal', 'Warnblinker', 'Blaulicht', 'Blaulicht und Martinshorn'];
-const SCHNELL = [0.72, 0.74, 0.87, 1]; const TIEFE = 7; const FREI_MAX = 3;
+const SCHNELL = [0.72, 0.74, 1.05, 1.22]; import { FAHRWEISE } from './verkehr.js'; const TIEFE = 7; const FREI_MAX = 3;
 
 export const tore = {
   /** Punkte entlang der Grenze bewerten: Wo liegt eine Strasse nah und ist der Weg hinein frei? */
@@ -52,7 +52,7 @@ export const tore = {
   },
 
   /* ---------- Alarmstufen ---------- */
-  signalFaktor(f) { return TYPEN[f.typ].luft ? 1 : [3, 7].includes(f.status) ? SCHNELL[f.signal ?? 3] : 1; },
+  signalFaktor(f) { return TYPEN[f.typ].luft ? 1 : [3, 7].includes(f.status) ? SCHNELL[f.signal ?? 3] * ((f.signal ?? 3) > 1 ? FAHRWEISE[f.fahrweise ?? 1].v : 1) : 1; },
   /** Vorgabe je Lage: Hilfeersuchen auf dem Festgelaende ohne Martinshorn */
   signalFuer(l) { return l?.signal ?? (l?.art === 'sanfall' ? 2 : 3); },
   setzeSignal(fids, n) { n = Math.max(0, Math.min(3, Math.round(+n || 0))); for (const id of [].concat(fids)) { const f = this.F[id]; if (f) { f.signal = n; f.signalFest = true; } } this.melde('stand'); },

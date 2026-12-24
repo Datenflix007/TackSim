@@ -1,20 +1,47 @@
 // Alltagsverkehr: Tageslauf, Staus und Unfaelle bremsen die Anfahrt. Freiwillige muessen erst zur Wache kommen.
 // Die sichtbaren Autos malt die Oberflaeche selbst, hier zaehlt nur ihre Wirkung.
-import { TYPEN } from '../data/fahrzeuge.js';
+import { TYPEN } from '../data/fahrzeuge.js'; import { zufall } from '../karte/geo.js';
 import { ZWISCHENFAELLE } from '../data/zwischenfaelle.js';
+/** Tempo und Risiko unter Sonderrechten */
+export const FAHRWEISE = [{ name: 'vorsichtig', v: 0.86, risiko: 0.35, rot: 5 }, { name: 'normal', v: 1, risiko: 1, rot: 8.5 }, { name: 'zügig', v: 1.18, risiko: 3, rot: 13 }];
+export const UMLAUF = 60; // Sekunden je Ampelumlauf
 const EHRENAMT = ['hiorg', 'thw']; const STUNDE = [6, 4, 3, 3, 6, 18, 48, 84, 78, 52, 46, 50, 56, 54, 56, 72, 90, 88, 66, 46, 34, 26, 18, 10];
 export const verkehr = {
   /** Auslastung der Strassen 0 bis 1 */
   verkehrsdichte() { if (this.ohneVerkehr) return 0; const h = this.stunde, i = Math.floor(h), k = h - i; let v = (STUNDE[i] * (1 - k) + STUNDE[(i + 1) % 24] * k) / 100; if (['schnee', 'regen', 'gewitter'].includes(this.wetter)) v = Math.min(1, v * 1.15); return v; },
   /** Faktor auf das Tempo eines Fahrzeugs im Strassenverkehr */
-  verkehrsFaktor(f, grund) { if (grund < 9.5 || TYPEN[f.typ].luft) return 1; const s = [3, 7].includes(f.status) ? f.signal ?? 3 : 0; let k = 1 - this.verkehrsdichte() * [0.42, 0.4, 0.2, 0.11][s]; for (const q of this.staus || []) if (Math.hypot(q.x - f.x, q.y - f.y) < q.r) k = Math.min(k, [0.12, 0.14, 0.3, 0.42][s]); return k; },
+  verkehrsFaktor(f, grund) { if (grund < 9.5 || TYPEN[f.typ].luft) return 1; const s = [3, 7].includes(f.status) ? f.signal ?? 3 : 0; let k = 1 - this.verkehrsdichte() * [0.3, 0.3, 0.14, 0.08][s]; for (const q of this.staus || []) if (Math.hypot(q.x - f.x, q.y - f.y) < q.r) k = Math.min(k, [0.12, 0.14, 0.3, 0.42][s]); return k; },
+  /* ---------- Ampeln ---------- */
+  /** Ampeln stehen, wo Hauptstrassen aufeinander oder auf eine Nebenstrasse treffen. Folgt allein aus der Karte */
+  ampeln() {
+    if (this._ampeln) return this._ampeln; const g = this.graph, L = new Map(), nah = []; const K = []; g.adj.forEach((A, n) => { if (A.length < 3 || g.netz[n] !== g.haupt) return; const T = A.map(([, e]) => g.ka[e].typ), h = T.filter((t) => t === 'haupt').length, q = T.filter((t) => t === 'neben').length; if (T.includes('autobahn') || h + q < 3 || !(h || q >= 4)) return; K.push([h * 10 + q, n, A]); }); K.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+    for (const [, n, A] of K) { const [x, y] = g.kn[n]; if (nah.some(([a, b]) => Math.hypot(a - x, b - y) < 65)) continue; nah.push([x, y]); const arme = A.map(([m, e]) => ({ e, w: Math.atan2(g.kn[m][1] - y, g.kn[m][0] - x), typ: g.ka[e].typ })); const h = arme.find((q) => q.typ === 'haupt') || arme[0]; for (const q of arme) q.g = Math.abs(Math.cos(q.w - h.w)) > 0.72 ? 0 : 1; if (arme.every((q) => q.g === arme[0].g)) arme.at(-1).g = 1; L.set(n, { n, x, y, arme, vers: (n * 17) % UMLAUF }); } return this._ampeln = L;
+  },
+  ampelAus() { return !!(this.kats?.art === 'blackout' && !this.kats.strom); },
+  /** Farbe fuer eine Richtung: gruen, gelb, rot oder aus */
+  ampelFarbe(a, gruppe) { if (this.ampelAus()) return 'aus'; const z = (this.t + a.vers + (gruppe ? UMLAUF / 2 : 0)) % UMLAUF; return z < 25 ? 'gruen' : z < 28 ? 'gelb' : 'rot'; },
+  /** Ampeln und enge Kurven einer Fahrstrecke mit ihrem Abstand vom Start */
+  legeFahrplan(w) {
+    const g = this.graph; this._knoten ||= new Map(g.kn.map((q, i) => [q[0].toFixed(1) + ',' + q[1].toFixed(1), i])); const A = this.ohneVerkehr ? new Map() : this.ampeln(); let s = 0; w.halte = []; w.kurven = []; w.ab = [0]; const P = w.pkt; for (let i = 1; i < P.length; i++) { const dx = P[i][0] - P[i - 1][0], dy = P[i][1] - P[i - 1][1]; s += Math.hypot(dx, dy); w.ab.push(Math.round(s * 10) / 10); if (i + 1 >= P.length) break; const an = Math.atan2(dy, dx), n = Math.atan2(P[i + 1][1] - P[i][1], P[i + 1][0] - P[i][0]), d = Math.abs(Math.atan2(Math.sin(n - an), Math.cos(n - an))); if (d > 0.5) w.kurven.push([w.ab[i], d > 1 ? 6.5 : 10]); const a = A.get(this._knoten.get(P[i][0].toFixed(1) + ',' + P[i][1].toFixed(1))); if (a) { let b = a.arme[0], bw = 9; for (const q of a.arme) { const e = Math.abs(Math.atan2(Math.sin(q.w - an - Math.PI), Math.cos(q.w - an - Math.PI))); if (e < bw) { bw = e; b = q; } } w.halte.push([w.ab[i], a.n, b.g]); } }
+  },
+  /** Tempo an Kurven, Ampeln und in blockiertem Verkehr */
+  fahrLage(f, w, grund, v, dt) {
+    if (!w.ab) return v; w.steht = false; const s = w.ab[w.i] + w.s, sosi = [3, 7].includes(f.status) && (f.signal ?? 3) > 1, fw = FAHRWEISE[f.fahrweise ?? 1]; while (w.kurven.length && w.kurven[0][0] < s) w.kurven.shift(); if (w.kurven.length) { const vk = w.kurven[0][1] * (sosi ? 0.75 + fw.v * 0.4 : 1); v = Math.min(v, Math.sqrt(vk * vk + 9 * (w.kurven[0][0] - s))); }
+    if (this.ohneVerkehr) return v; const VR = this._vr ||= zufall(this.seed + 77);
+    while (w.halte.length && w.halte[0][0] < s - 1) { const [, n, g] = w.halte.shift(); const a = this.ampeln().get(n); if (sosi && a && this.ampelFarbe(a, g) === 'rot' && this.mikro > 1 && !(this.unfallSperre > this.t) && !f.extern) { const p = 0.0016 * fw.risiko * (0.25 + this.verkehrsdichte()) * (f.signal === 2 ? 1.7 : 1); if (VR() < p) { this.eigenunfall(f); return 0; } } }
+    if (w.halte.length) { const [ziel, n, g] = w.halte[0], rest = ziel - s, a = this.ampeln().get(n), c = a && rest < 70 ? this.ampelFarbe(a, g) : 'gruen'; if (c === 'rot' || (c === 'gelb' && rest > 16)) { if (sosi) v = Math.min(v, Math.sqrt(fw.rot * fw.rot + 7 * rest)); else { const d = rest - 7; if (d > -1.5) { v = Math.min(v, d <= 0.4 ? 0 : Math.sqrt(5 * d)); w.steht = v < 0.6; } } } else if (c === 'aus') v = Math.min(v, Math.sqrt(36 + 7 * rest)); }
+    // Dichter Verkehr: Vor dem Einsatzfahrzeug kommt niemand zur Seite, bis sich eine Gasse bildet
+    if (f.block) { if (this.t > f.block) f.block = null; else { w.steht = true; return 0; } } else if (sosi && grund > 9 && !(f.frei > this.t)) { const q = this.verkehrsdichte(), nahStau = (this.staus || []).some((z) => Math.hypot(z.x - f.x, z.y - f.y) < z.r); if (VR() < dt * (nahStau ? 0.05 : 0.0075) * q * (f.signal === 2 ? 1.8 : 1)) { f.block = this.t + VR.zw(5, f.signal === 2 ? 20 : 13); f.frei = f.block + 45; } } return v;
+  },
+  setzeFahrweise(fids, n) { n = Math.max(0, Math.min(2, Math.round(+n || 0))); for (const id of [].concat(fids)) if (this.F[id]) this.F[id].fahrweise = n; this.melde('stand'); },
+
   ehrenamtlich(w) { return !!w && !w.extern && (EHRENAMT.includes(w.typ) || (w.typ === 'fw' && /freiwillig/i.test(w.name))); },
   /** Wie lange brauchen die Helfer bis zur Wache, verglichen mit dem Ueblichen? */
   helferFaktor(w) { if (!this.ehrenamtlich(w) || this.ohneVerkehr) return 1; const h = this.stunde; return (0.82 + this.verkehrsdichte() * 0.6) * (this.wetter === 'schnee' ? 1.3 : 1) * (h > 8 && h < 16 ? 1.15 : h < 5.5 || h > 23 ? 1.15 : 1); },
   stauNeu(grund, sek, x, y) { const L = this.graph.ka.filter((k) => ['haupt', 'neben'].includes(k.typ) && k.l > 30); if (!L.length) return null; let k; if (x === undefined) { k = this.r.aus(L); const a = this.graph.kn[k.a], b = this.graph.kn[k.b]; x = (a[0] + b[0]) / 2; y = (a[1] + b[1]) / 2; } else { const f = this.graph.fang(x, y); k = f && this.graph.ka[f.e]; } const q = { id: this.id('v'), x, y, r: 55 + this.verkehrsdichte() * 70, bis: this.t + (sek || 900), grund, strasse: k?.name || 'der Hauptstraße' }; (this.staus ||= []).push(q); this.sprich('Verkehrsmeldung', `${grund} auf ${q.strasse}, dort staut es sich.`, { rolle: 'lst', prio: 1, x, y }); return q; },
   verkehrTick() {
     if (this.planung || this.ohneVerkehr || this.szenario?.anleitung) return; if (this.staus?.length) this.staus = this.staus.filter((q) => q.bis > this.t); this.naechsterStau ??= this.t + 500 + this.r() * 900; if (this.t > this.naechsterStau) { this.naechsterStau = this.t + this.r.zw(900, 2400) / (0.4 + this.verkehrsdichte()); if ((this.staus || []).length < 3 && this.r() < 0.25 + this.verkehrsdichte() * 0.7) this.stauNeu(this.r.aus(['Liegengebliebener Lkw', 'Auffahrunfall ohne Verletzte', 'Baustelle', 'Defekte Ampel']), this.r.zw(700, 1600)); }
-    if (this.mikro > 1) for (const id in this.F) { const f = this.F[id]; if (!f.weg || f.defekt || f.extern || TYPEN[f.typ].luft || (f.vakt || 0) < 9 || ![3, 7].includes(f.status) || this.unfallSperre > this.t) continue; if (this.r() < 0.00002 * (1 + 3 * this.verkehrsdichte()) * ((f.signal ?? 3) > 1 ? 1.5 : 0.7) * (this.wetter === 'schnee' ? 2.5 : 1)) { this.eigenunfall(f); break; } }
+    if (this.mikro > 1) for (const id in this.F) { const f = this.F[id]; if (!f.weg || f.defekt || f.extern || TYPEN[f.typ].luft || (f.vakt || 0) < 9 || ![3, 7].includes(f.status) || this.unfallSperre > this.t) continue; if (this.r() < 0.00002 * (1 + 3 * this.verkehrsdichte()) * ((f.signal ?? 3) > 1 ? 1.5 * FAHRWEISE[f.fahrweise ?? 1].risiko : 0.7) * (this.wetter === 'schnee' ? 2.5 : 1)) { this.eigenunfall(f); break; } }
     if (this.t > (this.naechsterFall ??= this.t + this.D(1500) + this.r() * 1500)) { this.naechsterFall = this.t + this.r.zw(900, 2600); if (this.mikro > 1 && this.anfragen.length < 3) this.zwischenfall(); }
   },
   /** Ein eigenes Fahrzeug ist auf der Fahrt in einen Unfall verwickelt */

@@ -3,7 +3,7 @@
 import { h, taste, zeichen, leer, mmss, dialog } from './dom.js';
 import { TYPEN, VORRAT } from '../data/fahrzeuge.js';
 import { BUCHSTABEN, FUNKTION } from '../sim/leitstelle.js';
-import { SIGNAL } from '../sim/tore.js';
+import { SIGNAL } from '../sim/tore.js'; import { FAHRWEISE } from '../sim/verkehr.js';
 import { EXTERN, BESORGUNG } from '../sim/logistik.js';
 import { SCHUTZ } from '../sim/infektion.js';
 import { ARTIKEL, BELADUNG, schritteVon } from '../sim/versorgung.js';
@@ -41,11 +41,13 @@ export const zentrale = {
 
   /* ---------- Fahrzeug ---------- */
   signalWahl(n, f, titel = 'Alarmstufe') { return h('div.abschnitt', h('h3', titel), h('div.signale', SIGNAL.map((s, i) => h('button', { type: 'button', 'aria-pressed': String(n === i), title: s, onclick: () => { f(i); this.zeigeInsp(true); } }, h('i.sig' + i), ['ohne', 'Warnblinker', 'Blaulicht', 'mit Martinshorn'][i])))); },
+  /** Schneller heisst frueher da, aber auch oefter in einen Unfall verwickelt */
+  fahrweiseWahl(n, f) { return h('div.abschnitt', h('h3', 'Fahrweise', h('small', ['kaum Unfallrisiko', 'übliches Risiko', 'dreifaches Unfallrisiko'][n])), h('div.dreier', { stil: 'max-width:none' }, FAHRWEISE.map((q, i) => h('button', { type: 'button', 'aria-pressed': String(n === i), onclick: () => { f(i); this.zeigeInsp(true); } }, q.name)))); },
   fzRufe(f) {
     const s = this.sim, T = TYPEN[f.typ], aus = []; if (f.extern) return [h('p.leertext', { stil: 'padding:0' }, EXTERN[f.extern].text + '.')];
     if (!T.luft) aus.push(h('div.mat.tank', h('div', h('span', 'Kraftstoff'), balken((f.tank ?? 1) * 100), h('b', Math.round((f.tank ?? 1) * 100) + ' %'), taste('Tanken', () => { s.tanke(f.id); this.zeigeInsp(true); }, { kl: 'taste.klein', aus: !s.dienstFrei(f) }))));
     if (f.pause) aus.push(h('div.zeile', h('span.st.st' + f.status, String(f.status)), h('span.t', h('b', f.pause.txt || 'gebunden'), h('small', f.pause.art === 'desinfektion' ? 'Das Fahrzeug ist so lange außer Dienst.' : 'danach wieder verfügbar')), h('span.re', mmss(Math.max(0, f.pause.bis - s.t))))); if (f.dienst && !f.pause) aus.push(h('div.zeile', h('span.t', h('b', f.dienst.art === 'tanken' ? 'fährt tanken' : `holt ${BESORGUNG[f.dienst.was]?.name}`), h('small', f.dienst.ort || ''))));
-    if (!T.luft && ([3, 7].includes(f.status) || f.ab !== null)) aus.push(this.signalWahl(f.signal ?? 3, (n) => s.setzeSignal([f.id], n)));
+    if (!T.luft && ([3, 7].includes(f.status) || f.ab !== null)) aus.push(this.signalWahl(f.signal ?? 3, (n) => s.setzeSignal([f.id], n)), (f.signal ?? 3) > 1 ? this.fahrweiseWahl(f.fahrweise ?? 1, (n) => s.setzeFahrweise([f.id], n)) : null);
     if (this.funktion !== 'el' && this.funktion !== 'zu') { const z = (b, arg) => { s.sendeStatus(f.id, b, arg); this.zeigeInsp(true); }; const passt = { d: f.pat.length && f.status === 7, h: f.pat.length && f.klinik && !f.vorangemeldet, P: [1, 2].includes(f.status) && !f.pause, L: f.status === 4, C: [1, 2].includes(f.status), E: [1, 3, 4].includes(f.status), H: [1, 3, 4].includes(f.status) }; aus.push(h('details.klappe', { open: !!this.klappeStatus, ontoggle: (e) => { this.klappeStatus = e.target.open; } }, h('summary', 'Status an das Fahrzeug senden', h('small', f.fmsFehler ? 'Status prüfen' : '')), h('div.buchst', ['E', 'C', 'F', 'H', 'J', 'L', 'P', 'U', 'c', 'd', 'h'].map((b) => h('button', { type: 'button', disabled: passt[b] !== undefined && !passt[b], title: BUCHSTABEN[b][1], onclick: (e) => { if (b !== 'd') return z(b); this.oeffneMenue([h('p', 'Transportziel'), ...s.kliniken.filter((k) => !k.zu).map((k) => h('button', { type: 'button', onclick: () => { this.menuZu(); z('d', k.id); } }, k.name))], e); } }, h('b', b), BUCHSTABEN[b][0]))))); }
     const l = this.aktLage(); if (l && this.funktion !== 'lst' && s.boten(l.id).some((q) => q.id === f.id)) aus.push(taste('Besorgungsfahrt …', (e) => this.besorgMenue(e, l, f)));
     const B = BELADUNG[f.typ], V = VORRAT[f.typ]; if (B || V) aus.push(h('details.klappe', { open: !!this.klappeLad, ontoggle: (e) => { this.klappeLad = e.target.open; } }, h('summary', 'Beladung', h('small', f.typ === 'GWSAN' ? 'nach Begleitheft GW-San Bund' : 'Annahme')), h('dl.werte', Object.entries(B || {}).flatMap(([k, n]) => [h('dt', ARTIKEL[k][0]), h('dd', String(n))]), Object.entries(V || {}).filter(([k]) => !['verband', 'o2', 'decken'].includes(k) || !B).flatMap(([k, n]) => [h('dt', MATERIAL[k] || k), h('dd', String(n))])))); return aus;
@@ -55,7 +57,7 @@ export const zentrale = {
   /* ---------- Lage ---------- */
   lageDienste(l) {
     const s = this.sim, aus = []; if (l.art !== 'rd' && l.alarmZeit != null) { const bestellt = (k) => l.extern?.[k] > s.t && k !== 'bus'; aus.push(h('details.klappe', { open: !!this.klappeExt, ontoggle: (e) => { this.klappeExt = e.target.open; } }, h('summary', 'Externe Dienste', h('small', 'über die Leitstelle')), h('div.knopfe', Object.entries(EXTERN).map(([k, E]) => taste(bestellt(k) ? `${E.name} kommt` : E.name, () => { s.fordereExtern(k, l.id); this.zeigeInsp(true); }, { kl: 'taste.klein', aus: bestellt(k), titel: `${E.text}. Vorlauf etwa ${mmss(s.D(E.vorlauf))}` }))))); if (this.funktion !== 'lst') aus.push(taste('Besorgungsfahrt schicken …', (e) => this.besorgMenue(e, l))); }
-    return [this.signalWahl(s.signalFuer(l), (n) => s.setzeSignalLage(l.id, n), 'Anfahrt der Kräfte'), ...aus];
+    return [this.signalWahl(s.signalFuer(l), (n) => s.setzeSignalLage(l.id, n), 'Anfahrt der Kräfte'), (() => { const F = Object.values(s.F).filter((f) => f.lage === l.id && [1, 3].includes(f.status) && !TYPEN[f.typ].luft); return F.length ? this.fahrweiseWahl(F[0].fahrweise ?? 1, (n) => s.setzeFahrweise(F.map((f) => f.id), n)) : null; })(), ...aus];
   },
 
   /* ---------- Tore am Festgelaende ---------- */

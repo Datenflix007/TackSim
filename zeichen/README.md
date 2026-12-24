@@ -556,7 +556,7 @@ Nachgezeichnet nach den „Empfehlungen für Taktische Zeichen im Bevölkerungss
 | E.12 | <img src="svg/E_12-unfallhilfsstelle-sanitaetswachdienst.svg" width="72" alt=""> | Unfallhilfsstelle (Sanitätswachdienst) | – |
 | E.13 | <img src="svg/E_13-dekontaminationsplatz.svg" width="72" alt=""> | Dekontaminationsplatz | – |
 | E.14 | <img src="svg/E_14-totenablage.svg" width="72" alt=""> | Totenablage | – |
-| E.15 | <img src="svg/E_15-sanitaetsstreife-zu-fuss.svg" width="72" alt=""> | Sanitätsstreife (zu Fuß) | – |
+| E.15 | <img src="svg/E_15-sanitaetstrupp-zu-fuss.svg" width="72" alt=""> | Sanitätstrupp (zu Fuß) | – |
 | E.16 | <img src="svg/E_16-angriffstrupp-feuerwehr.svg" width="72" alt=""> | Angriffstrupp Feuerwehr | – |
 | E.17 | <img src="svg/E_17-brandsicherheitswache.svg" width="72" alt=""> | Brandsicherheitswache | – |
 | E.18 | <img src="svg/E_18-rettungshubschrauber.svg" width="72" alt=""> | Rettungshubschrauber | – |
@@ -567,3 +567,6 @@ Nachgezeichnet nach den „Empfehlungen für Taktische Zeichen im Bevölkerungss
 | E.23 | <img src="svg/E_23-sandsackfuellplatz.svg" width="72" alt=""> | Sandsackfüllplatz | – |
 | E.24 | <img src="svg/E_24-busse-fuer-evakuierung.svg" width="72" alt=""> | Busse für Evakuierung | – |
 | E.25 | <img src="svg/E_25-rettungshundeteam-flaeche-oder-mantrailer.svg" width="72" alt=""> | Rettungshundeteam (Fläche oder Mantrailer) | – |
+| E.26 | <img src="svg/E_26-aufenthaltszelt-fuer-einsatzkraefte.svg" width="72" alt=""> | Aufenthaltszelt für Einsatzkräfte | – |
+| E.28 | <img src="svg/E_28-krisenstab-stab-der-gesamtlage.svg" width="72" alt=""> | Krisenstab, Stab der Gesamtlage | – |
+| E.27 | <img src="svg/E_27-aufenthaltsraum-im-gebaeude.svg" width="72" alt=""> | Aufenthaltsraum im Gebäude | – |

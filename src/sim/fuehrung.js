@@ -20,7 +20,7 @@ export const fuehrung = {
   offenePatienten(l) { return l ? this.patienten(l.id, (p) => p.entdeckt && p.zustand > 0 && !['klinik', 'entlassen', 'fz'].includes(p.ort)).length : 0; },
 
   /* ---------- Stab ---------- */
-  stabPlaetze(lid) { const el = Object.values(this.S).some((s) => s.lage === lid && s.typ === 'el' && s.status === 'ok'); if (!el) return 0; let n = 0; for (const f of Object.values(this.F)) if (f.lage === lid && f.status === 4 && !f.weg) n += STABPLAETZE[f.typ] || 0; return Math.min(6, n); },
+  stabPlaetze(lid) { const el = Object.values(this.S).some((s) => s.lage === lid && (s.typ === 'el' || s.sanEl) && s.status === 'ok'); if (!el) return 0; let n = 0; for (const f of Object.values(this.F)) if ((f.lage === lid && f.status === 4 && !f.weg) || (f.veranst && f.status === 1 && lid === this.veranst?.lage)) n += STABPLAETZE[f.typ] || 0; return Math.min(6, n); },
   setzeStab(lid, s, an) {
     const l = this.L[lid]; if (!l || !STAB[s]) return; l.stab ||= {}; if (!an) delete l.stab[s]; else { if (l.stab[s]) return; if (Object.keys(l.stab).length >= this.stabPlaetze(lid)) { this.melde('tipp', { text: 'Kein freier Platz im Stab. Ein ELW 2 bietet Platz für alle sechs Funktionen.' }); return; } l.stab[s] = { t: this.t, gemacht: 0 }; this.sprich(this.el, `${s} ${STAB[s][0]} ist besetzt.`, { an: 'alle', rolle: 'el', prio: 1 }); } this.melde('stand');
   },

@@ -534,7 +534,7 @@ e(1, 'S3', [0, 99999], 2.0, (s) => fest(s), 'Veranstalter', 'Einlassstopp?', 'Vo
   o('Erst mal weiter beobachten', 'Wir schauen.', -1, [['patienten', { 3: 2 }]]),
   o('Alle reinlassen, sonst gibt es Ärger', 'Durchlassen.', -3, [['patienten', { 2: 3, 3: 4 }], ['vertrauen', -10]], 'Vor der Bühne kollabieren mehrere Besucher.'),
 ]);
-e(1, 'S3', [300, 99999], 1.3, (s) => fest(s), 'Sanitätsstreife', 'Alkoholisierte Gruppe', 'Eine Gruppe ist stark betrunken, einer kann nicht mehr stehen, die anderen wollen ihn selbst mitnehmen.', 100, [
+e(1, 'S3', [300, 99999], 1.3, (s) => fest(s), 'Sanitätstrupp', 'Alkoholisierte Gruppe', 'Eine Gruppe ist stark betrunken, einer kann nicht mehr stehen, die anderen wollen ihn selbst mitnehmen.', 100, [
   o('Zur Ablage bringen, Freunde mitkommen lassen', 'Bringt ihn zur Ablage.', 2, [['patienten', { 3: 1 }], ['belastung', 3]]),
   o('Freunden mitgeben mit Verhaltenshinweisen', 'Freunde übernehmen.', -2, [['vertrauen', -3]], 'Er wird eine halbe Stunde später bewusstlos gemeldet.'),
   o('Polizei und Ordner dazuholen', 'Polizei kommt dazu.', 1, [['alarm', ['FUSTW']], ['vertrauen', -2]]),
@@ -552,7 +552,7 @@ e(1, 'S4', [0, 99999], 1.2, (s) => fest(s) && (wet(s, 'hitze', 'heiter') || lg(s
   o('Veranstalter soll das selbst regeln', 'Sache des Veranstalters.', -1, [['vertrauen', -4]]),
   o('Ordner sollen Drängler zurückschicken', 'Ordner regeln das.', -2, [['vertrauen', -8], ['patienten', { 3: 2 }]]),
 ]);
-e(1, 'S3', [0, 99999], 1.0, (s) => fest(s), 'Sanitätsstreife', 'Verdacht auf Drogen', 'Mehrere junge Leute wirken verwirrt, angeblich gab es eine unbekannte Pille. Was melden wir weiter?', 100, [
+e(1, 'S3', [0, 99999], 1.0, (s) => fest(s), 'Sanitätstrupp', 'Verdacht auf Drogen', 'Mehrere junge Leute wirken verwirrt, angeblich gab es eine unbekannte Pille. Was melden wir weiter?', 100, [
   o('Notarzt nachfordern und Polizei informieren, ohne Strafverfolgungsdruck', 'Notarzt kommt, Polizei informiert.', 3, [['alarm', ['NEF']], ['stabilisieren', 1]]),
   o('Nur überwachen und abwarten', 'Wir beobachten.', 0, [['verschlechtern', 1]]),
   o('Veranstalter soll auf der Bühne warnen', 'Durchsage zur Pille.', 2, [['vertrauen', 3], ['tempo', 0.97, 200]]),

@@ -68,12 +68,22 @@ Der Zaun ist eine Barriere vom Typ `zaun` mit Polygon und `zugang` (`fz`, `fuss`
 `setzeStopp` verschiebt alle Zeitpunkte, zu denen Neues entsteht, laufende Einsätze bleiben unberührt. `brichAb` löscht Patienten, Gefahren, Stellen, Aufträge und offene Fragen eines Einsatzes und schickt die Kräfte heim, `l.abgebrochen` nimmt ihn aus der Wertung. Neue Stellen bekommen ihren Einsatz über `lageFuer`: Entfernung, aber mit Vorrang für Massenanfälle und Einsätze mit vielen Kräften. `halteplatzTick` lässt freie Rettungsmittel laufend umparken. `fehlerbericht` enthält nur Spieldaten.
 
 ## Notrufannahme (`notruf.js`)
-Ist `sim.notrufAn` gesetzt, bleibt eine neue Lage mit `l.verdeckt` unsichtbar und ein Eintrag in `sim.anrufe` klingelt. `frage` liefert Antworten, `legeAn` macht daraus einen Einsatz. Bei falschem Stichwort merkt sich `l.richtig` das zutreffende, bis die ersten Kräfte eintreffen. Nicht angenommene Anrufe übernimmt der zweite Platz.
+Ist `sim.notrufAn` gesetzt, bleibt eine neue Lage mit `l.verdeckt` unsichtbar und ein Eintrag in `sim.anrufe` klingelt. `frage` liefert Antworten, `legeAn` macht daraus einen Einsatz. Bei falschem Stichwort merkt sich `l.richtig` das zutreffende, bis die ersten Kräfte eintreffen. Nicht angenommene Anrufe übernimmt der zweite Platz. In Katastrophen liefern `LAGEFRAGEN`, `lageAnruf` und `lageAntwort` passende Texte. `verweise` schickt Anrufende zur nächsten offenen Anlaufstelle, der Einsatz entfällt nur, wenn niemand schwer betroffen ist.
 
 ## Katastrophenlagen (`katastrophe.js`, `suche.js`)
 `sim.bezirke` enthält Ortsteile mit Einwohnern, Informationsstand (`info`), Zugang zu Hilfe und Räumstand. `sim.kats` hält Art, Phase und Bilanz. Notfälle ohne Telefon liegen in `kats.dunkel`, bis ein Leuchtturm, eine Streife oder ein Bote sie meldet.
 
 Annahmen, keine Messwerte: Reichweite der Warnmittel (angelehnt an die Umfrage des BBK zum Warntag 2025, Warn-Apps im Spiel niedriger), Zeitpunkt des Mobilfunkausfalls, Pegelverlauf, Haltbarkeit der Deiche, Radius der Anlaufstellen, Räumdauer, Zahl der Menschen ohne eigenes Fahrzeug, Fahrzeiten zu überregionalen Kliniken. Einwohnerzahlen sind verkleinert.
+
+## Gesamtlage und Krisenstab (`krisenstab.js`)
+`graph.zu` enthält unpassierbare Kanten (überflutete Brücken), `graph.sperr` nur sehr teure. Liegt ein Ziel hinter `zu`, endet die Route mit `ufer: true` davor, und `amUfer` fragt nach Ersatz. `teilVon` und `erreichbar` prüfen, ob zwei Orte noch verbunden sind; `vorschlag` und `waehleKlinik` nutzen das. `kats.ea` hält die örtlichen Abschnitte, die Seite eines Punktes liefert `seiteVon`. Mit `selbst` alarmiert `eaTick` nur Kräfte dieser Seite.
+
+Stellen mit `s.gesamt` gehören zur Gesamtlage: Fahrzeuge im Bereitstellungsraum bleiben im Status 1 verfügbar (`f.brGesamt`), der Behandlungsplatz steht als Eintrag mit `stelle` in `kliniken`. `kats.stab.fkt` nennt die besetzten Stabsfunktionen. `s.verbund` verbindet Infopunkte und Unterkünfte mit ihrem Leuchtturm, `s.freiwillig` heißt ohne Einsatzkräfte betrieben.
+
+Annahmen: Höhe der Brückenrampen, Wirkung der Stabsfunktionen, Kapazität des Behandlungsplatzes, Aufbauzeit der Infopunkte.
+
+## Straßenverkehr (`verkehr.js`, `src/ui/szene-autos.js`)
+Ampeln, Kurven, Fahrweise, blockierter Verkehr und Unfälle rechnet der Kern (`fahrLage`). Die sichtbaren Autos gibt es nur im Bild rund um den Ausschnitt. Sie folgen einem einfachen Abstandsmodell und wirken nicht zurück. Damit sich Fahrzeuge nicht überlagern, versetzt `_versatz` Einsatzfahrzeuge nur in der Darstellung, `fzOrt` liefert diesen Ort. Unfallrisiko und Verkehrsdichte sind Annahmen.
 
 ## Grundrisse (`src/ui/grundriss.js`)
 Räume und Möbel entstehen aus der Nummer des Gebäudes, bleiben also bei jedem Aufruf gleich. Sie sind frei erfunden und beeinflussen die Simulation nicht. Eigene Karten aus OpenStreetMap bekommen ebenfalls nur erfundene Räume.

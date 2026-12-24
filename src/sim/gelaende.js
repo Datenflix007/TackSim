@@ -21,6 +21,8 @@ export class Gelaende {
   frei(x, y, r = 40) { if (this.wert(x, y) === 1) return [x, y]; for (let d = this.c; d < r; d += this.c) for (let a = 0; a < 12; a++) { const X = x + Math.cos(a * 0.5236) * d, Y = y + Math.sin(a * 0.5236) * d; if (this.wert(X, Y) === 1) return [X, Y]; } return [x, y]; }
   /* ---------- Fahrzeuge abseits der Strasse ---------- */
   setzeHindernisse(L) { this.dyn.fill(0); const g = this.g; this.g = this.dyn; for (const P of L) this._poly(P, 1); this.g = g; }
+  /** Bruecke unter Wasser: weder zu Fuss noch mit Fahrzeugen passierbar */
+  sperre(a, b, br, an) { const k = a.join() + b.join(), S = this.nass ||= new Map(); if (!an) { for (const [n, g, f] of S.get(k) || []) { this.g[n] = g; this.fz[n] = f; } S.delete(k); return; } if (S.has(k)) return; const M = new Map(), L = Math.hypot(b[0] - a[0], b[1] - a[1]), R = br / 2; for (let s = 0; s <= L; s += this.c * 0.5) for (let q = -R; q <= R; q += this.c * 0.5) { const x = a[0] + (b[0] - a[0]) * s / L - (b[1] - a[1]) / L * q, y = a[1] + (b[1] - a[1]) * s / L + (b[0] - a[0]) / L * q, n = this.j(y) * this.W + this.i(x); if (!M.has(n)) M.set(n, [n, this.g[n], this.fz[n]]); } for (const n of M.keys()) { this.g[n] = 0; this.fz[n] = 0; } S.set(k, [...M.values()]); }
   fahrbar(x, y) { const n = this.j(y) * this.W + this.i(x); return this.dyn[n] ? 0 : this.fz[n]; }
   /** Liegt hier ein Fuss- oder Wirtschaftsweg, der frei bleiben soll? */
   pfadNah(x, y) { return this.pfad[this.j(y) * this.W + this.i(x)] === 1; }

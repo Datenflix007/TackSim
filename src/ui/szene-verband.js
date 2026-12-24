@@ -4,12 +4,12 @@ import { TYPEN, staerke } from '../data/fahrzeuge.js';
 import { inPoly } from '../karte/geo.js';
 import { maleTrupp } from './grafik.js';
 const TAU = 6.2832; const SCHRIFT = '"Barlow Semi Condensed","Bahnschrift","Arial Narrow",sans-serif';
-const RANG = ['uhs', 'bhp', 'pa', 'el', 'dekon', 'triage', 'leuchtturm', 'infopunkt', 'sandsack', 'unterkunft', 'betreuung', 'verpflegung', 'rmhp', 'br', 'eal', 'psnv', 'hlp', 'sammel', 'presse', 'tot'];
+const RANG = ['krisenstab', 'uhs', 'bhp', 'pa', 'el', 'dekon', 'triage', 'leuchtturm', 'infopunkt', 'sandsack', 'unterkunft', 'betreuung', 'verpflegung', 'rmhp', 'br', 'eal', 'psnv', 'hlp', 'sammel', 'aufenthalt', 'presse', 'tot'];
 const ORGS = ['fw', 'hiorg', 'thw', 'pol', 'ext'];
 export const ORGFARBE = { fw: '#d0131f', hiorg: '#e06a00', thw: '#1d4aa3', pol: '#14803a', ext: '#6a7278' };
 const ARTORG = { fw: 'fw', cbrn: 'fw', san: 'hiorg', arzt: 'hiorg', fuehr: 'fw', hund: 'hiorg', bt: 'hiorg', psnv: 'hiorg', wr: 'hiorg', kueche: 'hiorg', thw: 'thw', pol: 'pol', sek: 'pol', ext: 'ext' };
-const LINKS = ['pa', 'bhp', 'uhs', 'triage', 'rmhp', 'betreuung', 'unterkunft', 'verpflegung', 'psnv', 'leuchtturm', 'infopunkt', 'tot'];
-const KURZ = { leuchtturm: 'Leuchtturm', infopunkt: 'Infopunkt', sandsack: 'Sandsackplatz', pa: 'Ablage', bhp: 'BHP 50', rmhp: 'Halteplatz', br: 'Bereitstellung', triage: 'Sichtung', unterkunft: 'Unterkunft', verpflegung: 'Verpflegung', psnv: 'PSNV', presse: 'Presse', el: 'Einsatzleitung', eal: 'EAL', betreuung: 'Betreuung', dekon: 'Dekon', hlp: 'Landeplatz', uhs: 'UHS', sammel: 'Sammelstelle', tot: 'Totenablage' };
+const LINKS = ['pa', 'bhp', 'uhs', 'triage', 'rmhp', 'betreuung', 'unterkunft', 'verpflegung', 'psnv', 'leuchtturm', 'infopunkt', 'aufenthalt', 'tot'];
+const KURZ = { krisenstab: 'Krisenstab', aufenthalt: 'Aufenthaltszelt', leuchtturm: 'Leuchtturm', infopunkt: 'Infopunkt', sandsack: 'Sandsackplatz', pa: 'Ablage', bhp: 'BHP 50', rmhp: 'Halteplatz', br: 'Bereitstellung', triage: 'Sichtung', unterkunft: 'Unterkunft', verpflegung: 'Verpflegung', psnv: 'PSNV', presse: 'Presse', el: 'Einsatzleitung', eal: 'EAL', betreuung: 'Betreuung', dekon: 'Dekon', hlp: 'Landeplatz', uhs: 'UHS', sammel: 'Sammelstelle', tot: 'Totenablage' };
 
 export const verbandSzene = {
   /* ---------- Platzverwaltung im Bild ---------- */
@@ -20,7 +20,7 @@ export const verbandSzene = {
     const c = this.c, gr = o.gr || 12; c.font = `${o.gew || 600} ${gr}px ${SCHRIFT}`; const b = c.measureText(t).width + 10, h = gr * 1.5, r = o.r || 12; const L = [[X - b / 2, Y + (o.unten ?? r)], [X + r + 2, Y - h / 2 + (o.mitte || 0)], [X - r - b - 2, Y - h / 2 + (o.mitte || 0)], [X - b / 2, Y - (o.oben ?? r) - h]]; let best = null, bw = 1e9; for (const [x, y] of L) { const w = this.deckung(x, y, b, h); if (w < bw) { bw = w; best = [x, y]; if (!w) break; } } if (bw > b * h * 0.12 && !o.muss) return false;
     this.nimm(best[0], best[1], b, h); this.text(t, best[0] + b / 2, best[1] + h / 2, o); return true;
   },
-  stelleText(s) { const sim = this.sim; if (s.status !== 'ok') return `${KURZ[s.typ]} ${s.status === 'schluessel' ? 'wird geöffnet' : s.status === 'geplant' ? 'wartet auf Material' : Math.round(s.bau * 100) + ' %'}`; const D = { fw: 'Feuerwehr', rd: 'Rettungsdienst', pol: 'Polizei' }[s.fuer]; return KURZ[s.typ] + (D ? ' ' + D : '') + (['pa', 'bhp', 'uhs', 'triage'].includes(s.typ) && !this.blind ? ` ${s.n || 0}/${sim.kap(s)}` : ['rmhp', 'br'].includes(s.typ) ? ' ' + this.belegung(s) : ''); },
+  stelleText(s) { const sim = this.sim, K = s.schild || (s.typ === 'aufenthalt' && s.geb !== undefined ? 'Aufenthaltsraum' : ['leuchtturm', 'infopunkt', 'unterkunft'].includes(s.typ) && s.name && this.s.z > 0.9 ? s.name : KURZ[s.typ]); if (s.status !== 'ok') return `${K} ${s.status === 'schluessel' ? 'wird geöffnet' : s.status === 'geplant' ? 'wartet auf Material' : Math.round(s.bau * 100) + ' %'}`; const D = { fw: 'Feuerwehr', rd: 'Rettungsdienst', pol: 'Polizei' }[s.fuer]; return K + (D ? ' ' + D : '') + (['pa', 'bhp', 'uhs', 'triage'].includes(s.typ) && !this.blind ? ` ${s.n || 0}/${sim.kap(s)}` : ['rmhp', 'br'].includes(s.typ) ? ' ' + this.belegung(s) : ''); },
 
   /* ---------- Verbaende an Stellen ---------- */
   /** Ordnet Stellen und stehende Fahrzeuge Ankern zu. Liefert die Kennungen, die damit gezeichnet sind */

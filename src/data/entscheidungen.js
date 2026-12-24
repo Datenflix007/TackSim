@@ -594,8 +594,8 @@ e(2, 'S4', [0, 99999], 0.6, (s) => fest(s) && nacht(s), 'Sanitätsdienst', 'Nach
   o('Ordner sollen den Weg erklären', 'Ordner helfen.', 1, []),
   o('Wer uns braucht, findet uns', 'Keine Maßnahme.', -3, [['verschlechtern', 1], ['vertrauen', -6]]),
 ]);
-e(2, 'S2', [0, 99999], 0.8, (s) => fest(s), 'Veranstalter', 'Besucherzahl unsicher', 'Am Einlass zählt keiner mehr richtig, wir schätzen zwischen acht und zwölftausend. Womit planen Sie?', 150, [
-  o('Mit der höheren Zahl planen und Sanitätsdienst verstärken', 'Wir planen mit zwölftausend.', 2, [['alarm', ['MTWSAN', 'KTW']]]),
+e(2, 'S2', [0, 99999], 0.8, (s) => fest(s), 'Veranstalter', 'Besucherzahl unsicher', 'Am Einlass zählt keiner mehr richtig, die Schätzungen liegen um die Hälfte auseinander. Womit planen Sie?', 150, [
+  o('Mit der höheren Zahl planen und Sanitätsdienst verstärken', 'Wir planen mit der höheren Zahl.', 2, [['alarm', ['MTWSAN', 'KTW']]]),
   o('Nach Gefühl weiter', 'Bleibt wie geplant.', -1, []),
   o('Zählstellen an allen Zugängen einrichten lassen', 'Zählung wird nachgeholt.', 3, [['tempo', 0.96, 300], ['vertrauen', 2]]),
   o('Die niedrigere Zahl annehmen', 'Wir rechnen mit acht.', -2, [['patienten', { 3: 3 }]]),

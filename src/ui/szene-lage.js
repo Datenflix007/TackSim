@@ -14,6 +14,8 @@ export const DFARBE = { fw: '#c8102e', rd: '#c26a00', pol: '#17803a' };
 const bahn = (c, P, zu) => { c.beginPath(); P.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); if (zu) c.closePath(); };
 import { STANDMASS as STAND } from '../data/fest.js';
 
+/** 64 feste Figuren fuer Menschenmengen, damit der Bildspeicher klein bleibt */
+const LEUTE = Array.from({ length: 64 }, (_, i) => ({ nr: i * 3 + 1, alter: 17 + (i * 23) % 58 }));
 export const lageSzene = {
   bei(x, y, w, f, k = 1) { const c = this.c; c.save(); c.translate(x, y); if (w) c.rotate(w); if (k !== 1) c.scale(k, k); f(); c.restore(); },
   /* ---------- Veranstaltung ---------- */
@@ -28,7 +30,7 @@ export const lageSzene = {
   },
   /** Zivilpersonen: Punkte aus der Ferne, Schultern und Kopf in der Naehe */
 _leute(S) {
-    const { c } = this, z = this.s.z; if (z > (S.length > 500 ? 9 : 3.6)) { const zz = Math.max(4.4, z * 1.2); for (const p of S) this.bei(p.x, p.y, (p.w || 0) + Math.sin(p.p || 0) * 0.5, () => malePatient(c, { nr: p.f + Math.floor((p.p || 0) * 3) % 5, alter: 16 + (p.f * 9 + Math.floor((p.p || 0) * 7)) % 62 }, { z: zz, steht: true, hemd: HEMD[p.f] }), 1.25); return; }
+    const { c } = this, z = this.s.z; if (z > (S.length > 500 ? 9 : 3.6)) { const zz = Math.max(4.4, z * 1.2); for (const p of S) this.bei(p.x, p.y, (p.w || 0) + Math.sin(p.p || 0) * 0.5, () => malePatient(c, LEUTE[p.leu ??= p.f + 8 * (Math.floor((p.p || 0) * 7) % 8)] || LEUTE[p.f], { z: zz, steht: true, hemd: HEMD[p.f] }), 1.25); return; }
     // Aus der Ferne reichen Schultern und Kopf, ganz weit weg ein Punkt
     if (z > 1.9) { for (let f = 0; f < 8; f++) { c.fillStyle = HEMD[f]; c.beginPath(); for (const p of S) if (p.f === f) { const w = (p.w || 0) + 1.5708; c.moveTo(p.x + Math.cos(w) * 0.42, p.y + Math.sin(w) * 0.42); c.ellipse(p.x, p.y, 0.42, 0.25, w, 0, TAU); } c.fill(); } for (const [i, h] of [[0, '#4a3524'], [1, '#c9a26a'], [2, '#211d1b']]) { c.fillStyle = h; c.beginPath(); for (const p of S) if (p.f % 3 === i) { c.moveTo(p.x + 0.2, p.y); c.arc(p.x, p.y, 0.2, 0, TAU); } c.fill(); } return; }
     const R = Math.max(0.3, 0.75 / z); for (let f = 0; f < 8; f++) { c.fillStyle = HEMD[f]; c.beginPath(); for (const p of S) if (p.f === f) { c.moveTo(p.x + R, p.y); c.arc(p.x, p.y, R, 0, TAU); } c.fill(); }
@@ -85,7 +87,7 @@ _leute(S) {
   /* ---------- Kraefte nah ---------- */
   _personen() {
     const { c, sim } = this, z = this.s.z, zz = z * 1.3;
-    for (const p of Object.values(sim.P)) { if (!p.entdeckt || ['fz', 'klinik', 'entlassen', 'getragen'].includes(p.ort) || !this.sichtbar(p.x, p.y, 3)) continue; const steht = p.zustand > 0 && (p.ort === 'platz' ? !!p.sitzt : !!p.geh); const tot = p.zustand <= 0; this.bei(p.x, p.y, p.w || 0, () => malePatient(c, p, { z: zz, steht, sk: p.sk, hemd: HEMD[(p.nr + p.alter) % 8], unterlage: p.ort !== 'feld' && !steht, decke: tot || !!p.mat?.includes('decke'), klemm: p.klemm > 0, mat: matKurz(p) }), 1.3); }
+    for (const p of Object.values(sim.P)) { if (!p.entdeckt || ['fz', 'klinik', 'entlassen', 'getragen'].includes(p.ort) || !this.sichtbar(p.x, p.y, 3)) continue; const steht = p.zustand > 0 && (p.ort === 'platz' ? !!p.sitzt : !!p.geh); const tot = p.zustand <= 0; this.bei(p.x, p.y, p.w || 0, () => malePatient(c, p, { z: zz, steht, hockt: steht && !p.pfad && (p.nr + p.alter) % 3 !== 0, sk: p.sk, hemd: HEMD[(p.nr + p.alter) % 8], unterlage: p.ort !== 'feld' && !steht, decke: tot || !!p.mat?.includes('decke'), klemm: p.klemm > 0, mat: matKurz(p) }), 1.3); }
     for (const t of Object.values(sim.T)) { if (t.im || !this.sichtbar(t.x, t.y, 4)) continue; const pf = amPat(sim, t); if (pf) { t._pf = pf.id; this._pflege(t, pf, zz); continue; } t._pf = null; this._truppRing(t); const trag = t.traegt && sim.P[t.traegt]; this.bei(t.x, t.y, t.w || 0, () => maleTrupp(c, t.fz && t.nr === 0 && t.art === 'fuehr' ? { ...t, art: 'fuehr' } : t, this.zeit, { z: zz, psa: t.psa, trage: trag ? { hemd: HEMD[(trag.nr + trag.alter) % 8], sk: trag.sk } : null, atemschutz: t.auf?.art === 'loeschen' }), 1.3); }
     if (z < 2.6) return; for (const t of Object.values(sim.T)) if (t.auf?.art === 'absperren' && t.auf.s[t.auf.i]?.dauer && this.sichtbar(t.x, t.y, 6)) this.bei(t.x, t.y + 1.2, 0, () => maleGeraet(c, 'absperrband'), 1.2);
   },

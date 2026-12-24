@@ -1,6 +1,6 @@
 {
   "name": "tacksim",
-  "version": "4.6.1",
+  "version": "4.7.0",
   "description": "TackSim – Strategiespiel rund um kleine und große Einsatzlagen",
   "type": "module",
   "private": true,

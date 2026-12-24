@@ -67,7 +67,12 @@ Jede Datei exportiert ein Array von Zeilen `{id, name, gruppe, stichwort, ort, a
 
 ## Festgelände (`fest.js`, `src/data/fest.js`, `src/ui/szene-fest.js`)
 
-`festStaende` legt Budengassen auf jede Fläche, `meilenAufbau` reiht Stände und Weingüter an einer Straße auf (`karte.weinmeile`, sonst ein passender Straßenzug), `festivalAufbau` nutzt die Koordinaten aus `FESTIVAL` und gilt nur für die Karte Auenstadt. Andere Karten bekommen für das Festival ihren Festplatz. `V.wege` sind Rettungswege: Sie werden in `gelaende.js` als Platten eingetragen, `tore.js` gibt ihnen mehr Tempo und lässt im Innenzaun Lücken. `V.posten` sind Standpunkte. Trupps in Bereitschaft warten dort, `t.stand` legt einen Standpunkt oder `'uhs'` fest, sonst verteilt `standVon` automatisch. Das Programm (`V.programm`) steuert Durchsagen, Zulauf und die Bewegung des Publikums.
+`festStaende` legt Budengassen auf jede Fläche, `meilenAufbau` reiht Stände und Weingüter an einer Straße und ihren Weinpfaden auf (`karte.weinfest` mit `arme` und `gueter`, sonst ein passender Straßenzug), `umriss` legt das Gebiet um Straße, Pfade, Höfe und Weinberge, `festivalAufbau` nutzt die Koordinaten aus `FESTIVAL` und gilt nur für die Karte Auenstadt. Andere Karten bekommen für das Festival ihren Festplatz. `V.wege` sind Rettungswege: Sie werden in `gelaende.js` als Platten eingetragen, `tore.js` gibt ihnen mehr Tempo und lässt im Innenzaun Lücken. `V.posten` sind Standpunkte. Trupps in Bereitschaft warten dort, `t.stand` legt einen Standpunkt oder `'uhs'` fest, sonst verteilt `standVon` automatisch. Das Programm (`V.programm`) steuert Durchsagen, Zulauf und die Bewegung des Publikums.
+
+Die Masse vor den Festivalbühnen (`_masse`) besteht aus vorgezeichneten Gruppen in Kacheln. Aus der Ferne liegen sie in zwei fertigen Ebenen, die gegeneinander wippen.
+
+## Feuer und Patienten im Bild
+`szene-feuer.js` rechnet Flammen, Rauchballen und verkohlten Boden einmal aus Rauschen vor und setzt sie danach nur noch als Bilder. Die Stärke jeder Brandzelle steuert Flammen, Funken und Rauchfarbe, der Wind die Rauchsäule. `patient.js` leitet Haltung (`haltung`) und Verletzungsorte (`verletzung`) aus Fall und Versorgungsstand ab und zeichnet Verbände dorthin.
 
 Die Szenenmodule teilen sich einen Prototyp. Gleiche Methodennamen in zwei Modulen überschreiben sich gegenseitig, `test/version10.test.mjs` prüft das.
 

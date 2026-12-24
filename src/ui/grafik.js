@@ -15,7 +15,7 @@ const CACHE = new Map();
 if (typeof document !== 'undefined') document.fonts?.ready.then(() => CACHE.clear());
 function merke(key, bau) {
   let s = CACHE.get(key);
-  if (!s) { if (CACHE.size > 1500) CACHE.clear(); CACHE.set(key, (s = bau())); }
+  if (!s) { if (CACHE.size > 1000) CACHE.clear(); CACHE.set(key, (s = bau())); }
   return s;
 }
 /** Offscreen-Canvas über dem Weltausschnitt (x,y,b,h) mit ppm Pixeln je Meter */
@@ -890,107 +890,9 @@ export function maleTrupp(c, t, zeit = 0, o = {}) {
   }
 }
 
-/* ---------- Patienten ---------- */
-/** Liegende oder stehende Person, Kopf liegend nach -x */
-export function malePatient(c, p, o = {}) {
-  const nr = p.nr || 0, alter = p.alter ?? 40, z = o.z ?? 20;
-  const hemd = o.hemd || '#6d7f8c', sk = o.sk || 0;
-  const haar = alter > 65 ? 6 : hash(alter * 7 + nr) % HAAR.length, haut = hash(nr + 3) % 3, v = hash(nr * 13 + alter) % 4;
-  if (z < 4) {
-    if (o.steht) { kreis(c, 0, 0, 0.3, hemd); kreis(c, 0, 0, 0.15, HAUT[haut]); }
-    else { rr(c, -0.8, -0.28, 1.7, 0.56, 0.22, o.decke ? '#d9a72c' : hemd); kreis(c, -0.72, 0, 0.19, HAUT[haut]); }
-    if (sk && SKF[sk]) re(c, -0.15, -0.2, 0.36, 0.36, SKF[sk]);
-    return;
-  }
-  const mat = o.mat || ''; const key = `pt:${mat}:${o.steht ? 1 : 0}:${hemd}:${haar}:${haut}:${v}:${o.unterlage ? 1 : 0}${o.decke ? 1 : 0}${o.klemm ? 1 : 0}${o.infusion ? 1 : 0}:${sk}`;
-  const s = merke(key, () => blatt(-1.3, -0.85, 2.6, 1.7, PPM_FIGUR, (cc) => patient(cc, { ...o, hemd, sk, haar, haut, v })));
-  lege(c, z < 14 ? klein('k' + key, s, 0.3) : s);
-}
-function patient(c, o) {
-  const haut = HAUT[o.haut], haar = o.haar === 6 ? '#c9c9c6' : HAAR[o.haar], R = 'rgba(10,10,14,.65)', hose = ['#34415a', '#4a4a50', '#5b5142', '#2e3a44'][o.v];
-  const karte = (x, y) => {
-    if (!o.sk || !SKF[o.sk]) return;
-    linie(c, [[x - 0.2, y - 0.14], [x + 0.02, y]], '#f4f4f0', 0.016);
-    c.save(); c.translate(x, y); c.rotate(0.25);
-    rr(c, 0.015, -0.055, 0.26, 0.19, 0.02, 'rgba(0,0,0,.35)'); rr(c, -0.01, -0.09, 0.26, 0.19, 0.02, '#fff', R, 0.012);
-    re(c, 0.015, -0.065, 0.21, 0.14, SKF[o.sk]); kreis(c, 0.035, -0.02, 0.016, '#fff');
-    c.restore();
-  };
-  if (o.steht) {
-    oval(c, 0.09, 0.12, 0.22, 0.3, 'rgba(0,0,0,.22)');
-    for (const s of [-1, 1]) rr(c, -0.02, s * 0.11 - 0.065, 0.21, 0.13, 0.06, '#1d1e22');
-    for (const s of [-1, 1]) { linie(c, [[-0.02, s * 0.23], [0.05, s * 0.3]], o.hemd, 0.11); kreis(c, 0.09, s * 0.31, 0.048, haut, R, 0.012); }
-    oval(c, -0.01, 0, 0.16, 0.27, o.hemd); c.strokeStyle = R; c.lineWidth = 0.02; c.stroke();
-    if (o.decke) { c.beginPath(); c.ellipse(-0.05, 0, 0.17, 0.31, 0, 0, TAU); c.fillStyle = '#d9ad34'; c.fill(); c.stroke(); linie(c, [[-0.15, -0.2], [0.0, -0.05], [-0.12, 0.18]], '#fbe9a0', 0.022); }
-    kreis(c, 0.05, 0, 0.12, haut, R, 0.016); c.fillStyle = haar; c.beginPath(); c.arc(0.02, 0, 0.128, 0.8, TAU - 0.8); c.quadraticCurveTo(0.07, 0, 0.11, 0.09); c.fill();
-    if (o.v === 1 || o.sk === 2) linie(c, [[0.05, -0.115], [0.09, 0.115]], '#f2f2ec', 0.055);
-    karte(0.02, 0.18);
-    return;
-  }
-  // Schatten / Unterlage
-  if (o.unterlage) { rr(c, -0.99, -0.37, 2.05, 0.82, 0.08, 'rgba(0,0,0,.2)'); rr(c, -1.05, -0.42, 2.05, 0.82, 0.08, '#4d6f8f', '#1f3142', 0.022); rr(c, -0.99, -0.36, 1.93, 0.7, 0.05, null, 'rgba(255,255,255,.22)', 0.02); }
-  else oval(c, 0.1, 0.08, 0.92, 0.3, 'rgba(0,0,0,.18)');
-  if (o.sk === 1 && !o.unterlage) oval(c, -0.35 + o.v * 0.15, 0.22, 0.26, 0.15, 'rgba(120,10,12,.55)', 0.3);
-  // Beine
-  const spreiz = [0.11, 0.16, 0.12, 0.2][o.v];
-  for (const s of [-1, 1]) {
-    const knie = o.v === 2 && s > 0 ? [0.5, 0.26] : [0.5, s * (0.1 + spreiz) / 2], fuss = o.v === 2 && s > 0 ? [0.72, 0.1] : [0.9, s * spreiz];
-    linie(c, [[0.1, s * 0.09], knie, fuss], R, 0.165); linie(c, [[0.1, s * 0.09], knie, fuss], hose, 0.135);
-    rr(c, fuss[0] - 0.02, fuss[1] - 0.065, 0.16, 0.13, 0.06, '#24252a', R, 0.012);
-  }
-  // Arme
-  const hand = [[[0.12, -0.33], [0.12, 0.33]], [[-0.78, -0.34], [0.14, 0.31]], [[0.1, -0.31], [-0.12, 0.07]], [[0.02, -0.42], [0.06, 0.4]]][o.v];
-  [-1, 1].forEach((s, i) => {
-    const e = hand[i], m = [(-0.38 + e[0]) / 2, (s * 0.22 + e[1]) / 2 + s * 0.06];
-    linie(c, [[-0.38, s * 0.21], m, e], R, 0.13); linie(c, [[-0.38, s * 0.21], m], o.hemd, 0.105); linie(c, [m, e], haut, 0.078); kreis(c, e[0], e[1], 0.048, haut);
-  });
-  // Rumpf und Kopf
-  rr(c, -0.54, -0.245, 0.7, 0.49, 0.17, o.hemd, R, 0.022);
-  linie(c, [[-0.45, -0.17], [0.05, -0.17]], 'rgba(255,255,255,.22)', 0.05); linie(c, [[-0.4, 0.02], [-0.05, 0.05]], 'rgba(0,0,0,.18)', 0.02);
-  re(c, 0.06, -0.23, 0.06, 0.46, '#2a241c');
-  kreis(c, -0.72, 0, 0.16, haar, R, 0.018); kreis(c, -0.69, 0, 0.128, haut);
-  c.fillStyle = haar; c.beginPath(); c.arc(-0.73, 0, 0.14, 1.55, TAU - 1.55); c.quadraticCurveTo(-0.73, 0, -0.73, 0.14); c.fill();
-  for (const s of [-1, 1]) kreis(c, -0.655, s * 0.045, 0.014, '#2a1c14'); linie(c, [[-0.6, -0.025], [-0.6, 0.025]], '#8a4a3c', 0.016);
-  const hat = (k) => o.mat === undefined ? null : o.mat.includes(k); // null: alte Darstellung nach Farbe
-  if (hat('v')) { // Vakuummatratze oder Trage liegt schon unter dem Patienten; Schaumkissen am Kopf
-    rr(c, -0.92, -0.2, 0.09, 0.4, 0.04, '#dfe6ec', R, 0.012); }
-  // Verbände
-  const binde = (a, b, blut) => { linie(c, [a, b], '#f4f3ec', 0.1); linie(c, [[(a[0] + b[0]) / 2 - 0.015, (a[1] + b[1]) / 2], [(a[0] + b[0]) / 2 + 0.015, (a[1] + b[1]) / 2 + 0.01]], blut ? '#b3151b' : '#d8d6c8', 0.055); };
-  if (hat(1) === null ? o.sk === 1 || (o.sk === 2 && o.v % 2) : hat(1) && o.v % 2) binde([-0.74, -0.135], [-0.73, 0.135], true);
-  if (hat(1) === null ? o.sk === 1 || o.sk === 2 : hat(1) && !(o.v % 2)) binde([0.55, -0.2], [0.57, -0.06], o.sk === 1);
-  if (hat(1) === null ? o.sk === 3 || (o.sk === 2 && !(o.v % 2)) : hat(1)) binde([-0.18, hand[1][1] * 0.8 + 0.02], [-0.02, hand[1][1] * 0.85 + 0.02], false);
-  if (o.sk === 5) { c.globalAlpha = 0.96; rr(c, -0.95, -0.34, 1.98, 0.68, 0.14, '#c9cdd2', '#555', 0.022); c.globalAlpha = 1; linie(c, [[-0.8, -0.1], [0, 0.05], [0.9, -0.12]], '#eef0f2', 0.03); linie(c, [[-0.5, 0.2], [0.4, 0.14]], '#9aa0a8', 0.025); }
-  else if (o.decke) {
-    const zuf = streu(o.v + 11);
-    vieleck(c, [[-0.46, -0.31], [0.05, -0.34], [0.55, -0.29], [1.0, -0.24], [1.05, 0.22], [0.5, 0.33], [0.0, 0.3], [-0.45, 0.33], [-0.5, 0]], '#d6a82c', '#7a5c0c', 0.022);
-    for (let i = 0; i < 16; i++) { const x = -0.4 + zuf() * 1.3, y = -0.27 + zuf() * 0.5, a = zuf() * 0.3; vieleck(c, [[x, y], [x + a, y + 0.03], [x + zuf() * 0.14, y + 0.11]], ['#f7dc6a', '#fff3b8', '#b98a18'][i % 3]); }
-    linie(c, [[-0.46, -0.3], [-0.5, 0], [-0.45, 0.32]], '#e8eaec', 0.04);
-  }
-  if (hat('b')) { vieleck(c, [[-0.42, -0.22], [0.02, -0.24], [0.06, 0.2], [-0.4, 0.23]], '#e9edf0', '#9aa3ab', 0.018); for (const y of [-0.12, 0, 0.12]) linie(c, [[-0.38, y], [0.02, y - 0.02]], 'rgba(150,165,178,.7)', 0.012); }
-  if (hat('t')) { const s = o.v % 2 ? 1 : -1; linie(c, [[0.3, s * 0.02], [0.33, s * 0.2]], '#15171a', 0.085); linie(c, [[0.28, s * 0.09], [0.38, s * 0.15]], '#e8772a', 0.035); }
-  if (hat('k')) { linie(c, [[0.09, -0.25], [0.09, 0.25]], '#f08a1c', 0.11); rr(c, 0.05, -0.05, 0.09, 0.1, 0.02, '#22262b'); }
-  if (hat('s')) { const s = o.v % 2 ? -1 : 1; linie(c, [[0.36, s * 0.13], [0.82, s * 0.16]], '#f39a2c', 0.19); linie(c, [[0.36, s * 0.13], [0.82, s * 0.16]], '#2f7fd0', 0.13); for (const x of [0.46, 0.6, 0.74]) linie(c, [[x, s * 0.06], [x + 0.01, s * 0.24]], '#f4f3ec', 0.045); }
-  if (hat('h')) { linie(c, [[-0.555, -0.14], [-0.555, 0.14]], '#f2f0e6', 0.12); linie(c, [[-0.555, -0.14], [-0.555, 0.14]], '#3a8fd0', 0.03); }
-  if (hat('m')) { for (const [x, y] of [[-0.36, -0.13], [-0.36, 0.12], [-0.1, 0.13]]) { kreis(c, x, y, 0.028, '#fff', '#555', 0.01); linie(c, [[x, y], [-0.2, 0.32], [-0.12, 0.6]], '#2f9a4a', 0.012); } rr(c, -0.32, 0.58, 0.44, 0.24, 0.04, '#e8a51c', '#3a2a00', 0.02); rr(c, -0.29, 0.61, 0.27, 0.18, 0.02, '#0c1a12'); linie(c, [[-0.28, 0.7], [-0.22, 0.7], [-0.2, 0.64], [-0.17, 0.77], [-0.14, 0.7], [-0.04, 0.7]], '#4dff7a', 0.016); kreis(c, 0.05, 0.66, 0.025, '#c22'); kreis(c, 0.05, 0.74, 0.02, '#fff'); }
-  if (hat('d')) { for (const [x, y] of [[-0.4, -0.13], [-0.12, 0.16]]) rr(c, x - 0.06, y - 0.05, 0.13, 0.11, 0.02, '#eaf3ff', '#2a6fb5', 0.015); linie(c, [[-0.4, -0.13], [-0.25, -0.42], [-0.1, -0.6]], '#777', 0.014); rr(c, -0.22, -0.8, 0.34, 0.24, 0.04, '#f2d21b', '#3a3000', 0.02); kreis(c, -0.05, -0.68, 0.055, '#e8641c', '#fff', 0.01); }
-  if (hat('o') || hat('a')) { const maske = hat('a') ? '#cfe6f5' : 'rgba(205,240,230,.85)'; rr(c, -0.665, -0.055, 0.1, 0.11, 0.045, maske, '#4a7a70', 0.012); linie(c, [[-0.6, 0.04], [-0.72, 0.24], [-0.98, 0.42]], hat('a') ? '#9cc4dd' : '#7fc9b0', hat('a') ? 0.035 : 0.02); if (hat('a')) { rr(c, -1.22, 0.34, 0.32, 0.26, 0.04, '#2f6fbd', '#0c2340', 0.02); re(c, -1.18, 0.39, 0.15, 0.1, '#cfeaff'); kreis(c, -0.96, 0.52, 0.03, '#fff'); } else { rr(c, -1.24, 0.38, 0.38, 0.13, 0.06, '#f4f6f7', '#555', 0.015); rr(c, -1.24, 0.38, 0.1, 0.13, 0.05, '#2468b5'); } }
-  if (o.klemm) {
-    c.save(); c.translate(0.42, 0); c.rotate(0.35 - o.v * 0.2);
-    rr(c, -0.08, -0.5, 0.36, 1.15, 0.04, 'rgba(0,0,0,.3)'); rr(c, -0.17, -0.57, 0.36, 1.15, 0.04, '#77736c', '#33312d', 0.03);
-    linie(c, [[-0.06, -0.52], [-0.04, 0.52]], 'rgba(255,255,255,.25)', 0.05); linie(c, [[0.05, -0.57], [0.11, -0.25], [0.02, 0.05]], '#403d38', 0.02);
-    linie(c, [[0, 0.58], [0.08, 0.68]], '#8a4a2a', 0.03); c.restore();
-    for (const [x, y, r] of [[0.75, 0.3, 0.09], [0.15, -0.42, 0.07], [0.82, -0.35, 0.05]]) vieleck(c, [[x - r, y], [x, y - r], [x + r, y + r * 0.5], [x - r * 0.3, y + r]], '#8d8780', '#44403a', 0.015);
-  }
-  if (hat('i')) { // Infusionsstaender am Kopfende mit laufender Infusion
-    const [hx, hy] = hand[0]; linie(c, [[-0.5, -0.66], [-0.36, -0.5], [hx - 0.12, hy + 0.02]], '#e8f6ff', 0.02); re(c, hx - 0.16, hy - 0.03, 0.08, 0.07, '#f4f3ec'); for (const a of [0.4, 2.5, 4.6]) linie(c, [[-0.55, -0.68], [-0.55 + Math.cos(a) * 0.14, -0.68 + Math.sin(a) * 0.12]], '#7d868e', 0.03); rr(c, -0.64, -0.77, 0.18, 0.14, 0.04, 'rgba(205,235,255,.95)', '#3a6a8a', 0.018); re(c, -0.6, -0.73, 0.09, 0.05, '#fff');
-  }
-  if (o.infusion) {
-    linie(c, [[-0.62, -0.62], [-0.45, -0.52], [-0.3, -0.56], [hand[0][0] - 0.1, hand[0][1]]], '#dff0ff', 0.022);
-    rr(c, -0.82, -0.72, 0.22, 0.17, 0.05, 'rgba(200,232,255,.95)', '#3a6a8a', 0.02); re(c, -0.77, -0.68, 0.11, 0.09, '#fff'); re(c, -0.74, -0.655, 0.05, 0.015, '#2a5a7a');
-    re(c, hand[0][0] - 0.14, hand[0][1] - 0.04, 0.09, 0.08, '#f4f3ec');
-  }
-  karte(-0.14, o.v === 3 ? 0.14 : 0.18);
-}
+/* ---------- Patienten: siehe patient.js ---------- */
+export { malePatient } from './patient.js';
+export { merke, blatt, klein, lege, hash, streu, ton, rr, re, kreis, oval, linie, vieleck, HAAR, HAUT, SKF };
 
 /* ---------- Objekte ---------- */
 function autoForm(c, farbe, v) {

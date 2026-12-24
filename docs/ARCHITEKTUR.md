@@ -59,6 +59,9 @@ Jede Datei exportiert ein Array von Zeilen `{id, name, gruppe, stichwort, ort, a
 ## Wachdienst (`wachdienst.js`, `verkehr.js`)
 `sim.planung` hält die Zeit an, bis `starteDienst` kommt. Besetzt kein Mensch die Einsatzleitung, startet der Dienst sofort. Trupps haben `modus` `streife|bereit|trage`. `veranst.transport` steuert, ob eigene Fahrzeuge in die Klinik fahren.
 
+## Übungsleitung und Zuordnung (`uebung.js`)
+`setzeStopp` verschiebt alle Zeitpunkte, zu denen Neues entsteht, laufende Einsätze bleiben unberührt. `brichAb` löscht Patienten, Gefahren, Stellen, Aufträge und offene Fragen eines Einsatzes und schickt die Kräfte heim, `l.abgebrochen` nimmt ihn aus der Wertung. Neue Stellen bekommen ihren Einsatz über `lageFuer`: Entfernung, aber mit Vorrang für Massenanfälle und Einsätze mit vielen Kräften. `halteplatzTick` lässt freie Rettungsmittel laufend umparken. `fehlerbericht` enthält nur Spieldaten.
+
 ## Notrufannahme (`notruf.js`)
 Ist `sim.notrufAn` gesetzt, bleibt eine neue Lage mit `l.verdeckt` unsichtbar und ein Eintrag in `sim.anrufe` klingelt. `frage` liefert Antworten, `legeAn` macht daraus einen Einsatz. Bei falschem Stichwort merkt sich `l.richtig` das zutreffende, bis die ersten Kräfte eintreffen. Nicht angenommene Anrufe übernimmt der zweite Platz.
 

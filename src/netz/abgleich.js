@@ -2,7 +2,7 @@
 import { Sim } from '../sim/spiel.js';
 import { BEFEHLE } from '../sim/bedienung.js';
 const TABELLEN = ['F', 'T', 'P', 'L', 'S', 'G', 'B'];
-const EINZELN = ['uhr', 'wind', 'wetter', 'anfragen', 'veranst', 'beendet', 'kliniken', 'zeichnung', 'auto', 'mikro', 'getrennt', 'wetterAuto', 'einspielAuto', 'uebergang', 'dmo', 'endlos', 'entscheidungen', 'wachen', 'ueberUnterwegs', 'mensch', 'lstBelegt', 'planung', 'staus', 'kats', 'bezirke', 'warnungen', 'notrufAn', 'anrufe'];
+const EINZELN = ['uhr', 'wind', 'wetter', 'anfragen', 'veranst', 'beendet', 'kliniken', 'zeichnung', 'auto', 'mikro', 'getrennt', 'wetterAuto', 'einspielAuto', 'uebergang', 'dmo', 'endlos', 'entscheidungen', 'wachen', 'ueberUnterwegs', 'mensch', 'lstBelegt', 'planung', 'staus', 'kats', 'bezirke', 'warnungen', 'notrufAn', 'anrufe', 'stopp'];
 /** Nur fuer die Leitung noetig, spart Bandbreite */
 const OHNE = { T: ['pfad', '_pf', 'leer', 'strapaze', 'pause', 'akku', 'heimat'], P: ['pfad', 'verfall', 'versorg', 'bind', 'medL', 'fehltSeit', 'besuch'], F: ['vakt', 'km', 'zielP', 'dann', 'haengt', 'raus', 'ladung'], L: ['posten', 'nach', 'ruhe', 'unruhe', 'gefordert', '_gaffer'], S: ['last'], G: ['fort', 'dicht'], B: [] };
 const zahl = (v) => typeof v === 'number' ? Math.round(v * 100) / 100 : v;
@@ -26,13 +26,13 @@ export function baueSpiegel(karte, stand, sende) {
   };
   return s;
 }
-const LST = new Set(['alarmiere', 'einruecken', 'rueckeEin', 'versetzeZu', 'setzeAnfahrt', 'setzeSignal', 'setzeSignalLage', 'sendeStatus', 'tanke', 'fordereExtern', 'fordereUeberregional', 'fordereMaterial', 'schalteUebergang', 'direktTransport', 'antworte', 'zeigeHin', 'meldeText', 'warne', 'durchsageFahrt', 'busse', 'setzeNotruf', 'nimmAn', 'frage', 'legeAn', 'telefonhilfe', 'auflegen']);
+const LST = new Set(['setzeStopp', 'brichAb', 'brichAlleAb', 'alarmiere', 'einruecken', 'rueckeEin', 'versetzeZu', 'setzeAnfahrt', 'setzeSignal', 'setzeSignalLage', 'sendeStatus', 'tanke', 'fordereExtern', 'fordereUeberregional', 'fordereMaterial', 'schalteUebergang', 'direktTransport', 'antworte', 'zeigeHin', 'meldeText', 'warne', 'durchsageFahrt', 'busse', 'setzeNotruf', 'nimmAn', 'frage', 'legeAn', 'telefonhilfe', 'auflegen']);
 const NURLST = new Set(['alarmiere', 'sendeStatus', 'direktTransport', 'schalteUebergang', 'setzeNotruf', 'nimmAn', 'frage', 'legeAn', 'telefonhilfe', 'auflegen']);
 /** Darf diese Funktion den Befehl geben? null heisst ja. rolle: beide | lst | el | fw | rd | pol | zu */
 export function darf(sim, rolle, name, args) {
   if (!Object.hasOwn(BEFEHLE, name) || !Array.isArray(args) || args.length > 8 || JSON.stringify(args).length > 20000) return 'unbekannt'; if (rolle === 'zu' && !['zeigeHin', 'meldeText'].includes(name)) return 'nur Zuschauen'; const art = BEFEHLE[name]; if (rolle === 'lst' && !LST.has(name)) return 'nur für die Einsatzleitung'; if (rolle === 'el' && sim.mensch.lst && NURLST.has(name)) return 'nur für die Leitstelle';
   if (name === 'antworte') { const a = sim.anfragen.find((q) => q.id === args[0]); if (a && !sim.sieht(a, rolle)) return 'nicht deine Anfrage'; }
-  if (art && ['fw', 'rd', 'pol'].includes(rolle)) { for (const id of [].concat(args[0])) if (sim.dienstVon(id) !== rolle) return 'nicht dein Fachdienst'; } if (['fw', 'rd', 'pol'].includes(rolle) && ['stelleEin', 'einspielung', 'lageHier', 'zufallslage', 'setzeWetter', 'stelleTor', 'starteDienst', 'verschiebeAufbau', 'baueEinrichtung', 'entferneEinrichtung', 'setzeTransport', 'setzeZufahrt', 'setzeSchritt', 'raeume', 'absuche', 'setzePendel', 'abtransport'].includes(name)) return 'nur für die Einsatzleitung'; return null;
+  if (art && ['fw', 'rd', 'pol'].includes(rolle)) { for (const id of [].concat(args[0])) if (sim.dienstVon(id) !== rolle) return 'nicht dein Fachdienst'; } if (['fw', 'rd', 'pol'].includes(rolle) && ['setzeStopp', 'brichAb', 'brichAlleAb', 'stelleEin', 'einspielung', 'lageHier', 'zufallslage', 'setzeWetter', 'stelleTor', 'starteDienst', 'verschiebeAufbau', 'baueEinrichtung', 'entferneEinrichtung', 'setzeTransport', 'setzeZufahrt', 'setzeSchritt', 'raeume', 'absuche', 'setzePendel', 'abtransport'].includes(name)) return 'nur für die Einsatzleitung'; return null;
 }
 /** Prueft einen eingehenden Befehl und fuehrt ihn aus */
 export function fuehreBefehlAus(sim, rolle, name, args) {

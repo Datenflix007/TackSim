@@ -1,6 +1,6 @@
 {
   "name": "lagebild",
-  "version": "4.1.1",
+  "version": "4.2.0",
   "description": "LAGEBILD – taktische Einsatzsimulation für Katastrophenschutz und Sanitätsdienst",
   "type": "module",
   "private": true,

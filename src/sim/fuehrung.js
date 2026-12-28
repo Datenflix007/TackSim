@@ -17,6 +17,8 @@ export const fuehrung = {
   hat(l, typ) { return !!l && Object.values(this.S).some((s) => s.lage === l.id && s.typ === typ && s.status === 'ok'); },
   gefahr(l, typ) { return !!l && Object.values(this.G).some((g) => g.lage === l.id && !g.aus && g.typ === typ); },
   vorOrt(l, was) { return l ? Object.values(this.F).filter((f) => f.lage === l.id && f.status === 4 && (f.typ === was || TYPEN[f.typ].org === was)).length : 0; },
+  /** Rettung und Gefahrenabwehr sind fertig, es laufen nur noch Ermittlung, Bestatter oder Abschlepper: keine neuen Stoerungen mehr */
+  abgearbeitet(l) { return !!l && !['wachdienst', 'kats', 'sanfall'].includes(l.art) && l.erkundet >= 0.99 && !(l.arbeit && !l.arbeit.fertig) && !(l.suche && !l.suche.fund) && !this.gefahren(l.id).length && !this.patienten(l.id, (p) => p.zustand > 0 && !['klinik', 'entlassen', 'fz'].includes(p.ort)).length; },
   offenePatienten(l) { return l ? this.patienten(l.id, (p) => p.entdeckt && p.zustand > 0 && !['klinik', 'entlassen', 'fz'].includes(p.ort)).length : 0; },
 
   /* ---------- Stab ---------- */
@@ -35,7 +37,7 @@ export const fuehrung = {
 
   /* ---------- Entscheidungen ---------- */
   entscheidungTick() {
-    if (this.t < this.naechsteEnt) return; const L = Object.values(this.L).filter((l) => l.status === 'aktiv' && l.eintreffen && !['sanfall', 'rd'].includes(l.art) && (l.nKraefte >= 2 || l.art === 'wachdienst')); const V = this.veranst && !this.veranst.zu ? this.L[this.veranst.lage] : null; if (V && !L.includes(V)) L.push(V);
+    if (this.t < this.naechsteEnt) return; const L = Object.values(this.L).filter((l) => l.status === 'aktiv' && l.eintreffen && !['sanfall', 'rd'].includes(l.art) && (l.nKraefte >= 2 || l.art === 'wachdienst') && !this.abgearbeitet(l)); const V = this.veranst && !this.veranst.zu ? this.L[this.veranst.lage] : null; if (V && !L.includes(V)) L.push(V);
     const abstand = { 1: 330, 2: 165, 3: 85 }[this.mikro] || 165; if (!L.length) { this.naechsteEnt = this.t + 30; return; } this.naechsteEnt = this.t + this.r.zw(0.7, 1.35) * abstand; if (this.anfragen.length > 2 + this.mikro) return;
     const l = this.r.aus(L), alter = this.t - (l.eintreffen ?? l.beginn); this.gehabt ||= {};
     const K = ENTSCHEIDUNGEN.filter((e) => { if (e.stufe > this.mikro || alter * (this.real ? 1 : 2.4) < e.phase[0] || alter > e.phase[1] || this.gehabt[e.id] > this.t - 5400) return false; try { return e.wenn(this, l); } catch { return false; } }); if (!K.length) return;
@@ -49,7 +51,7 @@ export const fuehrung = {
     const e = ENTSCHEIDUNGEN.find((q) => q.id === eid), o = e?.optionen[i], l = this.L[lid]; if (!o) return; if (o.lob) this.wertung(stab ? Math.max(0, o.lob - 1) : o.lob, `${e.stab} ${e.titel}: ${o.text}`);
     for (const [w, a, b] of o.wirkung) {
       if (w === 'lager') this.buche(l, a, b); else if (w === 'alarm' && l) { const v = this.vorschlag(a, l.id); if (v.ids.length) this.alarmiere(v.ids, l.id); } else if (w === 'tempo' && l) l.tempo = { k: a, bis: this.t + b }; else if (w === 'netz') (this.netzExtra ||= []).push({ k: a, bis: this.t + b });
-      else if (w === 'patienten' && l?.art === 'wachdienst') { if (this.veranst) this.sanfall(); } else if (w === 'patienten' && l) { const P = this.streue(l, a, l.ursache || 'panik', { radius: (l.radius || 20) + 12 }); for (const p of P) p.entdeckt = true; l.alleGesichtet = null; } else if (w === 'verschlechtern' && l) this.patienten(l.id, (p) => p.zustand > 0 && !['klinik', 'entlassen'].includes(p.ort)).sort((p, q) => p.zustand - q.zustand).slice(0, a).forEach((p) => { p.zustand = Math.max(8, p.zustand - 14); });
+      else if (w === 'patienten' && l?.art === 'wachdienst') { if (this.veranst) this.sanfall(); } else if (w === 'patienten' && l && !this.abgearbeitet(l)) { const P = this.streue(l, a, l.ursache || 'panik', { radius: (l.radius || 20) + 12 }); for (const p of P) p.entdeckt = true; l.alleGesichtet = null; } else if (w === 'verschlechtern' && l) this.patienten(l.id, (p) => p.zustand > 0 && !['klinik', 'entlassen'].includes(p.ort)).sort((p, q) => p.zustand - q.zustand).slice(0, a).forEach((p) => { p.zustand = Math.max(8, p.zustand - 14); });
       else if (w === 'stabilisieren' && l) this.patienten(l.id, (p) => p.zustand > 0 && !['klinik', 'entlassen'].includes(p.ort)).sort((p, q) => p.zustand - q.zustand).slice(0, a).forEach((p) => { p.zustand = Math.min(95, p.zustand + 12); });
       else if (w === 'belastung' && l) l.belastung = Math.max(0, Math.min(100, (l.belastung || 0) + a)); else if (w === 'vertrauen') this.vertrauen = Math.max(0, Math.min(100, this.vertrauen + a)); else if (w === 'betroffene' && l) l.betroffene = Math.max(0, (l.betroffene || 0) + a);
     }

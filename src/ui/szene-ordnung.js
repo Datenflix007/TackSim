@@ -33,6 +33,6 @@ export const ordnungSzene = {
   },
   /** Ladeplaetze liegen in Weltkoordinaten, sie koennen auch neben der Strasse sein */
   _ladezone(s) {
-    const c = this.c, z = this.s.z; if (!s.lade?.length || z < 0.9) return; const l = 7.6, b = 4; for (const p of s.lade) this.bei(p.x, p.y, p.w, () => { c.fillStyle = 'rgba(10,74,155,.14)'; c.fillRect(-l / 2, -b / 2, l, b); c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = Math.max(0.16, 1 / z); c.beginPath(); c.moveTo(l / 2, -b / 2); c.lineTo(-l / 2, -b / 2); c.lineTo(-l / 2, b / 2); c.lineTo(l / 2, b / 2); c.stroke(); if (z > 1.6) { c.rotate(1.5708); c.fillStyle = 'rgba(255,255,255,.95)'; c.font = `700 2px ${SCHRIFT}`; c.textAlign = 'center'; c.fillText(String(p.i + 1), 0, -l / 2 + 2.2); } });
+    const c = this.c, z = this.s.z; if (!s.lade?.length || z < 0.9) return; const l = 7.6, b = 4; for (const p of s.lade) this.bei(p.x, p.y, p.w, () => { c.fillStyle = 'rgba(10,74,155,.14)'; c.fillRect(-l / 2, -b / 2, l, b); c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = Math.max(0.16, 1 / z); c.beginPath(); c.moveTo(l / 2, -b / 2); c.lineTo(-l / 2, -b / 2); c.lineTo(-l / 2, b / 2); c.lineTo(l / 2, b / 2); c.stroke(); if (z > 1.6) { c.rotate(1.5708); c.fillStyle = 'rgba(255,255,255,.95)'; c.font = `700 2px ${SCHRIFT}`; c.textAlign = 'center'; c.fillText(String(p.nr ?? p.i + 1), 0, -l / 2 + 2.2); } });
   },
 };

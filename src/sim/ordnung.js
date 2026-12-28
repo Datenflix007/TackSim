@@ -7,7 +7,6 @@ import { FALL } from '../data/tafeln.js';
 /** Behandlungsbereiche des BHP 50 zwischen Eingangssichtung (links) und Ausgangssichtung (rechts) */
 export const BHPZONE = [{ sk: 1, name: 'I, Teil 1', u: -14, v: -7.6 }, { sk: 1, name: 'I, Teil 2', u: 0, v: -7.6 }, { sk: 4, name: 'IV', u: 14, v: -7.6 }, { sk: 2, name: 'II', u: -14, v: 7.6 }, { sk: 3, name: 'III, Teil 1', u: 0, v: 7.6 }, { sk: 3, name: 'III, Teil 2', u: 14, v: 7.6 }];
 const ZONEN = { 1: [0, 1, 2], 2: [3, 1, 2], 3: [4, 5, 3], 4: [2, 1] }; const PAFOLGE = { 1: [5, 6, 7, 8, 9, 0, 1, 2, 3, 4], 2: [4, 3, 2, 1, 0, 9, 8, 7, 6, 5], 4: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] };
-export const LADEPLAETZE = 4;
 const REIHE = { bhp: 12, el: 8, eal: 5, triage: 4, pa: 5, dekon: 4, unterkunft: 6, betreuung: 4, verpflegung: 4 };
 const RAND = { bhp: [13, 13], el: [0, 6], eal: [0, 6], triage: [5, 5], pa: [6, 6], dekon: [6, 6], unterkunft: [8, 8], betreuung: [5, 5], verpflegung: [5, 5] };
 export const ordnung = {
@@ -27,19 +26,14 @@ export const ordnung = {
   bereichName(s, i) { return s.typ === 'bhp' && i != null ? 'SK ' + BHPZONE[Math.min(5, Math.floor(i / 18))].name : ''; },
 
   /* ---------- Ladezone am Ausgang ---------- */
-  /** Vier Stellplaetze nebeneinander, Heck zur Ausgangssichtung. Faehrt vorwaerts wieder ab */
-  ladezone(s) {
-    if (!s || s.typ !== 'bhp' || s.status !== 'ok') return null; if (s.lade) return s.lade; const probe = (u0, v0, dw) => { const L = []; for (let i = 0; i < LADEPLAETZE; i++) { const q = (i - (LADEPLAETZE - 1) / 2) * 4.5, c = Math.cos(dw), n = Math.sin(dw), an = (a, b) => this.lokal(s, u0 + a * c - b * n, v0 + a * n + b * c); const [x, y] = an(5.6, q), [gx, gy] = an(13.6, q); if (this.platzFrei(s, x, y, s.w + dw, gx, gy)) L.push({ x, y, w: s.w + dw, gx, gy, e: an(13.6, q + (q < 0 ? -7 : 7)), i }); } return L; };
-    let B = s.geb === undefined ? [probe(28, 0, 0), probe(24, 13, Math.PI / 2), probe(24, -13, -Math.PI / 2)].sort((a, b) => b.length - a.length)[0] : []; if (B.length < 2) { const [ax, ay] = this.lokal(s, 28, 0); B = this.graph.stellplaetze(ax, ay, { min: 6, max: 130, abstand: 9 }).filter((p) => this.gel.fahrbar(p.x, p.y)).slice(0, LADEPLAETZE).map((p, i) => ({ x: p.x, y: p.y, w: p.w, gx: p.x + Math.cos(p.w) * 5, gy: p.y + Math.sin(p.w) * 5, e: [p.x + Math.cos(p.w) * 5, p.y + Math.sin(p.w) * 5], i })); } for (const p of B) { for (const k of ['x', 'y', 'w', 'gx', 'gy']) p[k] = Math.round(p[k] * 100) / 100; p.e = p.e.map((v) => Math.round(v * 10) / 10); } return s.lade = B;
-  },
   /** Passt hier ein Fahrzeug hin, und kommt es wieder weg? */
   platzFrei(s, x, y, w, gx, gy, l = 7) { const c = Math.cos(w), n = Math.sin(w), gut = (a, b) => { const X = x + a * c - b * n, Y = y + a * n + b * c; return this.gel.fahrbar(X, Y) > 0 && !Object.values(this.S).some((q) => q !== s && q.pkt && inPoly(X, Y, q.pkt)); }; return gut(-l / 2, -1.2) && gut(-l / 2, 1.2) && gut(l / 2, -1.2) && gut(l / 2, 1.2) && gut(0, 0) && this.gel.fahrbar(gx, gy) > 0 && !this.zone(x, y); },
   ladeBelegt(s, i, f) { return Object.values(this.F).some((q) => q !== f && q.stelle === s.id && q.slot?.n === 1000 + i); },
-  ladeFrei(s) { const L = this.ladezone(s); return L ? L.filter((p) => !this.ladeBelegt(s, p.i)).length : 9; },
-  nimmLadeplatz(f, s) { const p = (this.ladezone(s) || []).find((q) => !this.ladeBelegt(s, q.i, f)); if (!p) return null; f.stelle = s.id; f.slot = { ...p, n: 1000 + p.i }; return p; },
+  ladeFrei(s) { const L = this.ladezone(s); return L ? L.filter((p) => !p.zu && !this.ladeBelegt(s, p.i)).length : 9; },
+  nimmLadeplatz(f, s) { const p = (this.ladezone(s) || []).find((q) => !q.zu && !this.ladeBelegt(s, q.i, f)); if (!p) return null; f.stelle = s.id; f.slot = { ...p, n: 1000 + p.i }; return p; },
   /** Wer keinen Ladeplatz bekam, bleibt am Halteplatz und wird nachgezogen */
   ladeTick() {
-    if (this.t % 5 >= 1) return;
+    if (this.t % 5 >= 1) return; for (const s of Object.values(this.S)) if (s.lade?.some((p) => p.zu)) s.lade = s.lade.filter((p) => !p.zu || this.ladeBelegt(s, p.i));
     /* Spaete Patienten: Ist kein Sanitaetstrupp mehr draussen, sitzt eine wartende Besatzung zur Sichtung ab */
     if (this.t % 20 < 1) for (const l of Object.values(this.L)) { if (l.status !== 'aktiv' || !l.manv) continue; const W = this.patienten(l.id, (p) => p.zustand > 0 && !p.sk && !p.res && (p.ort === 'wartet' || (p.ort === 'feld' && p.entdeckt))); if (!W.length) { l.unbesetzt = null; continue; } if (Object.values(this.T).some((t) => t.lage === l.id && !t.im && ['san', 'arzt'].includes(t.art) && !t.halt && !t.traegt)) { l.unbesetzt = null; continue; } l.unbesetzt ??= this.t; if (this.t - l.unbesetzt < 60) continue; const f = Object.values(this.F).filter((q) => q.lage === l.id && q.status === 4 && !q.weg && !q.sammelt && !q.laedt.length && !q.pat.length && !q.haelt && !q.defekt && q.trupps.some((i) => this.T[i].art === 'san' && this.T[i].im)).sort((a, b) => Math.hypot(a.x - W[0].x, a.y - W[0].y) - Math.hypot(b.x - W[0].x, b.y - W[0].y))[0]; if (f) { l.unbesetzt = null; this.absitzen(f); } } for (const id in this.F) { const f = this.F[id], w = f.wunschLaden; if (!w) continue; const P = w[0].map((i) => this.P[i]).filter((p) => p && p.zustand > 0 && !p.fz && p.ort === 'platz'); if (!P.length || f.status !== 4 || f.pat.length || f.laedt.length) { f.wunschLaden = null; continue; } if (this.ladeFrei(this.S[P[0].stelle]) > 0) { f.wunschLaden = null; this.bestelle(f, P.map((p) => p.id), w[1], w[2]); } } },
   /** Ausgangssichtung: einer nach dem anderen am Dokumentationstisch */

@@ -7,7 +7,7 @@ import { NACH_NR, PA, PAARZT, patientZeichen, PERSON } from '../zeichen/katalog.
 import { TYPEN, staerke } from '../data/fahrzeuge.js';
 import { SK } from '../sim/sichtung.js';
 import { STELLEN } from '../sim/sim.js';
-import { lageSzene } from './szene-lage.js'; import { verbandSzene } from './szene-verband.js';
+import { lageSzene } from './szene-lage.js'; import { bauplanSzene } from './szene-bauplan.js'; import { verbandSzene } from './szene-verband.js';
 const SCHRIFT = '"Barlow Semi Condensed","Bahnschrift","Arial Narrow",sans-serif'; const TAU = 6.2832;
 const bilder = new Map(); export let bildNeu = () => {}; export const beiBild = (f) => { bildNeu = f; };
 const RX = 150, RY = 125, RA = 14; // Rastergroesse und Rand fuer den eingebackenen Schatten
@@ -33,7 +33,7 @@ export class Szene {
   zeichne(dt, eilig, laeuft) {
     dt = Math.max(0, dt); this.zeit += dt; const { c, s } = this; const sim = this.sim; const fertig = this.bild.zeichne(c, s, this.dpr, eilig); this.treffer = []; this.belegt.length = 0; this.nachher = null; if (!sim) return fertig;
     const z = s.z; this.namen = new Set(); this.welt(); if (!this.blind) this._verkehr(laeuft ? dt * Math.min(3, laeuft) : 0); this._innenraum(); this._flut(); this._brueckenBild(); this._ortsteile(); if (!this.blind) this._verbund(); this._suche(); this._wasserrettung(); this._veranstaltung(laeuft ? dt : 0); this._tore(); this._zonen(); this._flaechen(); if (this.optionen.fuehrung) this._fuehrung(); this._stellenBoden(); if (z > 0.5) this._objekte(); this._barrieren(); this._rand(); this._handgriffe(); if (z > 1.1) this._schlaeuche(); if (z >= 1.7 && !this.blind) this._personen(); this._feuer(laeuft ? dt : 0); if (z >= 2) this._fahrzeugeNah(); this._stellenDach(); if (!this.blind) this._anlaufNah();
-    this._nacht(); this._feuerSchein(); if (!this.blind) this._festLicht(); if (this.optionen.fuehrung) for (const l of Object.values(sim.L)) if (l.anfahrt && l.status !== 'beendet') this._anfahrtsPfeile(l); this._wetter(dt); this.schirm(); this._wege(); this._marker(); if (this.optionen.fuehrung) this._fuehrungText(); this._auswahl(); this._entwurf(); for (const f of this.nachher || []) f(); this._hervor(); this._effekte(dt); return fertig;
+    this._nacht(); this._feuerSchein(); if (!this.blind) this._festLicht(); if (this.optionen.fuehrung) for (const l of Object.values(sim.L)) if (l.anfahrt && l.status !== 'beendet') this._anfahrtsPfeile(l); this._wetter(dt); this.schirm(); this._wege(); this._marker(); if (this.optionen.fuehrung) this._fuehrungText(); this._auswahl(); this._tueren(); this._entwurf(); this._bauplan(); for (const f of this.nachher || []) f(); this._hervor(); this._effekte(dt); return fertig;
   }
   /* ---------- Veranstaltung ---------- */
   /* ---------- Gefahren ---------- */
@@ -108,4 +108,4 @@ export class Szene {
   _effekte(dt) { const { c } = this; for (let i = this.effekte.length - 1; i >= 0; i--) { const e = this.effekte[i]; e.a += dt; if (e.a > 0.9) { this.effekte.splice(i, 1); continue; } const [X, Y] = this.zuPx(e.x, e.y); c.globalAlpha = 1 - e.a / 0.9; c.strokeStyle = e.farbe; c.lineWidth = 3; c.beginPath(); c.arc(X, Y, 6 + e.a * 34, 0, TAU); c.stroke(); c.globalAlpha = 1; } }
   finde(X, Y, arten) { let b = null, bs = -1e9; for (const t of this.treffer) { if (arten && !arten.includes(t.art)) continue; const d = Math.hypot(t.X - X, t.Y - Y); if (d > t.r + 5) continue; const s = t.pr * 10 - d; if (s > bs) { bs = s; b = t; } } return b; }
 }
-Object.assign(Szene.prototype, autoBild, lageSzene, verbandSzene, verkehrBild, nahSzene, katsSzene, handgriffSzene, ordnungSzene, festSzene, feuerSzene);
+Object.assign(Szene.prototype, autoBild, lageSzene, verbandSzene, verkehrBild, nahSzene, katsSzene, handgriffSzene, ordnungSzene, festSzene, feuerSzene, bauplanSzene);

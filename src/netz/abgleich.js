@@ -2,7 +2,7 @@
 import { Sim } from '../sim/spiel.js';
 import { BEFEHLE } from '../sim/bedienung.js';
 const TABELLEN = ['F', 'T', 'P', 'L', 'S', 'G', 'B'];
-const EINZELN = ['uhr', 'wind', 'wetter', 'anfragen', 'veranst', 'beendet', 'kliniken', 'zeichnung', 'auto', 'mikro', 'getrennt', 'wetterAuto', 'einspielAuto', 'uebergang', 'dmo', 'endlos', 'entscheidungen', 'wachen', 'ueberUnterwegs', 'mensch', 'lstBelegt', 'planung', 'staus', 'kats', 'bezirke', 'warnungen', 'notrufAn', 'anrufe', 'stopp', 'notizen'];
+const EINZELN = ['uhr', 'wind', 'wetter', 'anfragen', 'veranst', 'beendet', 'kliniken', 'zeichnung', 'auto', 'mikro', 'getrennt', 'wetterAuto', 'einspielAuto', 'uebergang', 'dmo', 'endlos', 'entscheidungen', 'wachen', 'ueberUnterwegs', 'mensch', 'lstBelegt', 'planung', 'staus', 'kats', 'bezirke', 'warnungen', 'notrufAn', 'anrufe', 'stopp', 'notizen', 'post', 'konferenz'];
 /** Nur fuer die Leitung noetig, spart Bandbreite */
 const OHNE = { T: ['pfad', '_pf', 'leer', 'strapaze', 'pause', 'akku', 'heimat'], P: ['pfad', 'verfall', 'versorg', 'bind', 'medL', 'fehltSeit', 'besuch'], F: ['frei', 'vakt', 'km', 'zielP', 'dann', 'haengt', 'raus', 'ladung', 'wartetUfer'], L: ['posten', 'nach', 'ruhe', 'unruhe', 'gefordert', '_gaffer'], S: ['last'], G: ['fort', 'dicht'], B: [] };
 const zahl = (v) => typeof v === 'number' ? Math.round(v * 100) / 100 : v;

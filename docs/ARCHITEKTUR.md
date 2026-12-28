@@ -47,11 +47,11 @@ Jede Datei exportiert ein Array von Zeilen `{id, name, gruppe, stichwort, ort, a
 
 ## Module des Simulationskerns
 `Sim` in `sim.js` hält den Zustand und den Takt. Fachliche Teile hängen als Methodensammlungen am Prototyp:
-`auftraege.js` (Auftragstaktik, Transport, Wachdienst), `raum.js` (Anfahrten, Fahrwege, Flächen, Gebäudenutzung), `parken.js` (Fischgrätmuster), `fuehrung.js` (Stab, Abschnitte, Entscheidungen, Material, Einzelbefehle), `abschluss.js` (Einrücken, Leichenschau, Medien, Sperren, Nachforderungen), `funkwesen.js` (Funkkreise, FMS-Status, Netzlast), `umwelt.js` (Wetter, Besucher, Betreuung, Endlosdienst, überregionale Kräfte), `bedienung.js` (Eingriffe der Oberfläche, Liste `BEFEHLE`), `tore.js` (Zaun, Zufahrtstore, Alarmstufen), `logistik.js` (Tanken, Besorgungen, externe Dienste), `infektion.js` (Schutzstufen, Desinfektion), `leitstelle.js` (Statusbuchstaben, Funktionen, Automatik), `versorgung.js` (Behandlungsschritte, Material am Patienten).
+`auftraege.js` (Auftragstaktik, Transport, Wachdienst), `raum.js` (Anfahrten, Fahrwege, Flächen, Gebäudenutzung), `parken.js` (Fischgrätmuster), `fuehrung.js` (Stab, Abschnitte, Entscheidungen, Material, Einzelbefehle), `abschluss.js` (Einrücken, Medien, Sperren, Nachforderungen), `leiche.js` (Todesermittlung), `bauplatz.js` (Ausrichten, Ein- und Ausgänge, Ladeplätze), `funkplan.js` (Sprechgruppen, Disponenten), `post.js` (E-Mail und Fax), `presse.js` (Pressesprecher, Konferenz), `funkwesen.js` (Funkkreise, FMS-Status, Netzlast), `umwelt.js` (Wetter, Besucher, Betreuung, Endlosdienst, überregionale Kräfte), `bedienung.js` (Eingriffe der Oberfläche, Liste `BEFEHLE`), `tore.js` (Zaun, Zufahrtstore, Alarmstufen), `logistik.js` (Tanken, Besorgungen, externe Dienste), `infektion.js` (Schutzstufen, Desinfektion), `leitstelle.js` (Statusbuchstaben, Funktionen, Automatik), `versorgung.js` (Behandlungsschritte, Material am Patienten).
 
 ## Ordnung an den Stellen (`ordnung.js`, `src/ui/szene-ordnung.js`, `src/ui/doku-ansicht.js`)
 - **Bettenplan:** `bettOrt(s, nr)` rechnet Platznummern in lokale Koordinaten um. BHP: Bereich = nr / 18 nach `BHPZONE`. Ablage: 0–9 je Modul liegend, ab 100 sitzend. `freiesBett` sucht den nächsten freien Platz.
-- **Ladezone:** `ladezone(s)` legt bis zu vier Plätze am Ausgang an (`s.lade`), bei Platzmangel seitlich oder an der Straße. `bestelle` vergibt nur freie Plätze, sonst merkt sich das Fahrzeug den Auftrag in `f.wunschLaden` und `ladeTick` zieht es nach. `f.slot.n` ab 1000 sind Ladeplätze, ab 2000 Stellreihen für Betriebsfahrzeuge.
+- **Ladezone:** `ladezone(s)` in `bauplatz.js` legt `s.ladeSoll` Plätze an (Vorgabe sechs, zwei bis zwölf), erst vor Kopf, dann seitlich, zuletzt an der Straße. Plätze mit `zu` verschwinden nach der Abfahrt. `bestelle` vergibt nur freie Plätze, sonst merkt sich das Fahrzeug den Auftrag in `f.wunschLaden` und `ladeTick` zieht es nach. `f.slot.n` ab 1000 sind Ladeplätze, ab 2000 Stellreihen für Betriebsfahrzeuge.
 - **Ausgangssichtung:** `f_ausgang` reiht die Trupps am Tisch hintereinander (`s.tischBis`), `f_ausgecheckt` schreibt Zeit und Rettungsmittel in den Bogen.
 - **Bögen:** `s.bogen` je Stelle, `bogenTick` führt Ein- und Ausgang nach. `this.etb` sammelt Funksprüche je Lage, `this.notizen` eigene Einträge.
 - **Klinik:** `alarmiereKlinik` erhöht die Betten in drei Stufen auf das 1,4-, 1,9- und 2,5-Fache. Zeiten und Faktoren sind Annahmen.
@@ -107,6 +107,15 @@ Ampeln, Kurven, Fahrweise, blockierter Verkehr und Unfälle rechnet der Kern (`f
 
 ## Grundrisse (`src/ui/grundriss.js`)
 Räume und Möbel entstehen aus der Nummer des Gebäudes, bleiben also bei jedem Aufruf gleich. Sie sind frei erfunden und beeinflussen die Simulation nicht. Eigene Karten aus OpenStreetMap bekommen ebenfalls nur erfundene Räume.
+
+## Todesermittlung (`leiche.js`)
+`l.kripo` läuft über `gefragt`, `spaeter`, `ja` und `fertig` (oder `arzt` bei natürlichem Tod). Je Person folgen `p.spuren`, `p.freigabe` und `ort: 'entlassen'`. `leichenAufsicht` teilt Trupps direkt ein und holt Ersatz: erst einen freien Notarzt, sonst den ärztlichen Bereitschaftsdienst (`l.kvdRuf`). Solange `haeltArzt` gilt, rückt der letzte Notarzt nicht ein. Ist `abgearbeitet(l)`, entstehen keine neuen Verletzten und Entscheidungen.
+
+## Sprechgruppen, Schriftverkehr, Presse
+`l.funkplan` ordnet Gruppen (`F1` bis `F4`, `FF`, ebenso `R` und `K`) einem Zweck zu: `alle`, `ea<Nr>`, `s<Stelle>` oder `fuehr`. `sprich` und `anfrage` tragen den Kanal ein. `l.dispoN` zählt Disponenten, jeder hört zwei Gruppen ab. Routine bekommt `m.still`, Fragen beantwortet `funkplanTick`, ausgenommen `chefsache`. `fuStufe` (0 bis 3) steuert, wie viel Post die Einsatzleitung selbst erledigt. Vorlagen stehen in `src/data/post.js`, Fragen der Medien in `src/data/pressefragen.js`. Diese Teile nutzen den Zufall `rp`, damit sich Szenarien mit gleichem Startwert nicht verschieben. Zahl der Disponenten je Fahrzeug, Bearbeitungszeiten und Wirkungen sind Annahmen.
+
+## Tableaus, Lernen, Meldungen (`src/ui/`)
+`fenster.js` macht aus einer Tafel ein Tableau, Vorgaben ohne eigene Anordnung stehen im Stylesheet. `lernen.js` spielt die Schritte aus `src/data/lektionen.js` ab; `[[Begriff]]` verweist auf `src/data/lexikon.js`. `protokoll.js` hält die letzten 400 Ereignisse im Speicher, `melde-ansicht.js` baut daraus die Adresse des Vordrucks. Feldnamen müssen zu `.github/ISSUE_TEMPLATE` passen, `test/lernen.test.mjs` prüft das. `test/bauplatz.test.mjs` prüft, dass sich Methoden der Simulation nicht gegenseitig überschreiben.
 
 ## Mehrspieler (`src/netz/`)
 - `kanal.js`: Übertragungswege. `SupabaseKanal` spricht das Realtime-Protokoll (Phoenix, vsn 1.0.0) direkt, `TabKanal` nutzt BroadcastChannel. Große Nachrichten werden mit gzip verdichtet und gestückelt.

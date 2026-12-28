@@ -87,6 +87,6 @@ export const abschluss = {
   sperrenTick() { for (const id in this.B) { const b = this.B[id]; if (!this.L[b.lage] || this.L[b.lage].status === 'beendet') delete this.B[id]; } },
   /** Kurzer Hinweis eines Mitspielers auf der Karte */
   zeigeHin(x, y, wer) { this.melde('hinweis', { x, y, wer }); },
-  meldeText(text, wer) { this.sprich(wer || this.el, String(text).slice(0, 240), { an: 'alle', rolle: 'el', prio: 2, klar: true }); },
+  meldeText(text, wer) { this.sprich(wer || this.el, String(text).slice(0, 240), { an: 'alle', rolle: 'el', prio: 2, klar: true, frei: true }); },
 };
 

@@ -42,8 +42,17 @@ Dieselbe Lage, dreimal gezoomt. Je näher du herangehst, desto mehr löst sich d
 
 Keine Installation, keine Laufzeit-Abhängigkeiten, keine Anmeldung. Internet braucht nur der Import eigener Städte.
 
+## Neu hier?
+
+„Erste Schritte“ im Hauptmenü beginnt bei null: sieben bebilderte Grundlagen mit kurzen Fragen, dann drei geführte Einsätze vom Verkehrsunfall bis zum Unfall mit Behörden und Presse. Unterstrichene Begriffe erklären sich beim Anklicken, das Lexikon ist auch im Spiel offen.
+
 ## Was drin ist
 
+- **Tableaus:** Übersicht, Einsatz, Sprechfunk, Sprechgruppen, E-Mail und Fax sowie Presse lassen sich verschieben, in der Größe ziehen, einklappen und als fertige Anordnung abrufen. Der Browser merkt sie sich.
+- **Sprechgruppen:** Alle beginnen auf F_AUE_ILS, R_AUE_ILS oder K_AUE_ILS. Die Einsatzleitung teilt Diensten, Abschnitten und Stellen die Gruppen 1 bis 4 und je einen Führungskanal zu. Disponenten aus ELW 1 und ELW 2 hören mit, entscheiden Alltägliches und melden nur Wichtiges.
+- **E-Mail und Fax:** Lagezentrum, Gesundheitsamt, Bahn, Stadtwerke und andere schreiben. Antworten klickst du aus Bausteinen zusammen, bis die Einsatzleitung das übernimmt.
+- **Pressesprecher und Pressekonferenz:** Er beantwortet Medien selbst. In der Konferenz gibst du die Linie vor, die schnellen Fragen übernimmt er oder du.
+- **Stellen mit Vorschau:** Eingang und Ausgang sind beim Setzen sichtbar, gedreht wird mit R oder am Griff, bis die Stelle steht.
 - **Drei Funktionen:** Leitstelle, Einsatzleitung oder beides. Die unbesetzte Seite übernimmt die Automatik, im Mehrspieler verteilt die Leitung die Aufgaben.
 - **Stufenloser Zoom:** weit weg steht nur die wichtigste Stelle auf der Karte, Verbände hängen als Gliederung daneben. Ganz nah erkennst du Trupps, Patienten, Zelte und Schläuche.
 - **Versorgung am Patienten:** Helfer gehen einzeln an die Patienten, sprechen sie an und arbeiten Maßnahmen ab. Verbände, Infusionen, Schienen, Monitore und Sauerstoff sind am Patienten zu sehen und gehen vom Bestand ab.
@@ -52,7 +61,7 @@ Keine Installation, keine Laufzeit-Abhängigkeiten, keine Anmeldung. Internet br
 - **Alarmstufen:** ohne Sondersignal, Warnblinker, Blaulicht, Blaulicht mit Martinshorn. Sie ändern Tempo und Unruhe in der Menge.
 - **Festgelände mit Toren:** Ordner öffnen Zufahrten für Einsatzfahrzeuge oder halten sie als Rettungszufahrt frei.
 - **MANV-Kette:** Schadenstelle → Sichtung → Patientenablage (RTW: 8, GW-San: 25) → Behandlungsplatz 50 mit sechs Bereichen, Eingang und Ausgang (AB-MANV) → Rettungsmittelhalteplatz → Klinik. RTW und KTW versorgen vor Ort, bis der Patient transportfähig ist. Feuerwehrtrupps retten selbstständig, sobald eine Ablage steht.
-- **Behandlungsplatz 50 und Patientenablage nach Schema:** Eingangssichtung, Mittelgasse, Bereiche SK I (zweimal), II, III (zweimal) und IV, Ausgangssichtung mit Dokumentationstisch. Am Ausgang stehen höchstens vier Rettungsmittel nebeneinander, alle anderen warten am Halteplatz. Die Ablage hat zwei Reihen zu fünf Liegen mit Materialstreifen auf 15 × 10 Metern.
+- **Behandlungsplatz 50 und Patientenablage nach Schema:** Eingangssichtung, Mittelgasse, Bereiche SK I (zweimal), II, III (zweimal) und IV, Ausgangssichtung mit Dokumentationstisch. Am Ausgang stehen sechs Rettungsmittel nebeneinander (zwei bis zwölf einstellbar), alle anderen warten am Halteplatz. Die Ablage hat zwei Reihen zu fünf Liegen mit Materialstreifen auf 15 × 10 Metern.
 - **Dokumentation live:** Einsatztagebuch je Lage mit eigenen Einträgen, Bögen für Bereitstellungsraum, Halteplatz, Sichtung, Ablage und Behandlungsplatz, Patientenverbleib, Leitfaden für Ersteintreffende. Jeder Bogen lässt sich als CSV speichern.
 - **Gesamtstärke** in Lage, Führungsansicht und je Einsatzabschnitt auf der Karte.
 - **Klinikum als Maximalversorger:** Bei einem MANV ruft es Personal außer Dienst, die Aufnahmefähigkeit wächst in drei Stufen.
@@ -68,7 +77,7 @@ Keine Installation, keine Laufzeit-Abhängigkeiten, keine Anmeldung. Internet br
 - **Lebendiges Gelände:** Budengassen, Karussells, Bühnenprogramm mit Lichtkegeln, Moshpit, Circle Pit und Wall of Death, eingezäunte Zeltplätze. Freigehaltene Rettungswege machen Fahrten schneller, Standpunkte verteilen die Sanitätstrupps über das Gelände, ATV und UTV kommen dort durch, wo der RTW nicht hinkommt.
 - **Patienten nah dran:** 18 Lagerungen von der stabilen Seitenlage bis zur Schocklage, Verbände, Schienen und Schlingen passend zu Verletzung und Behandlungsstand.
 - **Raumordnung:** eigene Anfahrten für Feuerwehr, Rettungsdienst und Polizei, Bereitstellungsräume je Fachdienst, frei aufgespannte Flächen mit Stellplätzen im Fischgrätmuster, Laufwege, Patientenkette in einer Achse, Nutzung von Schulen, Hallen und Lokalen.
-- **Führung:** Stabsfunktionen S1 bis S6 je nach Führungsfahrzeug, bis zu fünf Einsatzabschnitte, über 100 Entscheidungen, Materialhaushalt, Medienlage, Leichenschau, überregionale Kräfte. Der Umfang ist in drei Stufen wählbar.
+- **Führung:** Stabsfunktionen S1 bis S6 je nach Führungsfahrzeug, bis zu fünf Einsatzabschnitte, über 100 Entscheidungen, Materialhaushalt, Medienlage, Todesermittlung mit Kriminaldauerdienst, Notarzt und Bestatter, überregionale Kräfte. Der Umfang ist in drei Stufen wählbar.
 - **Einzelführung:** Trupps und Fahrzeuge beziehen Position und halten sie, bis du sie freigibst.
 - **Umwelt:** wechselndes Wetter, Besucherandrang, belastetes Funknetz, getrennte Funkkreise von Polizei und nichtpolizeilicher Gefahrenabwehr.
 - **Mehrspieler** über Supabase mit Sitzungscode.
@@ -76,7 +85,8 @@ Keine Installation, keine Laufzeit-Abhängigkeiten, keine Anmeldung. Internet br
 - **Sprechfunk** mit Sprechwunsch, Entscheidungen und Sprachausgabe.
 - **Handgriffe:** Rechtsklick auf Patient, Fahrzeug oder Stelle. Nächste Kraft schicken, Stromerzeuger auf- und abbauen, Lichtmast, Blaulicht, Material, Auftrag für die eigene Besatzung.
 - **Bauzaun** mit Zufahrt und Personalzugang: Besucher bleiben draußen, Ordner fragen bei Zweifelsfällen nach.
-- **Übungsleitung** mit Einsatzstopp, Abbruch einzelner oder aller Einsätze und Fehlermeldung als vorausgefülltes GitHub-Issue (Ziel in `src/projekt.js`).
+- **Übungsleitung** mit Einsatzstopp, Abbruch einzelner oder aller Einsätze.
+- **Fehler oder Wunsch melden:** öffnet im Menü und im Spiel einen ausgefüllten Vordruck auf GitHub, bei Fehlern auf Wunsch mit Sitzungsprotokoll. Abgeschickt wird erst dort (Ziel in `src/projekt.js`, Vordrucke in `.github/ISSUE_TEMPLATE`).
 - **Karteneditor:** eigene Stadt aus OpenStreetMap laden oder selbst zeichnen, Wachen mit Fuhrpark, Veranstaltungsgelände mit Ständen, eigene Szenarien mit Zeitplan. Karten lassen sich als Datei weitergeben.
 - **384 taktische Zeichen** als SVG in [`zeichen/`](zeichen/README.md), dazu Zeichentrainer und Sichtungstrainer nach mSTaRT.
 - **Nachbesprechung** mit Kennzahlen, Hinweisen und Funkprotokoll zum Speichern.

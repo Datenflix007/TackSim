@@ -1,0 +1,24 @@
+name: Inhalt wünschen
+description: Neue Fahrzeuge, Szenarien, Funktionen oder Erklärungen.
+title: "Wunsch: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: beschreibung
+    attributes:
+      label: Was wünschst du dir, und wobei hilft es?
+    validations:
+      required: true
+  - type: dropdown
+    id: bereich
+    attributes:
+      label: Bereich
+      options:
+        - Szenarien und Lagen
+        - Fahrzeuge und Kräfte
+        - Führung, Funk, Schriftverkehr
+        - Karte und Editor
+        - Oberfläche
+        - Lernen und Erklärungen
+        - Mehrspieler
+        - Sonstiges

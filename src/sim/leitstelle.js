@@ -18,7 +18,7 @@ export const leitstelle = {
   sendeStatus(fids, b, arg) {
     const B = BUCHSTABEN[b]; if (!B) return; const L = [].concat(fids).map((i) => this.F[i]).filter(Boolean); if (!L.length && b !== 'o') return; const wer = b === 'A' ? 'alle' : L.map((f) => f.ruf).join(', '); this.status.push({ t: this.t, ruf: wer || 'alle', id: L[0]?.id, s: b, text: B[0], kreis: 'bos', lst: true }); this.melde('fms', this.status.at(-1)); this.verkehr = (this.verkehr || 0) + 0.006;
     if (b === 'o') { this.lstBelegt = this.t + 120; for (const f of L) void f; return; }
-    if (b === 'A') { for (const f of L) this.melde('fms', { t: this.t, ruf: f.ruf, id: f.id, s: 'A', text: 'Sammelruf bestätigt', kreis: 'bos' }); if (arg) this.sprich('Leitstelle', `Durchsage an alle: ${String(arg).slice(0, 200)}`, { an: 'alle', rolle: 'lst', prio: 2, klar: true }); return; }
+    if (b === 'A') { for (const f of L) this.melde('fms', { t: this.t, ruf: f.ruf, id: f.id, s: 'A', text: 'Sammelruf bestätigt', kreis: 'bos' }); if (arg) this.sprich('Leitstelle', `Durchsage an alle: ${String(arg).slice(0, 200)}`, { an: 'alle', rolle: 'lst', prio: 2, klar: true, frei: true }); return; }
     for (const f of L) this.wirke(f, b, arg); this.melde('stand');
   },
   wirke(f, b, arg) {

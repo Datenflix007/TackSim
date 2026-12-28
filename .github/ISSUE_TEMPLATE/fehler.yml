@@ -1,0 +1,29 @@
+name: Fehler melden
+description: Etwas hängt, stimmt nicht oder sieht falsch aus.
+title: "Fehler: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke für die Meldung! Am schnellsten geht es im Spiel über **Fehler oder Wunsch melden**, dann ist hier schon das meiste ausgefüllt.
+  - type: textarea
+    id: beschreibung
+    attributes:
+      label: Was ist passiert, und was hättest du erwartet?
+    validations:
+      required: true
+  - type: textarea
+    id: schritte
+    attributes:
+      label: Was hast du direkt davor gemacht?
+  - type: input
+    id: version
+    attributes:
+      label: Version
+  - type: textarea
+    id: protokoll
+    attributes:
+      label: Protokoll der Sitzung
+      description: Ein vollständiges Protokoll oder einen Spielstand kannst du oben als Datei anhängen.
+      render: text

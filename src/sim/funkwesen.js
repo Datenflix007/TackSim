@@ -12,7 +12,7 @@ export const funkwesen = {
     let kreis = o.kreis || (o.rolle === 'anrufer' ? 'tel' : null); const f = Object.values(this.F).find((q) => q.ruf === von);
     if (!kreis) { kreis = f ? (DIENST[TYPEN[f.typ].org] === 'pol' ? 'pol' : 'bos') : POLNAMEN.test(von) ? 'pol' : 'bos'; }
     const m = { t: this.t, von, an: o.an || this.el, text, prio: o.prio ?? 1, rolle: o.rolle || 'einheit', x: o.x, y: o.y, dringend: !!o.dringend, kreis, lage: this.lageVonSpruch(von, o) };
-    m.kanal = kreis === 'tel' ? 'TEL' : kreis === 'pol' ? 'POL' : this.kanalVon(m.rolle === 'el' ? m.an : von, this.L[m.lage], m.rolle === 'el' ? Object.values(this.F).find((q) => q.ruf === m.an) : f); m.still = this.gefiltert(m); this.verkehr = (this.verkehr || 0) + (/ILS|POL|TEL/.test(m.kanal) ? 0.035 : 0.014);
+    m.kanal = kreis === 'tel' ? 'TEL' : kreis === 'pol' ? 'POL' : this.kanalVon(m.rolle === 'el' ? m.an : von, this.L[m.lage], m.rolle === 'el' ? Object.values(this.F).find((q) => q.ruf === m.an) : f); m.still = this.gefiltert(m); if (o.frei) m.frei = true; this.verkehr = (this.verkehr || 0) + (/ILS|POL|TEL/.test(m.kanal) ? 0.035 : 0.014);
     if (kreis === 'pol' && !o.offen) {
       const weg = this.polVerbindung(o.lage);
       if (weg) { m.ueber = weg; } else { m.fremd = true; if (m.prio >= 3) this.plane(this.D(this.real ? 90 : 150), { tu: 'polMeldung', a: [von, text, o.x, o.y] }); }

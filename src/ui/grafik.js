@@ -736,6 +736,10 @@ const FIGUR = {
   kueche: { jacke: '#c9d0d8', hose: '#33373f', muetze: '#ffffff', schuerze: '#f7f7f2', reflex: [], schuh: '#24201c', kochmuetze: true },
 };
 
+/* Funktionswesten: Traegerkleidung mit farbiger Weste und Rueckenschild */
+export const WESTE = { gelb: '#f6d21b', weiss: '#f4f6f4', rot: '#d9141f', orange: '#ff8a1f', gruen: '#3fa34d', blau: '#2a63b8' };
+for (const k of ['fw', 'san', 'thw', 'pol']) for (const w in WESTE) FIGUR[`w-${k}-${w}`] = { ...FIGUR[k], ...(k === 'pol' ? {} : { helm: '#ffffff' }), sack: undefined, schild: undefined, reflex: ['#eef2f4'], weste: WESTE[w], funktion: w };
+
 /** Figur von oben, Blick +x. pose: 0 steht, 1..8 Gehzyklus, 9 trägt */
 function figurSprite(art, pose, atem, haar, nah) {
   const key = `p:${art}:${pose}:${atem ? 1 : 0}:${haar}`;
@@ -766,6 +770,7 @@ function figur(c, K, art, pose, atem, haar) {
   c.fillStyle = g; c.fill(); c.strokeStyle = R; c.lineWidth = 0.022; c.stroke();
   c.save(); rumpf(); c.clip();
   if (K.weste) { re(c, -0.17, -0.22, 0.34, 0.44, K.weste); if (art !== 'sek') { re(c, -0.135, -0.22, 0.035, 0.44, '#e9eef0'); re(c, 0.1, -0.22, 0.035, 0.44, '#e9eef0'); } }
+  if (K.funktion) { rr(c, -0.165, -0.14, 0.085, 0.28, 0.015, '#1b1e22'); re(c, -0.137, -0.105, 0.03, 0.21, '#f4f6f4'); }
   if (K.schuerze) rr(c, 0.02, -0.215, 0.16, 0.43, 0.02, K.schuerze, '#667', 0.012);
   if (K.reflex.length && !K.weste) { re(c, -0.135, -0.3, 0.045, 0.6, K.reflex[0]); if (K.reflex[1]) { re(c, -0.085, -0.3, 0.025, 0.6, K.reflex[1]); re(c, -0.2, -0.235, 0.4, 0.038, K.reflex[0]); re(c, -0.2, 0.197, 0.4, 0.038, K.reflex[0]); } }
   c.restore();
@@ -853,10 +858,10 @@ export function maleTrupp(c, t, zeit = 0, o = {}) {
     return [Math.cos(a) * 0.64, Math.sin(a) * 0.64, a + Math.PI];
   };
   if (z < 4) {
-    const K = FIGUR[art];
+    const K0 = FIGUR[art];
     if (traegt) rr(c, -1, -0.32, 2, 0.64, 0.2, '#e8791a');
     for (let i = 0; i < t.n; i++) {
-      const [u, v] = platz(i);
+      const [u, v] = platz(i), K = o.weste && i === 0 ? { ...K0, weste: WESTE[o.weste] } : art === 'fuehr' && o.weste ? { ...K0, weste: null } : K0;
       kreis(c, u, v, 0.34, K.weste && art !== 'sek' ? K.weste : K.jacke);
       kreis(c, u + 0.03, v, 0.17, K.helm || K.haube || K.muetze || HAAR[(nr + i) % HAAR.length]);
     }
@@ -872,7 +877,7 @@ export function maleTrupp(c, t, zeit = 0, o = {}) {
   for (let i = 0; i < t.n; i++) {
     const [u, v, dreh] = platz(i), p = zeit * 1.5 + i * 0.5 + nr * 0.13;
     const pose = geht ? 1 + Math.floor((((p % 1) + 1) % 1) * 8) : traegt || (pflege && Math.sin(zeit * 0.9 + i * 2.4 + nr) > -0.35) ? 9 : 0;
-    const a = art === 'fuehr' && i === 0 ? 'fuehrrot' : art;
+    const a = o.weste && i === 0 && art !== 'psa' ? `w-${o.traeger || 'fw'}-${o.weste}` : art === 'fuehr' ? (o.traeger === 'san' ? 'san' : o.traeger === 'thw' ? 'thw' : 'fw') : art;
     const s = figurSprite(a, pose, !!o.atemschutz && (art === 'fw' || art === 'cbrn'), hash(nr * 7 + i) % 6, nah);
     // stehende schauen sich leicht um
     const w = dreh + (geht || traegt ? 0 : Math.sin(zeit * 0.7 + i * 2.1 + nr) * 0.22);
@@ -888,6 +893,14 @@ export function maleTrupp(c, t, zeit = 0, o = {}) {
     linie(c, [[-0.3, 0], [-0.44, wedel * 0.1], [-0.55, wedel * 0.26]], '#5a3a1f', 0.075);
     lege(c, hundSprite(nah)); c.restore();
   }
+}
+
+/** Sitzende Person auf einem Drehstuhl, Blick +x. weste: Farbe oder null, funk: mit Sprechgarnitur */
+export function maleSitzend(c, weste, nr, z, funk) {
+  kreis(c, -0.02, 0, 0.24, '#2b3036', '#111'); if (z < 5) { kreis(c, 0, 0, 0.24, weste ? WESTE[weste] : '#1c2745'); kreis(c, 0.03, 0, 0.12, HAAR[nr % HAAR.length]); return; }
+  const j = weste ? '#1c2745' : ['#24344f', '#2f4a63', '#1c2745'][nr % 3]; for (const s of [-1, 1]) { linie(c, [[0, s * 0.1], [0.24, s * 0.11]], '#1a2038', 0.12); linie(c, [[-0.02, s * 0.21], [0.16, s * 0.24], [0.3, s * 0.13]], j, 0.095); kreis(c, 0.32, s * 0.12, 0.045, HAUT[nr % HAUT.length]); }
+  oval(c, -0.02, 0, 0.17, 0.28, 'rgba(8,10,14,.8)'); oval(c, -0.02, 0, 0.15, 0.26, j); if (weste) { re(c, -0.14, -0.2, 0.25, 0.4, WESTE[weste]); re(c, -0.13, -0.1, 0.04, 0.2, '#1b1e22'); } kreis(c, 0.05, 0, 0.115, HAUT[nr % HAUT.length], 'rgba(8,10,14,.7)', 0.015); kreis(c, 0.015, 0, 0.112, HAAR[(nr * 5 + 2) % HAAR.length]);
+  if (funk) { c.strokeStyle = '#15181b'; c.lineWidth = 0.035; c.beginPath(); c.arc(0.03, 0, 0.12, 1.57, 4.71); c.stroke(); for (const s of [-1, 1]) kreis(c, 0.04, s * 0.12, 0.04, '#15181b'); linie(c, [[0.05, 0.12], [0.17, 0.05]], '#15181b', 0.02); }
 }
 
 /* ---------- Patienten: siehe patient.js ---------- */

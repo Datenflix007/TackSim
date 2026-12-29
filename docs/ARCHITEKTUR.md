@@ -47,7 +47,7 @@ Jede Datei exportiert ein Array von Zeilen `{id, name, gruppe, stichwort, ort, a
 
 ## Module des Simulationskerns
 `Sim` in `sim.js` hält den Zustand und den Takt. Fachliche Teile hängen als Methodensammlungen am Prototyp:
-`auftraege.js` (Auftragstaktik, Transport, Wachdienst), `raum.js` (Anfahrten, Fahrwege, Flächen, Gebäudenutzung), `parken.js` (Fischgrätmuster), `fuehrung.js` (Stab, Abschnitte, Entscheidungen, Material, Einzelbefehle), `abschluss.js` (Einrücken, Medien, Sperren, Nachforderungen), `leiche.js` (Todesermittlung), `bauplatz.js` (Ausrichten, Ein- und Ausgänge, Ladeplätze), `funkplan.js` (Sprechgruppen, Disponenten), `post.js` (E-Mail und Fax), `presse.js` (Pressesprecher, Konferenz), `funkwesen.js` (Funkkreise, FMS-Status, Netzlast), `umwelt.js` (Wetter, Besucher, Betreuung, Endlosdienst, überregionale Kräfte), `bedienung.js` (Eingriffe der Oberfläche, Liste `BEFEHLE`), `tore.js` (Zaun, Zufahrtstore, Alarmstufen), `logistik.js` (Tanken, Besorgungen, externe Dienste), `infektion.js` (Schutzstufen, Desinfektion), `leitstelle.js` (Statusbuchstaben, Funktionen, Automatik), `versorgung.js` (Behandlungsschritte, Material am Patienten).
+`auftraege.js` (Auftragstaktik, Transport, Wachdienst), `raum.js` (Anfahrten, Fahrwege, Flächen, Gebäudenutzung), `parken.js` (Fischgrätmuster), `fuehrung.js` (Stab, Abschnitte, Entscheidungen, Material, Einzelbefehle), `abschluss.js` (Einrücken, Medien, Sperren, Nachforderungen), `leiche.js` (Todesermittlung), `bauplatz.js` (Ausrichten, Ein- und Ausgänge, Ladeplätze), `rueckbau.js` (Rückbau, Vorrücken aus der Bereitstellung), `bus.js` (Bus für Leichtverletzte), `funktionen.js` (Westen, Leitungsposten, Abschnitte, ELW 2), `leitungen.js` (Schläuche), `bma.js` (Brandmeldeanlage), `funkplan.js` (Sprechgruppen, Disponenten), `post.js` (E-Mail und Fax), `presse.js` (Pressesprecher, Konferenz), `funkwesen.js` (Funkkreise, FMS-Status, Netzlast), `umwelt.js` (Wetter, Besucher, Betreuung, Endlosdienst, überregionale Kräfte), `bedienung.js` (Eingriffe der Oberfläche, Liste `BEFEHLE`), `tore.js` (Zaun, Zufahrtstore, Alarmstufen), `logistik.js` (Tanken, Besorgungen, externe Dienste), `infektion.js` (Schutzstufen, Desinfektion), `leitstelle.js` (Statusbuchstaben, Funktionen, Automatik), `versorgung.js` (Behandlungsschritte, Material am Patienten).
 
 ## Ordnung an den Stellen (`ordnung.js`, `src/ui/szene-ordnung.js`, `src/ui/doku-ansicht.js`)
 - **Bettenplan:** `bettOrt(s, nr)` rechnet Platznummern in lokale Koordinaten um. BHP: Bereich = nr / 18 nach `BHPZONE`. Ablage: 0–9 je Modul liegend, ab 100 sitzend. `freiesBett` sucht den nächsten freien Platz.
@@ -105,8 +105,22 @@ Annahmen: Höhe der Brückenrampen, Wirkung der Stabsfunktionen, Kapazität des 
 ## Straßenverkehr (`verkehr.js`, `src/ui/szene-autos.js`)
 Ampeln, Kurven, Fahrweise, blockierter Verkehr und Unfälle rechnet der Kern (`fahrLage`). Die sichtbaren Autos gibt es nur im Bild rund um den Ausschnitt. Sie folgen einem einfachen Abstandsmodell und wirken nicht zurück. Damit sich Fahrzeuge nicht überlagern, versetzt `_versatz` Einsatzfahrzeuge nur in der Darstellung, `fzOrt` liefert diesen Ort. Unfallrisiko und Verkehrsdichte sind Annahmen.
 
+Hinter Sperren bestimmt `_auswege` die abgeschnittenen Straßenstücke (`tasche`) und den kürzesten Weg hinaus. Autos mit `raus` dürfen dafür gesperrte Kanten befahren, neue entstehen dort nicht.
+
 ## Grundrisse (`src/ui/grundriss.js`)
 Räume und Möbel entstehen aus der Nummer des Gebäudes, bleiben also bei jedem Aufruf gleich. Sie sind frei erfunden und beeinflussen die Simulation nicht. Eigene Karten aus OpenStreetMap bekommen ebenfalls nur erfundene Räume.
+
+## Rückbau und Vorrücken (`rueckbau.js`)
+`rueckbaubar(l)` nennt Stellen ohne Aufgabe: erst Sichtung, Ablage, Behandlungsplatz und Betreuung, zuletzt Einsatzleitung und Bereitstellungsraum. `l.rueckbau` ist `frage`, `ja` oder `bleibt`. Der Stand steht in `s.status = 'rueckbau'` und `s.ab`. Solange `rueckbauOffen(l)` gilt, rücken Feuerwehr und Rettungsdienst nicht ein. `vorrueckTick` schickt ein Fahrzeug aus dem Bereitstellungsraum an die Arbeitsstelle, wenn vorn Gerät fehlt.
+
+## Führungsfunktionen (`funktionen.js`, `src/ui/szene-innen.js`)
+`funktionVon(t)` liefert Bezeichnung und Westenfarbe. Die Farben sind eine verbreitete Form, keine Vorschrift. `leiten` ist die Aufgabe einer Leitung am Behandlungsplatz oder im Abschnitt. Abschnitte mit `auto` bildet und löst `abschnittTick`, abschaltbar über `auto.abschnitte`. `f.aus` (0 bis 1) sagt, wie weit der ELW 2 ausgefahren ist, wer mit `auf.elw` führt, sitzt darin. Wie viele Personen im Bild sitzen, richtet sich nach Trupps, Stabsfunktionen und Disponenten.
+
+## Brandmeldeanlage (`bma.js`, `src/data/bma.js`)
+`l.bma` hält Melder, Eingang, Ergebnis und `schritt` (0 bis 4). Das Feuer als Gefahr entsteht erst, wenn ein Trupp den Melder kontrolliert. Die Häufigkeit echter Brände ist eine Annahme.
+
+## Schläuche und Kabel (`leitungen.js`, `src/ui/szene-leitungen.js`)
+`l.leitungen` enthält Endpunkte und Weg jeder Leitung, solange das Fahrzeug dort steht. Buchten und Kupplungen entstehen nur im Bild. Kabel sind reine Darstellung. Beides bremst niemanden.
 
 ## Todesermittlung (`leiche.js`)
 `l.kripo` läuft über `gefragt`, `spaeter`, `ja` und `fertig` (oder `arzt` bei natürlichem Tod). Je Person folgen `p.spuren`, `p.freigabe` und `ort: 'entlassen'`. `leichenAufsicht` teilt Trupps direkt ein und holt Ersatz: erst einen freien Notarzt, sonst den ärztlichen Bereitschaftsdienst (`l.kvdRuf`). Solange `haeltArzt` gilt, rückt der letzte Notarzt nicht ein. Ist `abgearbeitet(l)`, entstehen keine neuen Verletzten und Entscheidungen.

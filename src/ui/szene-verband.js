@@ -9,7 +9,7 @@ const ORGS = ['fw', 'hiorg', 'thw', 'pol', 'ext'];
 export const ORGFARBE = { fw: '#d0131f', hiorg: '#e06a00', thw: '#1d4aa3', pol: '#14803a', ext: '#6a7278' };
 const ARTORG = { fw: 'fw', cbrn: 'fw', san: 'hiorg', arzt: 'hiorg', fuehr: 'fw', hund: 'hiorg', bt: 'hiorg', psnv: 'hiorg', wr: 'hiorg', kueche: 'hiorg', thw: 'thw', pol: 'pol', sek: 'pol', ext: 'ext' };
 const LINKS = ['pa', 'bhp', 'uhs', 'triage', 'rmhp', 'betreuung', 'unterkunft', 'verpflegung', 'psnv', 'leuchtturm', 'infopunkt', 'aufenthalt', 'tot'];
-const KURZ = { krisenstab: 'Krisenstab', aufenthalt: 'Aufenthaltszelt', leuchtturm: 'Leuchtturm', infopunkt: 'Infopunkt', sandsack: 'Sandsackplatz', pa: 'Ablage', bhp: 'BHP 50', rmhp: 'Halteplatz', br: 'Bereitstellung', triage: 'Sichtung', unterkunft: 'Unterkunft', verpflegung: 'Verpflegung', psnv: 'PSNV', presse: 'Presse', el: 'Einsatzleitung', eal: 'EAL', betreuung: 'Betreuung', dekon: 'Dekon', hlp: 'Landeplatz', uhs: 'UHS', sammel: 'Sammelstelle', tot: 'Totenablage' };
+const KURZ = { bus: 'Bus', krisenstab: 'Krisenstab', aufenthalt: 'Aufenthaltszelt', leuchtturm: 'Leuchtturm', infopunkt: 'Infopunkt', sandsack: 'Sandsackplatz', pa: 'Ablage', bhp: 'BHP 50', rmhp: 'Halteplatz', br: 'Bereitstellung', triage: 'Sichtung', unterkunft: 'Unterkunft', verpflegung: 'Verpflegung', psnv: 'PSNV', presse: 'Presse', el: 'Einsatzleitung', eal: 'EAL', betreuung: 'Betreuung', dekon: 'Dekon', hlp: 'Landeplatz', uhs: 'UHS', sammel: 'Sammelstelle', tot: 'Totenablage' };
 
 const MED = ['med', 'Medizinische Rettung', '#b34700'];
 /** Abschnitt nach Aufgabe, solange keine Einsatzabschnitte gebildet sind */
@@ -75,7 +75,8 @@ export const verbandSzene = {
   /** Farbiger Ring am Boden: gehoert zusammen, gehoert zu welcher Organisation */
   _truppRing(t) { const c = this.c, z = this.s.z, f = this.truppFarbe(t), r = t.traegt ? 1.9 : t.n > 2 ? 1.45 : 1.25; const an = this.auswahl.has(t.id); c.save(); c.translate(t.x, t.y); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fillStyle = f + '38'; c.fill(); c.lineWidth = Math.max(0.07, 2.2 / z); c.strokeStyle = 'rgba(255,255,255,.85)'; c.stroke(); c.lineWidth = Math.max(0.05, 1.5 / z); c.strokeStyle = an ? '#d94a12' : f; if (t.im === false && !t.auf && !t.streife && !t.halt) c.setLineDash([0.35, 0.25]); c.stroke(); c.setLineDash([]); c.restore(); },
   truppFarbe(t) { return ORGFARBE[t.fz && this.sim.F[t.fz] ? TYPEN[this.sim.F[t.fz].typ].org : ARTORG[t.art]] || '#444c51'; },
-  truppName(t) { if (!t.fz) return t.name; const f = this.sim.F[t.fz]; const n = t.name.split(' ').at(-1), k = f ? TYPEN[f.typ].kurz : ''; return `${k === n ? '' : k} ${n}${f && f.trupps.length > 1 ? ', Trupp ' + (t.nr + 1) : ''}`.trim(); },
+  truppName(t) { const q = this.sim.funktionVon(t), n = this.truppRuf(t); return q && t.fz ? (['LNA', 'OrgL', 'Führung', 'Zugführung'].includes(q.name) ? `${q.name}${n.startsWith(q.name) ? n.slice(q.name.length) : ', ' + n}` : `${q.name}, ${n}`) : n; },
+  truppRuf(t) { if (!t.fz) return t.name; const f = this.sim.F[t.fz]; const n = t.name.split(' ').at(-1), k = f ? TYPEN[f.typ].kurz : ''; return `${k === n ? '' : k} ${n}${f && f.trupps.length > 1 ? ', Trupp ' + (t.nr + 1) : ''}`.trim(); },
 
   /* ---------- Festgelaende: Zaun und Tore ---------- */
   _tore() {

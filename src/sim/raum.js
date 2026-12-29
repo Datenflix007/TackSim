@@ -7,7 +7,7 @@ import { fischgraet, masse } from './parken.js';
 import { STELLEN } from '../data/tafeln.js';
 
 /** Platzbedarf je Stelle in lokalen Metern [u0, v0, u1, v1] */
-export const MASS = { pa: [-10, -6, 9, 17], bhp: [-28, -13, 45, 13], uhs: [-7, -5, 7, 5], rmhp: [-20, -13, 20, 13], br: [-23, -15, 23, 15], dekon: [-11, -6, 18, 6], betreuung: [-8, -5, 8, 5], leuchtturm: [-8, -5, 8, 5], infopunkt: [-3, -3, 3, 3], krisenstab: [-9, -6, 9, 6], sandsack: [-8, -6, 8, 6], triage: [-7, -5, 7, 5], unterkunft: [-14, -8, 14, 8], verpflegung: [-8, -5, 8, 5], psnv: [-5, -4, 5, 4], hlp: [-13, -13, 13, 13], el: [-4, 0, 4, 6], eal: [-4, 0, 4, 6], tot: [-6, -4, 6, 4], aufenthalt: [-5, -3.5, 5, 3.5], presse: [-6, -4, 6, 4], sammel: [-7, -5, 7, 5] };
+export const MASS = { bus: [-6, -1.3, 6, 1.3], pa: [-10, -6, 9, 17], bhp: [-28, -13, 45, 13], uhs: [-7, -5, 7, 5], rmhp: [-20, -13, 20, 13], br: [-23, -15, 23, 15], dekon: [-11, -6, 18, 6], betreuung: [-8, -5, 8, 5], leuchtturm: [-8, -5, 8, 5], infopunkt: [-3, -3, 3, 3], krisenstab: [-9, -6, 9, 6], sandsack: [-8, -6, 8, 6], triage: [-7, -5, 7, 5], unterkunft: [-14, -8, 14, 8], verpflegung: [-8, -5, 8, 5], psnv: [-5, -4, 5, 4], hlp: [-13, -13, 13, 13], el: [-4, 0, 4, 6], eal: [-4, 0, 4, 6], tot: [-6, -4, 6, 4], aufenthalt: [-5, -3.5, 5, 3.5], presse: [-6, -4, 6, 4], sammel: [-7, -5, 7, 5] };
 /** Fahrzeuge duerfen in die Ladezone, aber nicht zwischen die Zelte */
 const FESTMASS = { ...MASS, bhp: [-28, -13, 28, 13], pa: [-10, -6, 9, 6] };
 const FEST = ['pa', 'bhp', 'uhs', 'dekon', 'betreuung', 'leuchtturm', 'sandsack', 'triage', 'unterkunft', 'verpflegung', 'aufenthalt']; const PARK = ['rmhp', 'br'];

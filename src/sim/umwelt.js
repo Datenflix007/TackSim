@@ -53,6 +53,12 @@ export const umwelt = {
     const U = UEBERREGIONAL.find((q) => q.id === id), l = this.L[lid]; if (!U || !l) return; if (this.ueberUnterwegs?.[id] > this.t) { this.melde('tipp', { text: `${U.name} ist bereits angefordert.` }); return; } (this.ueberUnterwegs ||= {})[id] = this.t + this.D(5400);
     const v = this.D(U.vorlauf * this.r.zw(0.85, 1.2) * (this.kstab('VL') ? 0.6 : 1)); this.plane(v, { tu: 'ueberDa', a: [id, lid, seite] }); (l.erwartet ||= []).push({ id, name: U.name, an: this.t + v }); this.sprich('Leitstelle', `${U.name} ist angefordert, Eintreffen in etwa ${Math.max(1, Math.round(v / 60))} Minuten.`, { rolle: 'lst', prio: 2 }); this.melde('stand');
   },
+  /** Stand einer Anforderung: frei, vorlauf, anfahrt, da oder gesperrt. zeit in Sekunden bis zum Eintreffen */
+  ueberStand(id, lid) {
+    const l = this.L[lid], U = UEBERREGIONAL.find((q) => q.id === id), weg = (x, y) => Math.hypot(x - l.x, y - l.y) * 1.35 / 13; const e = (l?.erwartet || []).find((q) => q.id === id); if (e) { this.randweg ??= (() => { const w = this.randwache(); return [w.x, w.y]; })(); return { k: 'vorlauf', zeit: Math.max(0, e.an - this.t) + weg(...this.randweg), text: 'angefordert, sammelt sich' }; }
+    const F = Object.values(this.F).filter((f) => f.verband === id && f.lage === lid), an = F.filter((f) => f.status === 3 || f.ab !== null); if (an.length) { const d = an.map((f) => weg(f.x, f.y)).sort((a, b) => a - b); return { k: 'anfahrt', zeit: d.at(-1), text: F.length > an.length ? `${F.length - an.length} von ${F.length} Fahrzeugen sind da` : `${F.length} Fahrzeuge auf der Anfahrt` }; }
+    if (F.length) return { k: 'da', text: `vor Ort mit ${F.length} ${F.length === 1 ? 'Fahrzeug' : 'Fahrzeugen'}` }; if (this.ueberUnterwegs?.[id] > this.t) return { k: 'weg', zeit: this.ueberUnterwegs[id] - this.t, text: 'schon eingesetzt, wieder verfügbar in' }; return { k: 'frei', zeit: this.D(U.vorlauf) };
+  },
   /** Gedachte Wache am Kartenrand, von der auswaertige Fahrzeuge kommen */
   randwache() {
     let w = this.wachen.find((q) => q.id === 'ueber');
@@ -60,7 +66,7 @@ export const umwelt = {
   },
   ueberDa(id, lid, seite) {
     const U = UEBERREGIONAL.find((q) => q.id === id), l = this.L[lid]; if (l) l.erwartet = (l.erwartet || []).filter((e) => e.id !== id); if (!l || l.status === 'beendet') return; const rw = this.randwache(), ea = seite != null && this.kats?.ea?.find((e) => e.nr === seite), zx = ea?.x ?? l.x, zy = ea?.y ?? l.y, ein = this.erreichbar(rw.x, rw.y, zx, zy) && seite == null ? null : this.randzufahrt(zx, zy);
-    const n = (this.ueberNr = (this.ueberNr || 0) + 1), ids = []; U.typen.forEach((t, i) => { const f = this.neuesFahrzeug(t, `Überörtlich ${n}/${i + 1}`, 'ueber'); if (f) { f.ueber = true; if (ein) { f.x = ein[0]; f.y = ein[1]; } ids.push(f.id); } }); const S = seite != null && this.kats ? this.eaStellen(seite) : []; this.alarmiere(ids, lid, { still: true }); ids.forEach((i, k) => { const f = this.F[i]; f.ab = 1 + k * 4; const zu = (id === 'bhp' && S.find((q) => q.typ === 'bhp')) || S.find((q) => q.typ === 'br'); if (zu) f.zuteilung = zu.id; }); this.sprich('Leitstelle', `${U.name} erreicht das Stadtgebiet und fährt den Bereitstellungsraum an.`, { rolle: 'lst', prio: 3 });
+    const n = (this.ueberNr = (this.ueberNr || 0) + 1), ids = []; U.typen.forEach((t, i) => { const f = this.neuesFahrzeug(t, `Überörtlich ${n}/${i + 1}`, 'ueber'); if (f) { f.ueber = true; f.verband = id; if (ein) { f.x = ein[0]; f.y = ein[1]; } ids.push(f.id); } }); const S = seite != null && this.kats ? this.eaStellen(seite) : []; this.alarmiere(ids, lid, { still: true }); ids.forEach((i, k) => { const f = this.F[i]; f.ab = 1 + k * 4; const zu = (id === 'bhp' && S.find((q) => q.typ === 'bhp')) || S.find((q) => q.typ === 'br'); if (zu) f.zuteilung = zu.id; }); this.sprich('Leitstelle', `${U.name} erreicht das Stadtgebiet und fährt den Bereitstellungsraum an.`, { rolle: 'lst', prio: 3 });
   },
 
   /* ---------- Endlosmodus ---------- */

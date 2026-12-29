@@ -19,7 +19,7 @@ export const EXTERN = {
   kvd: { name: 'Ärztlicher Bereitschaftsdienst', typ: 'KVD', text: 'Leichenschau und Totenschein bei natürlichem Tod', vorlauf: 1500, sek: 600 },
   werke: { name: 'Stadtwerke', typ: 'STADTWERKE', text: 'Stellen Strom, Gas oder Wasser ab', vorlauf: 900, sek: 420 },
   bauhof: { name: 'Bauhof', typ: 'BAUHOF', text: 'Sperrmaterial, Sand und Räumgerät', vorlauf: 1100, sek: 480 },
-  bus: { name: 'Linienbus', typ: 'BUS', text: 'Warmer Aufenthaltsraum für 50 Betroffene', vorlauf: 700, sek: 0 },
+  bus: { name: 'Linienbus', typ: 'BUS', text: 'Warmer Raum für 50 Betroffene oder zum Versorgen von Leichtverletzten', vorlauf: 700, sek: 0 },
 };
 const WRACK = ['pkw', 'lkw', 'bus', 'krad', 'traktor'];
 const streu = (s) => { let h = 7; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h ^ (h >>> 13)) >>> 0) % 1000 / 1000; };
@@ -78,7 +78,7 @@ export const logistik = {
   externDa(k, lid) {
     const E = EXTERN[k], l = this.L[lid]; if (l) l.erwartet = (l.erwartet || []).filter((e) => e.id !== 'x' + k); if (!l || l.status === 'beendet') return; this.randwache(); const n = (this.externNr = (this.externNr || 0) + 1); const f = this.neuesFahrzeug(E.typ, `${E.name} ${n}`, 'ueber'); f.ueber = true; f.extern = k; f.signal = 0; f.signalFest = true; f.lage = lid; f.status = 3; f.tank = 1; this.losfahren(f);
   },
-  externAngekommen(f) { const E = EXTERN[f.extern]; f.status = 4; const l = this.L[f.lage]; if (!l) return this.heim(f); if (f.extern === 'bus') { l.busse = (l.busse || 0) + 1; l.extern.bus = 0; this.sprich(f.ruf, 'Bus steht bereit, Türen sind offen, Heizung läuft.', { prio: 1, x: f.x, y: f.y }); return; } f.pause = { art: 'extern', bis: this.t + this.D(E.sek), txt: { abschlepp: 'lädt auf', bestatter: 'übernimmt Verstorbene', kvd: 'führt Leichenschau durch', werke: 'stellt Versorgung ab', bauhof: 'baut Absperrung auf' }[f.extern] }; },
+  externAngekommen(f) { const E = EXTERN[f.extern]; f.status = 4; const l = this.L[f.lage]; if (!l) return this.heim(f); if (f.extern === 'bus') { l.busse = (l.busse || 0) + 1; (l.extern ||= {}).bus = 0; this.busStelle(f, l); this.sprich(f.ruf, 'Bus steht bereit, Türen sind offen, Heizung läuft.', { prio: 1, x: f.x, y: f.y }); return; } f.pause = { art: 'extern', bis: this.t + this.D(E.sek), txt: { abschlepp: 'lädt auf', bestatter: 'übernimmt Verstorbene', kvd: 'führt Leichenschau durch', werke: 'stellt Versorgung ab', bauhof: 'baut Absperrung auf' }[f.extern] }; },
   externFertig(f) {
     const l = this.L[f.lage], k = f.extern; f.pause = null; const fertig = () => { if (l?.extern) l.extern[k] = 0; this.heim(f); }; if (!l) return fertig();
     if (k === 'bestatter') { const T = this.offeneTote(l); if (T.length && !(f.gewartet > 3)) { f.gewartet = (f.gewartet || 0) + 1; f.pause = { art: 'extern', bis: this.t + this.D(420), txt: 'wartet auf Freigabe' }; if (f.gewartet === 1) this.sprich(f.ruf, 'Die Leiche ist noch nicht freigegeben, wir warten.', { prio: 1 }); return; } const n = this.bestattet(l.id); this.sprich(f.ruf, n ? 'Überführung läuft, wir verlassen die Einsatzstelle.' : 'Es ist noch nichts freigegeben. Wir fahren zurück, bitte nach der Freigabe erneut verständigen.', { prio: n ? 0 : 1 }); }

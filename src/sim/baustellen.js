@@ -1,0 +1,28 @@
+// Baustellen: halbseitige Sperrungen mit Baustellenampel, einzelne Vollsperrungen und eingeruestete Haeuser. Sie kosten auf der
+// Anfahrt Zeit, stehen im Weg und sind selbst Unfallstellen. Lage und Zahl wuerfelt jedes Spiel neu, Haeufigkeiten sind Annahmen.
+import { abst, mitte } from '../karte/geo.js';
+const GRUND = ['Leitungsbau', 'Fahrbahnerneuerung', 'Glasfaserausbau', 'Kanalsanierung', 'Fernwärmeleitung'];
+export const baustellen = {
+  baustellenTick() {
+    if (this.baustelle || this.planung || this.veranst || this.kats || this.ohneBaustellen || this.szenario?.anleitung) return this.baustelle && this.t % 5 < 1 ? this.baustellenRisiko() : undefined; const B = this.baustelle = [], g = this.graph, mitteW = this.wachen.filter((w) => !w.extern), nahW = (x, y) => mitteW.some((w) => Math.hypot(w.x - x, w.y - y) < 60);
+    const K = g.ka.map((k, e) => ({ k, e })).filter(({ k }) => ['haupt', 'neben', 'wohn'].includes(k.typ) && !k.bruecke && k.l > 26 && g.netz[k.a] === g.haupt); if (!K.length) return; const frei = (x, y) => !B.some((b) => Math.hypot(b.x - x, b.y - y) < 260) && !nahW(x, y) && !Object.values(this.L).some((l) => Math.hypot(l.x - x, l.y - y) < 90) && !this.zugNetz().bue.some((b) => Math.hypot(b.x - x, b.y - y) < 60);
+    const soll = Math.max(2, Math.min(9, Math.round(g.ka.length / 420))); for (let i = 0; i < 200 && B.length < soll; i++) { const { k, e } = K[Math.floor(this.rp() * K.length)]; if (B.length % 4 !== 3 && k.typ === 'wohn' && this.rp() < 0.7) continue; const a = g.kn[k.a], b = g.kn[k.b], x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; if (!frei(x, y)) continue; const voll = B.length % 4 === 3; if (voll && !this._umweg(e)) continue; B.push({ id: this.id('u'), typ: voll ? 'voll' : 'halb', x, y, w: Math.atan2(b[1] - a[1], b[0] - a[0]), l: Math.min(voll ? 22 : 40, k.l - 6), br: { haupt: 9, neben: 7.5, wohn: 6 }[k.typ], seite: this.rp() < 0.5 ? 1 : -1, e, strasse: k.name || 'Ortsstraße', grund: GRUND[Math.floor(this.rp() * GRUND.length)] }); if (voll) g.sperr.add(e); }
+    const H = this.karte.gebaeude, n = H.length ? Math.max(1, Math.round(soll / 2)) : 0; for (let i = 0; i < 120 && B.filter((b) => b.typ === 'haus').length < n; i++) { const j = Math.floor(this.rp() * H.length), h = H[j]; if (!['wohn', 'gewerbe', 'oeffentlich'].includes(h.typ) || h.pkt.length !== 4) continue; const m = mitte(h.pkt); if (!frei(...m)) continue; const f = g.fang(m[0], m[1]); if (!f || f.d > 30) continue; B.push({ id: this.id('u'), typ: 'haus', geb: j, x: m[0], y: m[1], sx: f.x, sy: f.y, w: Math.atan2(h.pkt[1][1] - h.pkt[0][1], h.pkt[1][0] - h.pkt[0][0]), l: 16, strasse: g.ka[f.e].name || 'Ortsstraße', grund: 'Dachsanierung mit Gerüst' }); }
+  },
+  /** Gibt es an dieser Strasse vorbei einen kurzen Umweg? */
+  _umweg(e) { const g = this.graph, k = g.ka[e], a = g.kn[k.a], b = g.kn[k.b]; if (g.adj[k.a].length < 2 || g.adj[k.b].length < 2) return false; const hatte = g.sperr.has(e); g.sperr.add(e); const R = g.route(a, b); if (!hatte) g.sperr.delete(e); let s = 0; for (let i = 1; i < R.pkt.length; i++) s += abst(R.pkt[i - 1], R.pkt[i]); return s > k.l + 20 && s < 900; },
+  baustellenLaden() { for (const b of this.baustelle || []) if (b.typ === 'voll') this.graph.sperr.add(b.e); },
+  baustelleBei(x, y, r = 0) { return (this.baustelle || []).find((b) => Math.hypot(b.x - x, b.y - y) < b.l / 2 + 8 + r) || null; },
+  /** Tempo im Baustellenbereich. Wer blockierte Gegenrichtung hat, wartet kurz an der Engstelle */
+  baustellenTempo(f, v) {
+    if (!this.baustelle?.length || v < 3) return v; const b = this.baustelleBei(f.x, f.y, 26); if (!b) { if (f.bauStelle) f.bauStelle = null; return v; } const sosi = [3, 7].includes(f.status) && (f.signal ?? 3) > 1; if (b.typ === 'haus') return Math.min(v, sosi ? 8 : 6.5); const d = Math.hypot(b.x - f.x, b.y - f.y) - b.l / 2;
+    if (f.bauStelle !== b.id && d < 12) { f.bauStelle = b.id; f.bauBis = this.t + (b.typ === 'voll' ? 14 : this.verkehrsdichte() * (sosi ? 9 : 24)); if (b.typ === 'voll' && f.status === 3) this.sprich(f.ruf, `${b.strasse} ist wegen ${b.grund} voll gesperrt, wir müssen uns durch die Baustelle tasten.`, { prio: 1, x: f.x, y: f.y, lage: f.lage }); }
+    if (f.bauBis > this.t && d < 9 && d > 0) return 0.6; return Math.min(v, d > 6 ? 8 : b.typ === 'voll' ? 2.4 : sosi ? 5.5 : 4.5);
+  },
+  /** Einsatz direkt an einer Baustelle: enger Zugang, und wer im Dunkeln arbeitet, kann stuerzen */
+  baustellenRisiko() {
+    for (const l of Object.values(this.L)) { if (l.status !== 'aktiv' || !l.eintreffen || ['sanfall', 'wachdienst', 'kats'].includes(l.art)) continue; if (l.bauNah === undefined) { const b = this.baustelleBei(l.x, l.y, 14); l.bauNah = b?.id || null; if (b) this.sprich(this.F[l.erste]?.ruf || 'Einsatzstelle', b.typ === 'haus' ? 'Das Haus ist eingerüstet, davor liegt Baumaterial. Zugang nur von einer Seite, alles dauert länger.' : `Direkt an der Einsatzstelle ist eine Baustelle, ${b.grund}. Vorsicht an der offenen Grube.`, { prio: 2, x: l.x, y: l.y, lage: l.id }); }
+      if (!l.bauNah || l.bauSturz || this.mikro < 2 || l.art === 'rd') continue; const T = Object.values(this.T).filter((t) => t.lage === l.id && !t.im && ['fw', 'san', 'thw', 'pol'].includes(t.art)); if (T.length && this.rp() < 0.0005 * T.length * (this.dunkel > 0.5 ? 2.5 : 1)) { l.bauSturz = this.t; const t = T[Math.floor(this.rp() * T.length)]; this.brich(t); t.fest = true; this.gib(t, { art: 'kurz', s: [{ w: 420, txt: 'nach Sturz an der Baustelle, wird versorgt' }] }); this.sprich(t.name, 'Eine Kraft ist an der Baustelle umgeknickt und gestürzt. Nichts Ernstes, wird vor Ort versorgt. Der Trupp fällt kurz aus.', { prio: 3, dringend: true, x: t.x, y: t.y, lage: l.id }); } }
+  },
+  baustellenBremse(l) { return l.bauNah ? 1.15 : 1; },
+};

@@ -1,6 +1,6 @@
 {
   "name": "tacksim",
-  "version": "5.1.0",
+  "version": "5.2.0",
   "description": "TackSim – Strategiespiel rund um kleine und große Einsatzlagen",
   "type": "module",
   "private": true,
@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test",
-    "stadt": "node tools/stadt-erzeugen.mjs",
+    "stadt": "node tools/stadt-erzeugen.mjs && node tools/west.mjs",
     "zeichen": "node tools/zeichen-export.mjs",
     "build": "node tools/build.mjs"
   },

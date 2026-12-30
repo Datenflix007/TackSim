@@ -6,6 +6,9 @@ import { TYPEN, staerke } from '../data/fahrzeuge.js';
 import { FALL } from '../data/tafeln.js';
 /** Behandlungsbereiche des BHP 50 zwischen Eingangssichtung (links) und Ausgangssichtung (rechts) */
 export const BHPZONE = [{ sk: 1, name: 'I, Teil 1', u: -14, v: -7.6 }, { sk: 1, name: 'I, Teil 2', u: 0, v: -7.6 }, { sk: 4, name: 'IV', u: 14, v: -7.6 }, { sk: 2, name: 'II', u: -14, v: 7.6 }, { sk: 3, name: 'III, Teil 1', u: 0, v: 7.6 }, { sk: 3, name: 'III, Teil 2', u: 14, v: 7.6 }];
+/** Tragegestelle je Bereich, zusammen genau fuenfzig. Der BHP 20 nutzt drei Zelte */
+export const BHPBETT = [8, 8, 6, 10, 9, 9], BHPBETT20 = [6, 0, 0, 7, 7, 0];
+export const bhpBetten = (s) => s.betten === 20 ? BHPBETT20 : BHPBETT;
 const ZONEN = { 1: [0, 1, 2], 2: [3, 1, 2], 3: [4, 5, 3], 4: [2, 1] }; const PAFOLGE = { 1: [5, 6, 7, 8, 9, 0, 1, 2, 3, 4], 2: [4, 3, 2, 1, 0, 9, 8, 7, 6, 5], 4: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] };
 const REIHE = { bhp: 12, el: 8, eal: 5, triage: 4, pa: 5, dekon: 4, unterkunft: 6, betreuung: 4, verpflegung: 4 };
 const RAND = { bhp: [13, 13], el: [0, 6], eal: [0, 6], triage: [5, 5], pa: [6, 6], dekon: [6, 6], unterkunft: [8, 8], betreuung: [5, 5], verpflegung: [5, 5] };
@@ -13,17 +16,18 @@ export const ordnung = {
   /* ---------- Bettenplan ---------- */
   /** Platznummer → Lage im Plan [u, v, Drehung, sitzt] */
   bettOrt(s, i) {
-    if (s.typ === 'bhp') { const z = BHPZONE[Math.min(5, Math.floor(i / 18))], k = i % 18; return [z.u + (k % 6 - 2.5) * 2.05, z.v + (Math.floor(k / 6) - 1) * 2.95, Math.PI / 2, false]; }
+    /* Fischgraete: zwei Reihen schraeg zur Mittelgasse des Zeltes, daneben passt eine Fahrtrage */
+    if (s.typ === 'bhp') { const n = Math.min(5, Math.floor(i / 12)), z = BHPZONE[n], k = i % 12, R = Math.ceil(BHPBETT[n] / 2), unten = k >= R; return [z.u + (k % R - (R - 1) / 2) * 2.45, z.v + (unten ? 2.9 : -2.9), unten ? Math.PI / 2 - 0.62 : 0.62 - Math.PI / 2, false]; }
     if (i >= 100) { const k = i - 100, m = Math.floor(k / 16), q = k % 16; return [3.9 + (q % 4) * 1.15, [-4, -2.4, 2.4, 4][Math.floor(q / 4)] + m * 11, (q * 1.7) % 6, true]; }
     const m = Math.floor(i / 10), k = i % 10, oben = k < 5; return [-6.2 + (k % 5) * 1.95, (oben ? -3.1 : 3.1) + m * 11, oben ? -Math.PI / 2 : Math.PI / 2, false];
   },
   /** Naechster freier Platz fuer eine Sichtungskategorie, je Bereich der Reihe nach */
   freiesBett(s, sk, ausser) {
-    const b = new Set(); for (const id in this.P) { const q = this.P[id]; if (q.stelle === s.id && q.ort === 'platz' && q !== ausser && q.platz != null) b.add(q.platz); } if (s.typ === 'bhp') { for (const z of [...(ZONEN[sk] || ZONEN[3]), 0, 1, 2, 3, 4, 5]) for (let k = 0; k < 18; k++) if (!b.has(z * 18 + k)) return z * 18 + k; return 107; }
+    const b = new Set(); for (const id in this.P) { const q = this.P[id]; if (q.stelle === s.id && q.ort === 'platz' && q !== ausser && q.platz != null) b.add(q.platz); if (q !== ausser && q.ort === 'getragen' && q.bett?.[0] === s.id) b.add(q.bett[1]); } if (s.typ === 'bhp') { for (const z of [...(ZONEN[sk] || ZONEN[3]), 0, 1, 2, 3, 4, 5]) for (let k = 0; k < bhpBetten(s)[z]; k++) if (!b.has(z * 12 + k)) return z * 12 + k; return 0; }
     if (sk === 3) for (let i = 100; i < 200; i++) if (!b.has(i)) return i; for (let m = 0; m < 9; m++) for (const k of PAFOLGE[sk] || PAFOLGE[2]) if (!b.has(m * 10 + k)) return m * 10 + k; return 0;
   },
   /** Bereich je Patient fuer Anzeige und Funk */
-  bereichName(s, i) { return s.typ === 'bhp' && i != null ? 'SK ' + BHPZONE[Math.min(5, Math.floor(i / 18))].name : ''; },
+  bereichName(s, i) { return s.typ === 'bhp' && i != null ? 'SK ' + BHPZONE[Math.min(5, Math.floor(i / 12))].name : ''; },
 
   /* ---------- Ladezone am Ausgang ---------- */
   /** Passt hier ein Fahrzeug hin, und kommt es wieder weg? */
@@ -43,7 +47,7 @@ export const ordnung = {
   /* ---------- Stellreihen fuer Betriebsfahrzeuge ---------- */
   /** Senkrecht geparkt neben der Stelle, Bug nach aussen */
   reihenplatz(s, f) {
-    const n = REIHE[s.typ]; if (!n || s.geb !== undefined || this.typ(f).luft) return null; const R = RAND[s.typ], lang = this.typ(f).l > 8.4; const b = new Set(Object.values(this.F).filter((q) => q !== f && q.stelle === s.id && q.slot).map((q) => q.slot.n)); for (const seite of s.typ === 'el' || s.typ === 'eal' ? [1, -1] : [-1, 1]) for (let i = 0; i < n; i++) { const k = 2000 + (seite > 0 ? 100 : 0) + i; if (b.has(k)) continue; const u = (i - (n - 1) / 2) * 4.4, l = this.typ(f).l, r = (seite < 0 ? R[0] : R[1]) + 2.6 + l / 2; const [x, y] = this.lokal(s, u, seite * r), [gx, gy] = this.lokal(s, u, seite * (r + l / 2 + 4.5)), w = s.w + seite * Math.PI / 2; if (!this.platzFrei(s, x, y, w, gx, gy, l) || this.belegt(x, y, f.id)) continue; if (s.typ === 'bhp' && s.lade?.some((p) => Math.hypot(p.x - x, p.y - y) < 7)) continue; void lang; return { x, y, w, gx, gy, e: this.lokal(s, u, seite * (r + l / 2 + 6)), n: k }; } return null;
+    const n = REIHE[s.typ]; if (!n || s.geb !== undefined || this.typ(f).luft) return null; const R = RAND[s.typ], lang = this.typ(f).l > 8.4; const b = new Set(Object.values(this.F).filter((q) => q !== f && q.stelle === s.id && q.slot).map((q) => q.slot.n)); for (const seite of s.typ === 'el' || s.typ === 'eal' ? [1, -1] : [-1, 1]) for (let i = 0; i < n; i++) { const k = 2000 + (seite > 0 ? 100 : 0) + i; if (b.has(k)) continue; const u = (i - (n - 1) / 2) * 4.4, l = this.typ(f).l, r = (seite < 0 ? R[0] : R[1]) + 2.6 + l / 2 + (f.typ === 'WLF_MANV' ? 9 : 0); const [x, y] = this.lokal(s, u, seite * r), [gx, gy] = this.lokal(s, u, seite * (r + l / 2 + 4.5)), w = s.w + seite * Math.PI / 2; if (!this.platzFrei(s, x, y, w, gx, gy, l) || this.belegt(x, y, f.id)) continue; if (s.typ === 'bhp' && s.lade?.some((p) => Math.hypot(p.x - x, p.y - y) < 7)) continue; void lang; return { x, y, w, gx, gy, e: this.lokal(s, u, seite * (r + l / 2 + 6)), n: k }; } return null;
   },
   nimmReihe(f, s) { const p = this.reihenplatz(s, f); if (!p) return null; f.stelle = s.id; f.slot = p; return p; },
   /** Flaeche nur fuer Fuehrungsfahrzeuge in der Naehe der Einsatzleitung */

@@ -18,7 +18,7 @@ export const funktionen = {
   elwOrt(f, u, v) { const c = Math.cos(f.w), s = Math.sin(f.w); return [f.x + u * c - v * s, f.y + u * s + v * c]; },
   fuehrenBedarf(l, s, add) {
     const elw = this.elwOffen(l), da = this.arbeitend('fuehren', 'stelle', s.id); const tu = (i) => () => { if (elw && s.typ === 'el') { const q = i ? ELW2.stab[(i * 2) % 6] : ELW2.chef; return { art: 'fuehren', stelle: s.id, elw: elw.id, s: [{ g: this.elwOrt(elw, 3.4, 2.9) }, { g: this.elwOrt(elw, q[0], q[1]), direkt: true }, { dauer: 1, txt: i ? 'Stabsarbeit im ELW 2' : 'Einsatzleitung im ELW 2' }] }; } return { art: 'fuehren', stelle: s.id, s: [{ g: { s: s.id, u: this.r.zw(-3, 3), v: s.elFz ? 3.7 : 3 } }, { dauer: 1, txt: 'Führung' }] }; };
-    const andere = Object.values(this.F).some((f) => f.lage === l.id && f.typ !== 'ORGL' && f.status === 4 && f.trupps.some((i) => this.T[i].art === 'fuehr')); const n = elw && s.typ === 'el' ? 3 : 2; for (let i = da; i < n; i++) add({ prio: i ? 8.2 : 10, x: s.x, y: s.y, wer: ['fuehr'], max: 1, nur: (t) => i || !andere || this.F[t.fz]?.typ !== 'ORGL', tu: tu(i) }, 'fuehren', s.id);
+    const andere = Object.values(this.F).some((f) => f.lage === l.id && f.typ !== 'ORGL' && f.status === 4 && f.trupps.some((i) => this.T[i].art === 'fuehr')); const n = elw && s.typ === 'el' ? 5 : 2; for (let i = da; i < n; i++) add({ prio: i ? 8.2 : 10, x: s.x, y: s.y, wer: ['fuehr'], max: 1, nur: (t) => i > 2 ? t.fz === elw.id : i || !andere || this.F[t.fz]?.typ !== 'ORGL', tu: tu(i) }, 'fuehren', s.id);
   },
   /** Leitungsfunktionen, die ein eigener Kopf ausfuellt */
   leitBedarf(l, S, add) {

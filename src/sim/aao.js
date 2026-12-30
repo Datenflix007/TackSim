@@ -1,0 +1,28 @@
+// Alarm- und Ausrueckeordnung: je Stichwort die Fahrzeuge der ersten Welle, vom Spielenden aenderbar. Dazu die Anforderung
+// einzelner Fahrzeugtypen aus dem Landkreis und, wenn dort nichts frei ist, aus den Nachbarkreisen.
+import { TYPEN } from '../data/fahrzeuge.js';
+import { VORLAGEN, MUSTER, ALARMTYPEN } from '../data/szenarien.js';
+/** Synonyme fuer die Suche nach Fahrzeugen */
+const SUCHWORT = { ELW: 'einsatzleitwagen führung', HLF: 'löschfahrzeug hilfeleistung', LF: 'löschfahrzeug', TLF: 'tanklöschfahrzeug wasser', DLK: 'drehleiter hubrettung', RTW: 'rettungswagen transport', KTW: 'krankenwagen transport', NEF: 'notarzt arzt', RW: 'rüstwagen hilfeleistung', GWSAN: 'sanität patientenablage seg', WLF: 'wechsellader abrollbehälter container', RTH: 'hubschrauber', ITH: 'hubschrauber intensiv', ELWSAN: 'einsatzleitwagen sanität führung orgl san', FWK: 'kran', GKW: 'thw bergung', FKH: 'küche verpflegung essen', KIT: 'psnv seelsorge krise', HUND: 'suche rettungshunde', DEKONP: 'dekontamination cbrn', GWG: 'gefahrgut cbrn chemie', SW: 'schlauch wasserversorgung', NEA: 'strom notstrom aggregat', LMK: 'licht beleuchtung' };
+export const NICHTAAO = (typ) => TYPEN[typ].org === 'ext';
+export const suchtext = (typ) => { const T = TYPEN[typ]; return [typ, T.name, T.kurz, ...Object.keys(SUCHWORT).filter((k) => typ.startsWith(k)).map((k) => SUCHWORT[k]), { fw: 'feuerwehr', thw: 'thw', hiorg: 'rettungsdienst sanität', pol: 'polizei' }[T.org] || ''].join(' ').toLowerCase(); };
+/** Alle Wortteile muessen vorkommen; Leerzeichen und Bindestriche zaehlen nicht: „ELW San“ findet ELW-San */
+export const passtSuche = (typ, q) => { const t = suchtext(typ), eng = t.replace(/[\s-]/g, ''); const w = String(q || '').toLowerCase().trim(); return !w || eng.includes(w.replace(/[\s-]/g, '')) || w.split(/\s+/).every((s) => t.includes(s)); };
+/** Stichworte mit ihrer Vorgabe, sortiert nach Gruppen */
+export function aaoListe() { const G = new Map([['RD 1', ['RTW']], ['RD 2 mit Notarzt', ['RTW', 'NEF']]].map(([k, a]) => [k, { stichwort: k, name: 'Medizinischer Notfall', gruppe: 'Rettungsdienst', aao: a }])); for (const v of [...Object.values(VORLAGEN), ...Object.values(MUSTER)]) { const aao = typeof v.aao === 'string' ? ALARMTYPEN[v.aao] : v.aao; if (!Array.isArray(aao) || G.has(v.stichwort)) continue; G.set(v.stichwort, { stichwort: v.stichwort, name: v.name, gruppe: v.gruppe || 'Sonstige', aao }); } return [...G.values()].sort((a, b) => a.gruppe.localeCompare(b.gruppe, 'de') || a.stichwort.localeCompare(b.stichwort, 'de')); }
+export const aao = {
+  aaoFuer(stichwort, std) { const a = this.aao && Object.hasOwn(this.aao, stichwort) ? this.aao[stichwort] : null; return a ? [...a] : std; },
+  /** typen null stellt die Vorgabe wieder her */
+  setzeAao(stichwort, typen) { const k = String(stichwort).slice(0, 80); if (['__proto__', 'constructor'].includes(k)) return; this.aao = { ...(this.aao || {}) }; if (!typen) delete this.aao[k]; else this.aao[k] = typen.filter((t) => Object.hasOwn(TYPEN, t) && !NICHTAAO(t)).slice(0, 80); this.melde('stand'); },
+  ladeAao(o) { this.aao = {}; for (const k in o || {}) if (Array.isArray(o[k])) this.setzeAao(k, o[k]); },
+  /** Was gibt es von diesem Typ? */
+  typStand(typ, lid) { const l = this.L[lid], F = Object.values(this.F).filter((f) => f.typ === typ), frei = this.verfuegbar(typ).filter((f) => f.ab === null); const wege = l ? frei.map((f) => (this.D(f.status === 1 ? 0 : this.wachen.find((q) => q.id === f.wache)?.verzug || 0)) + Math.hypot(f.x - l.x, f.y - l.y) * 1.35 / 13).sort((a, b) => a - b) : []; return { da: F.length, frei: frei.length, zeit: wege[0] ?? null, hier: F.filter((f) => f.lage === lid && f.status !== 2).length, ueber: this.D(TYPEN[typ].luft ? 700 : 1500) }; },
+  /** Genau diese Typen, ohne Ersatz. Was im Kreis fehlt, kommt aus den Nachbarkreisen */
+  fordereTypen(lid, typen, direkt) {
+    const l = this.L[lid]; if (!l || !Array.isArray(typen)) return; const ids = [], fern = []; for (const typ of typen.slice(0, 40)) { if (!Object.hasOwn(TYPEN, typ) || NICHTAAO(typ)) continue; const f = this.verfuegbar(typ).filter((q) => q.ab === null && !ids.includes(q.id) && !(q.veranst && !this.imVeranst(l.x, l.y))).sort((a, b) => Math.hypot(a.x - l.x, a.y - l.y) - Math.hypot(b.x - l.x, b.y - l.y))[0]; if (f) ids.push(f.id); else fern.push(typ); }
+    if (ids.length) { if (direkt) this.alarmiere(ids, lid); else this.fordereNach(ids, lid); }
+    for (const typ of fern) { const v = this.D((TYPEN[typ].luft ? 700 : 1500) * (0.85 + this.rp() * 0.35)), id = 'n' + this.id('e'); this.plane(v, { tu: 'nachbarDa', a: [typ, lid, id] }); (l.erwartet ||= []).push({ id, name: `${TYPEN[typ].kurz} aus dem Nachbarkreis`, an: this.t + v }); }
+    if (fern.length) this.sprich('Leitstelle', `${fern.map((t) => TYPEN[t].kurz).join(', ')}: im Kreis nichts mehr frei. Der Nachbarkreis schickt ${fern.length > 1 ? 'die Fahrzeuge' : 'ein Fahrzeug'}, etwa ${Math.max(1, Math.round(this.D(1500) / 60))} Minuten Vorlauf.`, { rolle: 'lst', prio: 2, lage: lid }); this.melde('stand');
+  },
+  nachbarDa(typ, lid, id) { const l = this.L[lid]; if (l) l.erwartet = (l.erwartet || []).filter((e) => e.id !== id); if (!l || l.status === 'beendet') return; const w = this.randwache(), ein = this.erreichbar(w.x, w.y, l.x, l.y) ? null : this.randzufahrt(l.x, l.y), n = (this.ueberNr = (this.ueberNr || 0) + 1), f = this.neuesFahrzeug(typ, `Nachbarkreis ${n}/1`, 'ueber'); if (!f) return; f.ueber = true; f.verband = 'einzeln' + n; if (ein) { f.x = ein[0]; f.y = ein[1]; } this.alarmiere([f.id], lid, { still: true }); f.ab = 1; this.sprich('Leitstelle', `${TYPEN[typ].name} aus dem Nachbarkreis ist im Kreisgebiet und fährt an.`, { rolle: 'lst', prio: 1, lage: lid }); },
+};

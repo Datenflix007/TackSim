@@ -29,6 +29,8 @@ Meter relativ zum Kartenursprung, **x nach Osten, y nach Süden** (Bildschirmric
 
 Optional `hoehen: { basis, berge: [[x, y, Radius, Höhe], …] }`. `src/karte/relief.js` rechnet daraus Höhe, Steigung, Höhenlinien und Schummerung. Fahrzeuge werden ab 5 % Steigung langsamer. Das Umland von Auenstadt kommt aus `tools/umland.mjs` und wird nach der Stadt angehängt, damit deren Bebauung gleich bleibt.
 
+Freiwillig: `hydranten` als `[x, y, art, nennweite]` mit Art `u` Unterflur, `o` Überflur, `s` Saugstelle, und `bahnuebergaenge` als `[x, y]`. Auenstadt entsteht in zwei Schritten: `tools/stadt-erzeugen.mjs` baut den Osten, `tools/west.mjs` hängt die Westhälfte an und erweitert den Bahnhof.
+
 ## Patient
 `befund` ist die Grundlage für mSTaRT:
 `{gehfaehig:bool, atmung:bool, atmungNachFreimachen:bool, af:int, radialis:bool, rekap:number, spritzendeBlutung:bool, befolgtAnweisungen:bool, stridor:bool, toedlicheVerletzung:bool}`
@@ -118,6 +120,28 @@ Hinter Sperren bestimmt `_auswege` die abgeschnittenen Straßenstücke (`tasche`
 
 ## Patientenkette und Verstorbene (`kette.js`)
 Solange ein Behandlungsplatz entsteht, baut sich die Ablage nur nach Rückfrage aus (`darfAusbau`). `bergungOffen` fragt nach der Totenablage erst, wenn draußen niemand mehr lebend wartet. `l.spusi` hält den Stand der Spurensicherung.
+
+## Aufbau in Stufen (`aufbau.js`, `src/ui/szene-ordnung.js`)
+- `baustand(s)` sagt, ob gerade die Ersteinrichtung (`bau`) oder die nächste Stufe (`ausbau`) möglich ist. Material holt jeder Trupp einzeln: `matAnstehen` → `matHaben` → `matStellen`. Erst wächst `s.bau` bis 0,4 mit den Zelthüllen, danach mit der Einrichtung.
+- `s.betten === 20` kennzeichnet den BHP 20 aus dem GW-San. Trifft der AB-MANV ein, wird er auf 50 erweitert. `f.abroll` (0 bis 1) ist der abgesetzte Behälter.
+- Platznummern am Behandlungsplatz: `Zone * 12 + k`, Zahl je Zone in `BHPBETT` und `BHPBETT20`.
+- `s.schlange` enthält die Tragetrupps am Eingang. Höchstens vier sind gleichzeitig unterwegs (`ZUG`). `p.bett` reserviert den zugewiesenen Platz.
+- `l.ablage` ist die Ablagestelle der Feuerwehr. Steht nach etwa 15 Minuten keine Stelle des Rettungsdienstes, wird direkt von dort gefahren.
+- Annahmen: Anzahl der Handgriffe, Ausgabezeit, Reihenfolge der Zelte, vier Trupps im Zulauf.
+
+## Gebietsabsicherung (`gebiet.js`, `src/ui/gebiet-ansicht.js`)
+
+- Gast auf einer Wache: `f.wache` zeigt auf die fremde Wache, `f.heimat` auf die eigene. Raum ohne Einsatz: `sim.gebiete`, das Fahrzeug trägt `f.gbr` und `f.standort` und bleibt in Status 1.
+- Annahmen: Zahl der Plätze (4 und 10), höchstens drei Räume, besetzte Gastfahrzeuge rücken in höchstens 75 Sekunden aus.
+
+## Bahn und Baustellen (`zugverkehr.js`, `baustellen.js`, `src/ui/szene-bahn.js`)
+- `zugNetz()` setzt Strecken, Übergänge und Halte allein aus der Karte zusammen. Kreuzungen mit `bruecke` zählen nicht. In OpenStreetMap-Karten gelten nur Punkte mit `railway=level_crossing`.
+- Gespeichert werden `zuege`, `schranken` und `baustelle`. Fahrzeuge kennen die Übergänge ihrer Route aus `w.bue`.
+- `l.gleis.st`: `frei` → `angefragt` → `gesperrt` → `geerdet`. Bis zur Erdung arbeiten die Kräfte langsamer.
+- Annahmen: Zugtakt, Geschwindigkeiten, Schließzeiten, Vorlauf des Notfallmanagers, Zahl der Baustellen.
+
+## Alarm- und Ausrückeordnung (`aao.js`, `src/ui/aao-ansicht.js`)
+- `sim.aao` enthält nur Abweichungen, Schlüssel ist das Stichwort. Der Browser merkt sie sich unter `werte/aao`. Typen ohne freies Fahrzeug kommen als `nachbarDa` aus dem Nachbarkreis.
 
 ## Licht, Wasser, Ton (`src/ui/szene-licht.js`, `szene-wasser.js`, `ton.js`, `klangbild.js`)
 Sondersignale leuchten nach der Nachtabdeckung additiv, `signalLicht` entscheidet über Blau, Gelb oder nichts. `lichtfeld` schneidet Licht an der ersten Hauswand ab, je Fahrzeug zwischengespeichert. `unterFahrbahn` blendet Fahrzeuge unter Brückenplatten aus. Pfützen und Schaum liegen in `this.nass` und wirken nicht zurück. Sprüche verfallen nach `VERFALL`, damit der Ton nicht hinter den Text fällt. Hörner sind vorgerechnete Schleifen (`schleife`).

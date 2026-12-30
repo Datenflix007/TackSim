@@ -17,7 +17,7 @@ export const rueckbau = {
   },
   rueckbauLaeuft(l) { return Object.values(this.S).some((s) => s.lage === l.id && s.status === 'rueckbau'); },
   /** Muessen die Kraefte noch warten? Frage offen oder Abbau im Gang */
-  rueckbauOffen(l) { return this.rueckbauLaeuft(l) || l.rueckbau === 'frage' || (l.rueckbau !== 'bleibt' && this.rueckbaubar(l).length > 0); },
+  rueckbauOffen(l) { if (this.mikro > 1 && this.schlaucheOffen(l).length && Object.values(this.T).some((t) => t.lage === l.id && !t.im && t.art === 'fw')) { l.schlauchSeit ??= this.t; if (this.t - l.schlauchSeit < this.D(1800)) return true; } return this.rueckbauLaeuft(l) || l.rueckbau === 'frage' || (l.rueckbau !== 'bleibt' && this.rueckbaubar(l).length > 0); },
   /** Anordnung der Einsatzleitung, fuer eine Stelle oder fuer alle, die frei sind */
   ordneRueckbau(lid, sid) {
     const l = this.L[lid]; if (!l) return 0; let S; if (sid) { const s = this.S[sid]; if (!s || s.lage !== lid || s.status === 'rueckbau') return 0; if (this.patienten(null, (p) => p.stelle === sid).length) { this.melde('tipp', { text: 'Dort liegen noch Patienten. Erst verlegen oder abtransportieren.' }); return 0; } S = [s]; } else { S = this.rueckbaubar(l, true); if (S.length) l.rueckbau = 'ja'; if (S.length) this.anfragen = this.anfragen.filter((a) => !(a.lage === lid && a.titel === 'Rückbau')); if (!S.length) { this.melde('tipp', { text: 'Zurzeit kann nichts abgebaut werden, es sind noch Patienten vor Ort.' }); return 0; } }

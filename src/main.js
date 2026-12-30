@@ -1,4 +1,5 @@
 // Einstieg: Hauptmenue und Wechsel zwischen den Ansichten.
+import { VERSION } from './projekt.js';
 import { GROESSEN, TRANSPORT } from './sim/wachdienst.js';
 import { h, taste, zeichen, leer, frage, dialog, mmss } from './ui/dom.js';
 import auenstadt from './data/auenstadt.js';
@@ -22,7 +23,7 @@ async function spiele(k, mach, funktion) { if (!funktion && !aktiv.raum) { funkt
 let hinter = null;
 function menue(t = tab) {
   tab = t; ansicht = null; app.replaceChildren(); const cv = h('canvas.feld', { 'aria-hidden': 'true', stil: 'cursor:default' }); const buehne = h('div.buehne'); const N = [['lernen', 'Erste Schritte'], ['szenarien', 'Szenarien'], ['wachdienst', 'Sanitätswachdienst'], ['frei', 'Endlosdienst'], ['mehr', 'Mehrspieler'], ['karten', 'Karten und Editor'], ['sichtung', 'Sichtungstrainer'], ['zeichenquiz', 'Zeichentrainer'], ['katalog', 'Taktische Zeichen'], ['staende', 'Spielstände'], ['info', 'Anleitung'], ['melden', 'Fehler oder Wunsch melden']]; const nav = h('nav', { 'aria-label': 'Hauptmenü' }); const zeig = () => { leer(nav, N.map(([k, n]) => h('button', { type: 'button', 'aria-current': String(tab === k), onclick: () => { if (k === 'melden') return meldeFenster(); tab = k; zeig(); } }, n))); buehne.scrollTop = 0; leer(buehne); SEITEN[tab](buehne); };
-  app.append(cv, h('div.start', h('div.seite', h('div', h('h1', 'TackSim'), h('p.unter', 'Strategiespiel rund um kleine und große Einsatzlagen')), nav, aktiv.raum ? h('p.fussnote', { stil: 'color:#ffd27a;font-size:16px' }, `Raum ${aktiv.raum.code} ist offen, ${aktiv.raum.anzahl()} dabei`) : null, h('p.fussnote', `Karte: ${karte.name}. Privates Projekt ohne amtlichen Bezug. Ersetzt keine Ausbildung und keine örtlichen Einsatzkonzepte.`)), buehne)); zeig(); cancelAnimationFrame(hinter);
+  app.append(cv, h('div.start', h('div.seite', h('div', h('h1', 'TackSim'), h('p.unter', 'Strategiespiel rund um kleine und große Einsatzlagen'), h('p.fussnote.version', `Version ${VERSION}`)), nav, aktiv.raum ? h('p.fussnote', { stil: 'color:#ffd27a;font-size:16px' }, `Raum ${aktiv.raum.code} ist offen, ${aktiv.raum.anzahl()} dabei`) : null, h('p.fussnote', `Karte: ${karte.name}. Privates Projekt ohne amtlichen Bezug. Ersetzt keine Ausbildung und keine örtlichen Einsatzkonzepte.`)), buehne)); zeig(); cancelAnimationFrame(hinter);
 }
 const SEITEN = {
   lernen(b) { lernseite(b, (id) => { karte = auenstadt; spiele(karte, () => starteSzenario(karte, id, { ...simOpt(), planung: true }), 'beide'); }); },

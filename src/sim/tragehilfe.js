@@ -15,6 +15,8 @@ export const tragehilfe = {
       const H = l.trage; if (!H || l.status !== 'aktiv' || !l.eintreffen || H.fertig) continue; const P = this.patienten(l.id, (p) => p.oben && p.zustand > 0); if (!P.length) { H.fertig = true; if (l.arbeit && !l.arbeit.fertig) l.arbeit = null; continue; }
       const rd = Object.values(this.F).find((f) => f.lage === l.id && f.status === 4 && !f.weg && TYPEN[f.typ].platz > 0), a = l.arbeit; if (!rd) continue;
       if (!H.st) { if (this.t - l.eintreffen > this.D(240) && !this.anfragen.some((q) => q.lage === l.id)) this.trageFrage(l, 1, rd); continue; }
+      if (a && !a.fertig && !a.rd && !(a.stand > 0) && !Object.values(this.F).some((f) => f.lage === l.id && ['fw', 'thw'].includes(TYPEN[f.typ].org))) { /* Hilfe war gerufen, ist aber nie gekommen */
+        H.leer ??= this.t; if (this.t - H.leer > this.D(600)) { H.leer = null; const v = this.vorschlag(STUFEN[H.st].typen || ['HLF20'], l.id); if (v.ids.length && (H.nochmal = (H.nochmal || 0) + 1) < 3) { this.sprich(rd.ruf, 'Die Tragehilfe ist noch nicht da. Bitte noch einmal alarmieren.', { prio: 2, x: l.x, y: l.y, lage: l.id }); this.alarmiere(v.ids, l.id); } else this.trageStufe(l, Math.min(2, H.st), true); } continue; } H.leer = null;
       if (H.wartet) continue; if (a && !a.fertig && (a.stand || 0) > 0.45 && H.st < Math.min(3, H.bis)) { this.trageFrage(l, H.st + 1, rd); continue; }
       if (a?.fertig) { if (H.st === 3) { this.trageStufe(l, 4); continue; } for (const p of P) p.oben = false; H.fertig = true; this.wertung(H.st > 1 ? 3 : 1, 'Patient schonend heruntergebracht'); }
     }

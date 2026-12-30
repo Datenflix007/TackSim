@@ -6,7 +6,7 @@ export const bauplanAnsicht = {
   /** Vorschau an die Mausposition legen. Ohne eigene Drehung sucht die Simulation den besten Platz in der Naehe */
   planZeigen(x, y, sofort) {
     const m = this.modus; if (m?.art !== 'stelle' || !MASS[m.k]) { this.sz.bauplan = null; return null; } const s = this.simRoh; m.ort = [x, y]; if (m.w != null) return this.sz.bauplan = { typ: m.k, x, y, w: m.w, ok: s.passtHier(m.k, x, y, m.w) && !s.zone(x, y), fest: true };
-    const t = performance.now(), a = this.sz.bauplan; if (!sofort && a && t - (this.planZeit || 0) < 70) { a.maus = [x, y]; return a; } this.planZeit = t; const q = s.aufstellflaeche(m.k, x, y, s.ausrichtung(x, y).w); return this.sz.bauplan = { typ: m.k, x: q.x, y: q.y, w: q.w, ok: q.ok && !s.zone(q.x, q.y), maus: [x, y] };
+    const t = performance.now(), a = this.sz.bauplan; if (!sofort && a && t - (this.planZeit || 0) < 70) { a.maus = [x, y]; return a; } this.planZeit = t; const q = s.ankerNebenEl(m.k, x, y) || s.aufstellflaeche(m.k, x, y, s.ausrichtung(x, y).w); return this.sz.bauplan = { typ: m.k, x: q.x, y: q.y, w: q.w, ok: q.ok && !s.zone(q.x, q.y), maus: [x, y] };
   },
   planDrehen(d) { const m = this.modus; if (m?.art === 'stelle' && MASS[m.k]) { const B = this.sz.bauplan; m.w = (m.w ?? Math.round((B?.w ?? 0) / G15) * G15) + d; if (m.ort) this.planZeigen(...m.ort, true); return true; } const w = this.wahl, s = w?.art === 'stelle' && this.sim.S[w.id]; if (s && this.sim.darfRichten(s)) { this.sim.richteAus(s.id, s.w + d); this.zeigeInsp(true); return true; } return false; },
   /** Stelle an der Vorschau errichten, m.f ersetzt das Errichten beim Versetzen */

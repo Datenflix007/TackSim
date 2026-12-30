@@ -83,6 +83,14 @@ Jede Datei exportiert ein Array von Zeilen `{id, name, gruppe, stichwort, ort, a
 - **Musik (`musik.js`):** `komponiere` erzeugt Noten aus Stil und Nummer, `rechne` den Klang in Häppchen. `musikQuellen` sagt, wo gespielt wird, `musikAm` ob ein Sprechender davorsteht.
 - **Druckkammer:** `coTick` erinnert bei schwerer Kohlenmonoxidvergiftung, `p.klinikWunsch` legt das Ziel fest. Die Empfehlung ist ein Übungsinhalt und nicht ärztlich geprüft.
 
+## Echte und geschätzte Fuhrparks (Version 5.5)
+- **Reihenfolge in `wandle`:** belegter Fuhrpark zum OSM-Objekt (`GEPRUEFT` in `src/data/fuhrparks.js`), sonst Regel nach Art und Ortsgröße (`feuerwehrArt`, `feuerwehrRegel`), sonst die Vorlage der Organisation in `FUHRPARK`. Die Vorlagen sind Annahmen und nicht aus dem Landesrecht übernommen.
+- **Eintrag in `GEPRUEFT`:** `osm` (z. B. `way/301839112`), `fz` als `[Typ, wirkliche Bezeichnung]`, `quellen` als `[Adresse, Stand]`, dazu `ohne` (im Spiel nicht abbildbar) und `luecke`. Nur aufnehmen, was die Quelle nennt. Ein HLF 10 wird als LF 10 geführt, ein KLF als TSF-W. Neue Einträge prüft `test/version17.test.mjs`.
+- **Wache:** `w.osm` und `w.fuhrpark` (`geprueft`, `geaendert` oder leer für geschätzt), am Fahrzeug `echt` und `ergaenzt`. Die Quelle liest der Editor immer aus der eigenen Liste, nie aus der Kartendatei.
+- **`mindestKraefte`:** füllt bei der Feuerwehr nur größere Wachen auf. Belegte Wachen bekommen nur etwas dazu, wenn es keine andere gibt, dann markiert. Werkfeuerwehr, Wasser- und Bergrettung (`w.sonder`) zählen nicht als Grundschutz.
+- **Ortsgröße:** Einwohner aus der Ortsliste, sonst `population` aus OSM. „Feuerwache …“ ohne weitere Angabe gilt nur in kreisfreien Städten und ab 80 000 Einwohnern als Berufsfeuerwehr.
+- **Nicht verwendet:** Open Emergency Data. Das Impressum erlaubt Kopien nur privat, eine Datenlizenz war nicht zu finden (30.12.2026).
+
 ## Festgelände (`fest.js`, `src/data/fest.js`, `src/ui/szene-fest.js`)
 
 `festStaende` legt Budengassen auf jede Fläche, `meilenAufbau` reiht Stände und Weingüter an einer Straße und ihren Weinpfaden auf (`karte.weinfest` mit `arme` und `gueter`, sonst ein passender Straßenzug), `umriss` legt das Gebiet um Straße, Pfade, Höfe und Weinberge, `festivalAufbau` nutzt die Koordinaten aus `FESTIVAL` und gilt nur für die Karte Auenstadt. Andere Karten bekommen für das Festival ihren Festplatz. `V.wege` sind Rettungswege: Sie werden in `gelaende.js` als Platten eingetragen, `tore.js` gibt ihnen mehr Tempo und lässt im Innenzaun Lücken. `V.posten` sind Standpunkte. Trupps in Bereitschaft warten dort, `t.stand` legt einen Standpunkt oder `'uhs'` fest, sonst verteilt `standVon` automatisch. Das Programm (`V.programm`) steuert Durchsagen, Zulauf und die Bewegung des Publikums.

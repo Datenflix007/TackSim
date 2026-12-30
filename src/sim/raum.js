@@ -24,7 +24,7 @@ export const raum = {
   hindernisse() {
     const L = []; if (this.veranst) for (const q of this.veranst.staende) { if (q.innen) continue; if (['tanzflaeche', 'feuerschale', 'eingang', 'camp', 'schlammgrube'].includes(q.typ)) continue; const [b, h] = ['stand', 'weinstand'].includes(q.typ) ? [4.2, 3.4] : STAND[q.typ] || [5, 3]; L.push(kasten(q.x, q.y, b, h, q.w)); }
     for (const s of Object.values(this.S)) if (FEST.includes(s.typ) && !s.geb) { const [a, b, c, d0] = FESTMASS[s.typ], d = s.typ === 'pa' && s.stufe > 1 ? 17 : d0; L.push([[a, b], [c, b], [c, d], [a, d]].map(([u, v]) => this.lokal(s, u, v))); }
-    for (const l of Object.values(this.L)) if (l.status !== 'beendet') for (const o of l.objekte || []) { const m = { waggon: [26, 3.4], bus: [12.5, 3], lkw: [14, 3], zelttruemmer: [22, 12] }[o.typ]; if (m) L.push(kasten(o.x, o.y, ...m, o.w)); else if (o.typ === 'ruine') L.push(o.pkt); }
+    for (const l of Object.values(this.L)) if (l.status !== 'beendet') for (const o of l.objekte || []) { const m = { waggon: [26, 3.4], bus: [12.5, 3], lkw: [14, 3], zelttruemmer: [22, 12], stall: [27, 13], scheune: [22, 13], strohmiete: [14, 6], maehdrescher: [9, 5] }[o.typ]; if (m) L.push(kasten(o.x, o.y, ...m, o.w)); else if (o.typ === 'ruine') L.push(o.pkt); }
     for (const q of this.veranst?.bau || []) { const m = { wc: [6.2, 2.5], dixi: [4.6, 1.3], wasser: [3, 2], info: [3.2, 2.6], pause: [6, 4], licht: [1.6, 1.6] }[q.typ]; if (m) L.push(kasten(q.x, q.y, ...m, q.w)); }
     for (const q of this.veranst?.camps || []) L.push(q.pkt); this.gel.legeWege((this.veranst?.wege || []).map((w) => w.pkt)); this.gel.setzeHindernisse(L); this.setzeZaun(); this.zaunGitter();
   },

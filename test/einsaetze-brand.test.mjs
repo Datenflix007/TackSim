@@ -6,7 +6,7 @@ import { TYPEN } from '../src/data/fahrzeuge.js';
 const liste = (s) => s.split('|');
 const GRUPPE = liste('Brand|CBRN');
 const ORT = liste('gebaeude|gross|industrie|schule|platz|bad|strasse|hauptstrasse|autobahn|gleis|wald|wasser|acker|sport|bahnhof|klinik');
-const OBJEKTE = liste('pkw1|pkw2|bus|lkw|baum|truemmer|traktor|krad|boot|keins');
+const OBJEKTE = liste('pkw1|pkw2|bus|lkw|baum|truemmer|traktor|krad|boot|keins|stall|scheune|strohmiete|maehdrescher');
 const URSACHE = liste('verkehr|zug|explosion|brand|einsturz|cbrn|gewalt|panik');
 const KANN = liste('th|leiter|pumpen|raeumen|loeschen|messen');
 const zw = (x, a, b, m) => assert.ok(x >= a && x <= b, `${m}: ${x} nicht in ${a}..${b}`);

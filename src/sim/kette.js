@@ -11,6 +11,8 @@ export const kette = {
   darfAusbau(s) { return s.ausbauFrei || this.mikro < 2 || !this.mensch.el || !this.bhpFuer(this.L[s.lage]); },
   erlaubeAusbau(sid) { const s = this.S[sid]; if (s) { s.ausbauFrei = true; this.melde('stand'); } },
   /** Erstversorgung reicht: Ablage gibt an den Behandlungsplatz ab und transportiert nur Kritische selbst */
+  /** Ablage und Behandlungsplatz sind schon abgebaut: Wer jetzt noch verletzt wird, wird wie im Alltag direkt versorgt */
+  ketteWeg(l) { return !!l.manv && l.rueckbau === 'ja' && !this.stellenVon(l.id).some((s) => ['pa', 'bhp', 'triage'].includes(s.typ) && s.status !== 'rueckbau'); },
   nurErstversorgung(p) { const s = p.stelle && this.S[p.stelle]; return !!s && s.typ === 'pa' && this.mikro > 1 && !!this.bhpFuer(this.L[p.lage]); },
   paAbtransport(l, p) { if (!this.nurErstversorgung(p)) return true; if (p.soll === 'rtw' || (p.sk === 1 && p.zustand < 45)) return true; const b = this.bhpFuer(l); return b.status === 'ok' && !this.bhpFrei(l); },
   ketteTick() {
@@ -35,7 +37,8 @@ export const kette = {
   toteLiegen(lid) { const l = this.L[lid]; if (l) l.totBergen = 'liegen'; },
   bergeTote(lid) {
     const l = this.L[lid]; if (!l || l.status === 'beendet') return; l.totBergen = 'ja'; l.totSeit = this.t; let s = this.totenStelle(l);
-    if (!s) { const S = this.stellenVon(lid).filter((q) => AMPLATZ.includes(q.typ) || q.typ === 'triage'), mx = S.reduce((a, q) => a + q.x, 0) / (S.length || 1), my = S.reduce((a, q) => a + q.y, 0) / (S.length || 1), w = S.length ? Math.atan2(l.y - my, l.x - mx) : 0, R = (l.radius || 20) + 22; s = this.errichte('tot', l.x + Math.cos(w) * R, l.y + Math.sin(w) * R, undefined, { lage: lid }); }
+    if (!s) { const S = this.stellenVon(lid).filter((q) => AMPLATZ.includes(q.typ) || q.typ === 'triage'), mx = S.reduce((a, q) => a + q.x, 0) / (S.length || 1), my = S.reduce((a, q) => a + q.y, 0) / (S.length || 1), w = S.length ? Math.atan2(l.y - my, l.x - mx) : 0, R = (l.radius || 20) + 22; /* Platz suchen, auf dem kein Fahrzeug steht */
+      const voll = (x, y) => Object.values(this.F).filter((f) => f.ab === null && f.status !== 2 && !f.weg && Math.hypot(f.x - x, f.y - y) < 11).length, K = []; for (const d of [0, 12, 24]) for (const a of [0, 0.5, -0.5, 1, -1, 1.6, -1.6]) { const x = l.x + Math.cos(w + a) * (R + d), y = l.y + Math.sin(w + a) * (R + d); if (this.gel.fahrbar(x, y)) K.push([voll(x, y) * 100 + d + Math.abs(a) * 6, x, y]); } K.sort((a, b) => a[0] - b[0]); const [, zx, zy] = K[0] || [0, l.x + Math.cos(w) * R, l.y + Math.sin(w) * R]; s = this.errichte('tot', zx, zy, undefined, { lage: lid }); }
     if (s && !Object.values(this.B).some((b) => b.fuerTot === s.id)) { const [a, b, c, d] = MASS.tot, id = this.setzeBarriere('sicht', [[a - 1.5, d + 1], [a - 1.5, b - 1.5], [c + 1.5, b - 1.5], [c + 1.5, d + 1]].map(([u, v]) => this.lokal(s, u, v)), lid); if (id) this.B[id].fuerTot = s.id; } this.melde('stand');
   },
   totenBergung(l, add) {

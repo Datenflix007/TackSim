@@ -12,6 +12,9 @@ const nacht = (s) => (s?.dunkel || 0) > 0.5;
 const fest = (s) => !!s?.veranst;
 const grp = (l, ...g) => g.includes(l?.gruppe);
 const immer = () => true;
+/** Steht dort ueberhaupt ein Gebaeude? */
+const bau = (l) => l?.haus >= 0 || (l?.objekte || []).some((q) => ['ruine', 'stall', 'scheune'].includes(q.typ)) || /halle|gebäude|dachstuhl|keller|wohnung/i.test(`${l?.titel} ${l?.lagetext}`);
+const medial = (s, l) => s.medienlage(l);
 
 // o(text, funk, lob, wirkung, folge)
 const o = (text, funk, lob, wirkung = [], folge) => ({ text, funk, lob, wirkung, ...(folge ? { folge } : {}) });
@@ -134,7 +137,7 @@ e(1, 'S2', [0, 99999], 1.1, (s) => wet(s, 'bedeckt', 'regen', 'sturm', 'hitze'),
   o('Aufbau fortsetzen wie geplant', 'Wir machen weiter.', -2, [['tempo', 1.05, 300]], 'Ein Pavillon hebt ab und muss eingefangen werden.'),
   o('Offene Flächen räumen und in die Turnhalle wechseln', 'Wir ziehen nach innen.', 1, [['tempo', 0.8, 600], ['betroffene', -5]]),
 ]);
-e(2, 'S2', [200, 2400], 1.3, (s, l) => gef(s, l, 'feuer') || grp(l, 'Brand', 'CBRN'), 'Angriffstrupp', 'Gebäudeplan fehlt', 'Im Keller ist alles verwinkelt, wir haben keinen Plan. Sollen wir beim Hausmeister nachfragen oder direkt rein?', 100, [
+e(2, 'S2', [200, 2400], 1.3, (s, l) => bau(l) && (gef(s, l, 'feuer') || grp(l, 'Brand', 'CBRN')), 'Angriffstrupp', 'Gebäudeplan fehlt', 'Im Keller ist alles verwinkelt, wir haben keinen Plan. Sollen wir beim Hausmeister nachfragen oder direkt rein?', 100, [
   o('Hausmeister und Feuerwehrplan beschaffen, dann vorgehen', 'Plan kommt, wartet kurz.', 2, [['tempo', 0.9, 300]], 'Der Plan zeigt einen zweiten Ausgang im Hof.'),
   o('Mit Leine und Sicherungstrupp sofort vorgehen', 'Vorgehen mit Sicherung.', 1, [['tempo', 1.1, 240], ['belastung', 10]]),
   o('Außen warten, bis alles geklärt ist', 'Warten.', -1, [['verschlechtern', 1]]),
@@ -163,7 +166,7 @@ e(1, 'S2', [100, 3600], 0.9, (s, l) => gef(s, l, 'taeter') || grp(l, 'Polizeilag
   o('Sofort hineingehen, die Verletzten warten nicht', 'Wir gehen rein.', -3, [['belastung', 25], ['vertrauen', -5]], 'Die Polizei stoppt euren Trupp und bricht den Zugang ab.'),
   o('Verbindungsbeamten anfordern für laufende Updates', 'Bitte Verbindungsbeamten schicken.', 2, [['netz', 0.05, 200]]),
 ]);
-e(2, 'S2', [200, 2400], 1.0, (s, l) => grp(l, 'Brand', 'Technische Hilfe') || gef(s, l, 'feuer'), 'Sicherungstrupp', 'Statik fraglich', 'Die Giebelwand hat einen deutlichen Riss, der war vorhin kleiner. Sollen wir den Bereich sperren?', 90, [
+e(2, 'S2', [200, 2400], 1.0, (s, l) => bau(l) && (grp(l, 'Brand', 'Technische Hilfe') || gef(s, l, 'feuer')), 'Sicherungstrupp', 'Statik fraglich', 'Die Giebelwand hat einen deutlichen Riss, der war vorhin kleiner. Sollen wir den Bereich sperren?', 90, [
   o('Trümmerschatten sperren und Fachberater THW anfordern', 'Gesperrt, Fachberater kommt.', 3, [['alarm', ['MTWTHW']], ['tempo', 0.9, 420]]),
   o('Sperren und von der anderen Seite weiterarbeiten', 'Sperren, Seite wechseln.', 2, [['tempo', 0.93, 420]]),
   o('Mit Beobachtungsposten weiterarbeiten', 'Posten beobachtet die Wand.', 0, [['belastung', 6]]),
@@ -200,7 +203,7 @@ e(2, 'S3', [200, 3600], 1.0, (s, l) => K(l) >= 8, 'Abschnittsleiter', 'Abschnitt
   o('Den Parkplatz einem Abschnitt ganz zuschlagen', 'Parkplatz gehört zu eurem Abschnitt.', 1, []),
   o('Grenze über die Lagekarte mit Skizze per Melder verteilen', 'Skizze kommt per Melder.', 3, [['tempo', 0.95, 200], ['belastung', -3]], 'Die Abschnitte arbeiten jetzt ohne Überschneidung.'),
 ]);
-e(1, 'S3', [90, 1500], 1.5, (s, l) => gef(s, l, 'feuer') && da(s, l, 'fw') >= 2, 'Angriffstrupp', 'Leiter oder Treppe', 'Die Person im zweiten Stock kann nicht selbst gehen. Treppe ist verraucht, Drehleiter wäre in wenigen Minuten einsatzbereit.', 90, [
+e(1, 'S3', [90, 1500], 1.5, (s, l) => bau(l) && (gef(s, l, 'feuer') && da(s, l, 'fw') >= 2), 'Angriffstrupp', 'Leiter oder Treppe', 'Die Person im zweiten Stock kann nicht selbst gehen. Treppe ist verraucht, Drehleiter wäre in wenigen Minuten einsatzbereit.', 90, [
   o('Über die Treppe mit Fluchthaube retten', 'Treppe mit Haube.', 1, [['belastung', 10], ['tempo', 1.05, 180]]),
   o('Drehleiter abwarten und Korbrettung', 'Korbrettung vorbereiten.', 1, [['alarm', ['DLK']], ['tempo', 0.9, 240]]),
   o('Person zum Abwarten am offenen Fenster betreuen', 'Am Fenster betreuen.', -1, [['verschlechtern', 1]]),
@@ -370,7 +373,7 @@ e(2, 'S4', [300, 99999], 0.8, (s) => wet(s, 'schnee') || (nacht(s) && wet(s, 'be
 ]);
 
 // ---------------- S5 Presse und Medien ----------------
-e(1, 'S5', [300, 7200], 1.4, (s, l) => P(l) >= 2 || gef(s, l, 'feuer'), 'Absperrposten', 'Presse am Band', 'Zwei Reporter wollen ein Statement und ein Foto von den Verletzten. Was antworte ich?', 120, [
+e(1, 'S5', [300, 7200], 1.4, (s, l) => medial(s, l) && (P(l) >= 2 || gef(s, l, 'feuer')), 'Absperrposten', 'Presse am Band', 'Zwei Reporter wollen ein Statement und ein Foto von den Verletzten. Was antworte ich?', 120, [
   o('Pressesprecher benennen, Sammelpunkt mit festem Termin', 'Pressesprecher kommt, Sammelpunkt steht.', 3, [['vertrauen', 8]], 'Die Berichterstattung ist sachlich.'),
   o('Sie sollen später noch einmal kommen', 'Bitte später wiederkommen.', 0, []),
   o('Kurz erzählen, was man weiß, mit Zahlen', 'Ich sage, was ich weiß.', -2, [['vertrauen', -6]], 'Eine falsche Opferzahl steht im Netz.'),
@@ -382,13 +385,13 @@ e(1, 'S5', [200, 3600], 1.3, (s, l) => B(l) > 0 || fest(s) || P(l) >= 2, 'Sanit�
   o('Weiterarbeiten und ignorieren', 'Einfach weitermachen.', 0, [['vertrauen', -4]]),
   o('Handys selbst abnehmen', 'Wir nehmen die Geräte.', -3, [['vertrauen', -12]], 'Es kommt zu einer lautstarken Auseinandersetzung.'),
 ]);
-e(1, 'S5', [600, 7200], 1.0, (s, l) => l?.manv || P(l) >= 4 || grp(l, 'CBRN', 'Brand'), 'Bürgertelefon', 'Gerüchte im Netz', 'Im Netz heißt es, es habe Tote gegeben und die Luft sei giftig. Die Anrufe häufen sich.', 150, [
+e(1, 'S5', [600, 7200], 1.0, (s, l) => medial(s, l) && (l?.manv || P(l) >= 4 || grp(l, 'CBRN', 'Brand')), 'Bürgertelefon', 'Gerüchte im Netz', 'Im Netz heißt es, es habe Tote gegeben und die Luft sei giftig. Die Anrufe häufen sich.', 150, [
   o('Sachliche Kurzmeldung mit gesicherten Fakten herausgeben', 'Meldung geht raus.', 3, [['vertrauen', 10], ['netz', 0.05, 200]], 'Die Anrufzahl geht zurück.'),
   o('Gerüchte nicht kommentieren', 'Keine Stellungnahme.', -1, [['vertrauen', -5]]),
   o('Alles abstreiten, um die Leute zu beruhigen', 'Wir dementieren alles.', -3, [['vertrauen', -14]], 'Die Aussage wird widerlegt, das Vertrauen leidet.'),
   o('Auf Rücksprache mit Leitstelle und Polizei warten', 'Wir stimmen uns erst ab.', 1, [['vertrauen', -2]]),
 ]);
-e(2, 'S5', [600, 7200], 1.0, (s, l) => P(l) >= 3 || B(l) >= 10, 'Führungsassistent', 'Bürgermeister vor Ort', 'Der Bürgermeister steht hinter dem Absperrband und möchte mit nach vorne. Wie verfahren wir?', 150, [
+e(2, 'S5', [600, 7200], 1.0, (s, l) => medial(s, l) && (P(l) >= 3 || B(l) >= 10), 'Führungsassistent', 'Bürgermeister vor Ort', 'Der Bürgermeister steht hinter dem Absperrband und möchte mit nach vorne. Wie verfahren wir?', 150, [
   o('Im Führungsfahrzeug briefen, kein Zutritt zur Gefahrenzone', 'Er bekommt ein Briefing am ELW.', 3, [['vertrauen', 6], ['tempo', 0.97, 200]]),
   o('Sofort zurückschicken', 'Bitte draußen bleiben.', -1, [['vertrauen', -5]]),
   o('Mitnehmen und durch die Einsatzstelle führen', 'Kommen Sie mit.', -2, [['tempo', 0.85, 400], ['belastung', 8]]),
@@ -400,7 +403,7 @@ e(2, 'S5', [600, 7200], 0.9, (s, l) => l?.manv || B(l) >= 10, 'Leitstelle', 'Bü
   o('Leitstelle soll das nebenbei abwickeln', 'Läuft über die Leitstelle.', 0, [['netz', 0.1, 600]]),
   o('Gar nicht reagieren', 'Keine Auskunft.', -3, [['vertrauen', -12]], 'Angehörige fahren selbst zur Einsatzstelle.'),
 ]);
-e(2, 'S5', [300, 5400], 0.6, (s, l) => P(l) >= 3, 'Sichtungsteam', 'Bekannte Person verletzt', 'Unter den Verletzten ist jemand, den hier viele aus dem Fernsehen kennen. Schaulustige drängen schon.', 100, [
+e(2, 'S5', [300, 5400], 0.6, (s, l) => medial(s, l) && (P(l) >= 3), 'Sichtungsteam', 'Bekannte Person verletzt', 'Unter den Verletzten ist jemand, den hier viele aus dem Fernsehen kennen. Schaulustige drängen schon.', 100, [
   o('Sichtschutz, keine Namensnennung, Transport wie alle nach Priorität', 'Gleiche Priorität, mit Sichtschutz.', 3, [['vertrauen', 5], ['lager', 'decken', -5]]),
   o('Sie bevorzugt und als Erstes transportieren', 'Die Person zuerst.', -3, [['vertrauen', -10], ['verschlechtern', 1]], 'Andere Verletzte und Angehörige protestieren.'),
   o('Wie alle behandeln, keine besonderen Maßnahmen', 'Ganz normal.', 1, []),
@@ -412,7 +415,7 @@ e(1, 'S5', [400, 7200], 1.1, (s, l) => B(l) > 0 || l?.manv, 'Betreuungsdienst', 
   o('Namen auf Nachfrage vorlesen', 'Wir lesen Namen vor.', -3, [['vertrauen', -10]], 'Ein Name wird falsch zugeordnet.'),
   o('Liste führen und im Betreuungsraum sammeln, PSNV dazu', 'Liste und PSNV.', 2, [['belastung', -3], ['tempo', 0.96, 300]]),
 ]);
-e(3, 'S5', [900, 99999], 0.7, (s, l) => P(l) >= 2, 'Pressesprecher', 'Interview anfragen', 'Ein Radiosender will ein Liveinterview vom Einsatzleiter, fünf Minuten. Sagen wir zu?', 120, [
+e(3, 'S5', [900, 99999], 0.7, (s, l) => medial(s, l) && (P(l) >= 2), 'Pressesprecher', 'Interview anfragen', 'Ein Radiosender will ein Liveinterview vom Einsatzleiter, fünf Minuten. Sagen wir zu?', 120, [
   o('Zusagen, sobald die Lage stabil ist, sonst Vertretung', 'Später oder Vertretung.', 2, [['vertrauen', 5]]),
   o('Sofort zusagen', 'Ja, sofort.', -1, [['vertrauen', 3], ['tempo', 0.9, 300]]),
   o('Ablehnen ohne Begründung', 'Nein.', -1, [['vertrauen', -4]]),

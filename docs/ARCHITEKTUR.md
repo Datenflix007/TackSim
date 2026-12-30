@@ -110,6 +110,9 @@ Hinter Sperren bestimmt `_auswege` die abgeschnittenen Straßenstücke (`tasche`
 ## Autobahn und Sperrung (`autobahn.js`)
 `graph.js` erkennt parallele Autobahnzüge als Richtungsfahrbahnen (`ka.bahn`, `ka.ein`). `l.bahn` nennt die betroffene. `legeBahn` prüft Fahrwege, gegen die Fahrtrichtung geht es erst nach `gegenFrei`. `bahnZu` und `stauKanten` halten gesperrte und gestaute Kanten. Eine Sperre mit Fahrzeug hat `b.fz` und `b.phase`: 1 abbremsen, 2 querstellen, 3 Warnzeichen.
 
+## Tragehilfe und Störungen (`tragehilfe.js`, `stoerer.js`)
+`l.trage` hält Stufe (`st`) und Ende (`bis`). Solange `p.oben` gilt, ist der Patient nicht transportfähig. Muster mit `trage: true` baut `baueLage` als Rettungsdiensteinsatz. `l.stoerer` enthält Gaffer, Diebe und Angreifer, `stoerBremse` verlangsamt Arbeiten vor Ort. `medienlage(l)` entscheidet, ob Medien sich melden. Häufigkeiten sind Annahmen.
+
 ## Führungsorte (`fuehrungsorte.js`, `src/ui/szene-fuehrung.js`)
 `s.elFz` ist das Fahrzeug an der Einsatzleitung, `null` bedeutet Stehkreis. `elAbloesen` tauscht nur gegen ein ranghöheres. `s.mkFz` führt den Meldekopf, `s.register` die Anmeldungen. `l.besprechung` hält Ort, Ende und Teilnehmende. Wege, Funkwellen und Gespräche im ELW 2 sind reine Darstellung.
 
@@ -117,7 +120,7 @@ Hinter Sperren bestimmt `_auswege` die abgeschnittenen Straßenstücke (`tasche`
 Solange ein Behandlungsplatz entsteht, baut sich die Ablage nur nach Rückfrage aus (`darfAusbau`). `bergungOffen` fragt nach der Totenablage erst, wenn draußen niemand mehr lebend wartet. `l.spusi` hält den Stand der Spurensicherung.
 
 ## Licht, Wasser, Ton (`src/ui/szene-licht.js`, `szene-wasser.js`, `ton.js`, `klangbild.js`)
-Sondersignale leuchten nach der Nachtabdeckung additiv, `signalLicht` entscheidet über Blau, Gelb oder nichts. Pfützen und Schaum liegen in `this.nass` und wirken nicht zurück. Sprüche verfallen nach `VERFALL`, damit der Ton nicht hinter den Text fällt. Hörner sind vorgerechnete Schleifen (`schleife`).
+Sondersignale leuchten nach der Nachtabdeckung additiv, `signalLicht` entscheidet über Blau, Gelb oder nichts. `lichtfeld` schneidet Licht an der ersten Hauswand ab, je Fahrzeug zwischengespeichert. `unterFahrbahn` blendet Fahrzeuge unter Brückenplatten aus. Pfützen und Schaum liegen in `this.nass` und wirken nicht zurück. Sprüche verfallen nach `VERFALL`, damit der Ton nicht hinter den Text fällt. Hörner sind vorgerechnete Schleifen (`schleife`).
 
 ## Grundrisse (`src/ui/grundriss.js`)
 Räume und Möbel entstehen aus der Nummer des Gebäudes, bleiben also bei jedem Aufruf gleich. Sie sind frei erfunden und beeinflussen die Simulation nicht. Eigene Karten aus OpenStreetMap bekommen ebenfalls nur erfundene Räume.

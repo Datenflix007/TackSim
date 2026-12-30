@@ -18,7 +18,7 @@ const WIRKUNG = {
   vertrauen: (a) => a.length === 1 && zahl(a[0]),
   betroffene: (a) => a.length === 1 && Number.isInteger(a[0]),
 };
-const attrappe = (extra = {}) => ({ hat: () => false, gefahr: () => false, vorOrt: () => 0, offenePatienten: () => 0, ...extra });
+const attrappe = (extra = {}) => ({ hat: () => false, gefahr: () => false, vorOrt: () => 0, offenePatienten: () => 0, medienlage: () => true, ...extra });
 
 test('Schema', () => {
   assert.ok(E.length >= 90, `nur ${E.length}`);

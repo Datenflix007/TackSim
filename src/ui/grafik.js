@@ -129,7 +129,7 @@ const FORM = {
   POLBUS: 'bus', RTW: 'koffer',
   HLF20: 'lkw', LF20: 'lkw', LF10: 'lkw', TSFW: 'lkw', TLF: 'lkw', RW: 'lkw', SW: 'lkw', GWG: 'lkw', DEKONP: 'lkw', ELW2: 'lkw', GKW: 'lkw', MZGW: 'lkw', NEA: 'lkw', LMK: 'lkw', BTLKW: 'lkw', GWLOG: 'lkw',
   GWSAN: 'lkw', ABSCHLEPP: 'lkw', BAUHOF: 'lkw', BUS: 'reisebus', BESTATTER: 'pkw', KVD: 'pkw', KDD: 'pkw', STADTWERKE: 'bus', ITW: 'koffer', SRTW: 'koffer', VUD: 'bus', DHF: 'bus', ARZTKW: 'bus',
-  DLK: 'dlk', WLF_MANV: 'wlf', WLF_LOG: 'wlf', FKH: 'fkh', UTV: 'utv', ATV: 'atv', RTH: 'heli', ITH: 'heli',
+  DLK: 'dlk', FWK: 'fwk', WLF_MANV: 'wlf', WLF_LOG: 'wlf', FKH: 'fkh', UTV: 'utv', ATV: 'atv', RTH: 'heli', ITH: 'heli',
 };
 const formVon = (typ, T) => FORM[typ] || (T.luft ? 'heli' : T.l < 5.2 ? 'pkw' : T.l < 6.4 ? 'bus' : 'lkw');
 
@@ -434,6 +434,14 @@ function maleDlk(c, typ, F, L_, B, L) {
   return { dachX: x1 + 0.55, dachB: 0.95, labelY: 0.78, grund: F.grund };
 }
 
+function maleKran(c, typ, T, F, L) {
+  const h = -T.l / 2, v = T.l / 2, B = T.b; for (const x of [h + 1.6, h + 3, v - 4.4, v - 2.2]) for (const s of [-1, 1]) rr(c, x - 0.55, s * (B / 2 - 0.12) - 0.2, 1.1, 0.4, 0.12, '#141518');
+  blech(c, h, -B / 2, T.l - 2, B, 0.15, F.grund); rr(c, h + 0.4, -B / 2 + 0.2, T.l - 3.2, B - 0.4, 0.05, ton(F.grund, 0.08), 'rgba(0,0,0,.35)'); fahrerhaus(c, v - 2.4, v, B, F, L);
+  for (const x of [h + 0.7, v - 3.6]) for (const s of [-1, 1]) rr(c, x, s * (B / 2 - 0.1) - 0.17, 0.7, 0.34, 0.05, '#e8b51c', '#5c4500', 0.03);
+  kreis(c, h + 3.4, 0, 1.12, '#8f1020', '#2a0308', 0.06); rr(c, h + 1.2, -1.05, 2.6, 2.1, 0.15, '#b5121f', '#3a0308', 0.05); rr(c, h + 2.9, 0.42, 1.5, 0.72, 0.1, '#23343d', '#0c1418', 0.04); rr(c, h + 3, -0.36, T.l - 3.4, 0.7, 0.06, '#f4c51d', '#6c5200', 0.05); rr(c, h + 6.4, -0.27, T.l - 6.2, 0.52, 0.05, '#ffd94a', '#6c5200', 0.04); kreis(c, v + 0.15, 0, 0.24, '#33373d', '#000', 0.03);
+  heckwarn(c, h, B); ruecklicht(c, h - 0.02, B); scheinwerfer(c, v + 0.01, B); blitzer(c, v - 1.2, -0.9, L, -1); blitzer(c, v - 1.2, 0.9, L, 1);
+  return { dachX: h + 1.7, dachB: 1.2, grund: F.grund, text: 'KRAN' };
+}
 function maleWlf(c, typ, F, L_, B, L) {
   const h = -L_ / 2, v = L_ / 2, x1 = v - 2.35;
   raeder(c, [h + 1.3, h + 2.55, v - 1.2], B, 1.18); spiegel(c, v - 0.45, B, true);
@@ -535,7 +543,7 @@ function maleHeli(c, typ, F, L_, B, L) {
   return { dachX: -0.05, dachB: 0.95, labelY: 0, grund: g };
 }
 
-const BAUER = { pkw: malePkw, bus: maleBus, reisebus: maleReisebus, koffer: maleKoffer, lkw: maleLkw, dlk: maleDlk, wlf: maleWlf, fkh: maleFkh, utv: maleUtv, atv: maleAtv, heli: maleHeli };
+const BAUER = { pkw: malePkw, bus: maleBus, reisebus: maleReisebus, koffer: maleKoffer, lkw: maleLkw, dlk: maleDlk, wlf: maleWlf, fwk: maleKran, fkh: maleFkh, utv: maleUtv, atv: maleAtv, heli: maleHeli };
 
 /** Grundsprite ohne Dachkennung samt Zusatzangaben (Lampen, Kennungsplatz) */
 function rohbau(typ, T) {
@@ -1033,6 +1041,15 @@ const OBJ = {
     if (v % 2) { linie(c, [[g * 0.2, 0], [g * 1.1, -g * 0.5], [g * 1.35, -g * 0.95]], '#6e3f2a', Math.min(0.07, g * 0.08)); linie(c, [[-g * 0.2, g * 0.3], [-g * 1.3, g * 0.75]], '#5d3626', Math.min(0.07, g * 0.08)); }
     else linie(c, [[-g * 1.2, -g * 0.6], [g * 0.9, g * 0.8]], '#8a6a44', Math.min(0.22, g * 0.2));
   } },
+  stall: { box: () => [-15, -8, 31, 17], male: (c) => {
+    rr(c, -13, -5.6, 27.4, 13, 0.3, 'rgba(0,0,0,.28)'); rr(c, -13.5, -6.5, 27, 13, 0.2, '#8d4a38', '#3a1c14', 0.12); re(c, -13.5, -6.5, 27, 6.5, '#9c5542'); for (let x = -13; x < 13.5; x += 0.9) linie(c, [[x, -6.4], [x, 6.4]], 'rgba(60,25,18,.28)', 0.07); linie(c, [[-13.5, 0], [13.5, 0]], '#5b2c20', 0.28);
+    for (let x = -11; x < 12; x += 4.4) for (const y of [-3.6, 3.2]) rr(c, x, y - 0.6, 1.9, 1.2, 0.08, '#b9d2dc', '#4b5b62', 0.06); re(c, -14.1, -1.7, 0.7, 3.4, '#4a3524'); for (const [x, y] of [[-14.4, 7.2], [-12.6, 7.4], [11, 7.3]]) kreis(c, x, y, 0.5, '#d9c27a', '#8a7433', 0.05);
+  } },
+  scheune: { box: () => [-13, -8, 27, 17], male: (c) => {
+    rr(c, -10.5, -5.6, 22.4, 13, 0.2, 'rgba(0,0,0,.28)'); rr(c, -11, -6.5, 22, 13, 0.1, '#6d5138', '#2c2015', 0.12); re(c, -11, -6.5, 22, 6.5, '#7b5d42'); for (let y = -6.1; y < 6.4; y += 0.62) linie(c, [[-11, y], [11, y]], 'rgba(35,24,14,.3)', 0.06); linie(c, [[-11, 0], [11, 0]], '#3f2d1d', 0.3); re(c, 11, -2.3, 0.7, 4.6, '#3b2a1b'); for (const [x, y] of [[12.4, 3.6], [12.2, -4.2]]) kreis(c, x, y, 0.75, '#d9bd62', '#8a7433', 0.06);
+  } },
+  strohmiete: { box: () => [-8, -4.5, 17, 9.5], male: (c) => { rr(c, -6.6, -2.4, 14, 6, 0.4, 'rgba(0,0,0,.26)'); for (let i = 0; i < 8; i++) for (let j = 0; j < 3; j++) { const x = -6.9 + i * 1.75, y = -2.9 + j * 1.95; rr(c, x, y, 1.65, 1.85, 0.35, (i + j) % 2 ? '#d8bb5e' : '#cbac4e', '#8a7433', 0.05); for (let u = 0.3; u < 1.6; u += 0.35) linie(c, [[x + u, y + 0.15], [x + u, y + 1.7]], 'rgba(120,95,35,.4)', 0.04); } } },
+  maehdrescher: { box: () => [-5.5, -4, 12, 8.4], male: (c) => { rr(c, -4, -1.5, 8.2, 3.9, 0.3, 'rgba(0,0,0,.26)'); for (const [x, b, l] of [[-3.2, 1.35, 1.2], [1.1, 1.6, 2]]) for (const s of [-1, 1]) rr(c, x, s * b - 0.35, l, 0.7, 0.2, '#17181b'); rr(c, -4.3, -1.5, 7, 3, 0.3, '#4c8a3a', '#1d3a14', 0.07); rr(c, -3.6, -1.1, 3.2, 2.2, 0.15, '#c9a63d', '#6c551a', 0.06); rr(c, 1.2, -0.95, 1.7, 1.9, 0.25, '#23343d', '#0c1418', 0.06); rr(c, 3.5, -3.3, 1.5, 6.6, 0.15, '#c43a22', '#5a130a', 0.07); for (let y = -3; y < 3.2; y += 0.5) linie(c, [[3.7, y], [4.8, y + 0.3]], '#e9d9b0', 0.06); linie(c, [[-1, 1.2], [-3.9, 3.2]], '#d5b23f', 0.35); } },
   traktor: { box: () => [-3.2, -2.2, 6.4, 4.4], male: (c) => {
     rr(c, -1.8, -0.8, 4.4, 2.2, 0.4, 'rgba(0,0,0,.25)');
     for (const s of [-1, 1]) {

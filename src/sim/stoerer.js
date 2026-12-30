@@ -1,0 +1,47 @@
+// Stoerungen durch Umstehende: Gaffer, Diebstahl aus offenen Fahrzeugen, Angriffe auf Einsatzkraefte. l.stoerer haelt, wer gerade
+// stoert, die Darstellung liest dieselben Daten. Haeufigkeiten sind Annahmen fuer ein Uebungsmodell.
+import { TYPEN } from '../data/fahrzeuge.js';
+const AN = 0.11; // Grundwert je Minute und Einsatz
+export const stoerer = {
+  /** Lohnt sich der Einsatz fuer Medien? Alltag mit Rettungswagen und Kleinbrand nicht */
+  medienlage(l) { return !!l && (!!l.manv || l.gruppe === 'CBRN' || (l.gruppe === 'Polizeilage' && (this.gefahren(l.id).some((g) => g.typ === 'taeter') || l.nKraefte > 4)) || (l.gruppe === 'Brand' && l.nKraefte > 5) || ['kats', 'wachdienst'].includes(l.art) || l.nKraefte > 9); },
+  stoererTick() {
+    if (this.t % 10 >= 1 || this.mikro < 2 || this.stopp || this.planung || this.szenario?.anleitung) return; for (const l of Object.values(this.L)) {
+      if (l.stoerer?.length) this.stoererLauf(l); if (l.status !== 'aktiv' || !l.eintreffen || ['kats', 'sanfall'].includes(l.art) || this.t - l.eintreffen < this.D(150) || this.abgearbeitet(l) || (l.stoerN || 0) >= (l.art === 'rd' ? 1 : 2) || this.t < (this.stoerAb || 0) || l.bahn) continue;
+      const nacht = this.dunkel > 0.5, wetter = ['sturm', 'gewitter', 'schnee'].includes(this.wetter) ? 0.3 : 1, ort = l.art === 'rd' && l.haus >= 0 ? 0.3 : 1; if (this.rp() > AN / 6 * wetter * ort * (l.art === 'rd' ? 0.7 : 1)) continue; const z = this.rp(), offen = this.offenesFahrzeug(l), T = this.stoerZiel(l); const art = z < (nacht ? 0.3 : 0.55) ? 'gaffer' : z < (nacht ? 0.6 : 0.8) && offen ? 'dieb' : T ? 'angriff' : 'gaffer'; this.starteStoerung(l.id, art);
+    }
+  },
+  offenesFahrzeug(l) { return Object.values(this.F).find((f) => f.lage === l.id && f.status === 4 && !f.weg && !f.zu && ['RTW', 'NEF', 'KTW', 'KTWB', 'HLF20', 'LF20', 'LF10', 'GWSAN'].includes(f.typ) && f.trupps.every((i) => !this.T[i].im)); },
+  stoerZiel(l) { return Object.values(this.T).filter((t) => t.lage === l.id && !t.im && ['san', 'arzt', 'fw'].includes(t.art) && !t.traegt && !t.halt).sort((a, b) => Math.hypot(a.x - l.x, a.y - l.y) - Math.hypot(b.x - l.x, b.y - l.y))[0]; },
+  polizeiDa(l) { return Object.values(this.F).find((f) => f.lage === l.id && f.status === 4 && !f.weg && TYPEN[f.typ].org === 'pol'); },
+  starteStoerung(lid, art) {
+    const l = this.L[lid], f = l && this.offenesFahrzeug(l), t = l && this.stoerZiel(l); if (!l || (art === 'dieb' && !f) || (art === 'angriff' && !t)) return null; l.stoerN = (l.stoerN || 0) + 1; this.stoerAb = this.t + this.D(700);
+    const a = this.rp() * 6.28, m = art === 'dieb' ? f : art === 'angriff' ? t : { x: l.x, y: l.y }, R = art === 'gaffer' ? (l.radius || 6) + 5 : art === 'dieb' ? 3 : 1.8, [x, y] = this.gel.frei(m.x + Math.cos(a) * R, m.y + Math.sin(a) * R, 12); const q = { id: this.id('st'), art, x, y, w: Math.atan2(m.y - y, m.x - x), n: art === 'gaffer' ? 4 + Math.floor(this.rp() * 6) : art === 'angriff' ? 1 + Math.floor(this.rp() * 2) : 1, t: this.t, fz: f?.id, tr: t?.id }; (l.stoerer ||= []).push(q);
+    const pol = this.polizeiDa(l), v = pol ? null : this.vorschlag(['FUSTW'], lid), polO = pol ? { text: `Polizei (${pol.ruf}) greift ein`, tu: 'stoererWeg', a: [lid, q.id, 25] } : v.ids.length ? { text: `Streife ${this.F[v.ids[0]].ruf} mit Sondersignal`, tu: 'stoererStreife', a: [lid, q.id, v.ids] } : null; const o = [], von = art === 'angriff' ? t.name : this.F[t?.fz]?.ruf || f?.ruf || 'Einsatzstelle';
+    if (art === 'gaffer') { if (polO) o.push({ ...polO, text: `${polO.text}: Platzverweis, Handys als Beweismittel`, funk: 'Polizei übernimmt die Schaulustigen', lob: 3 }); o.push({ text: 'Decken als Sichtschutz hochhalten', funk: 'Sichtschutz mit Decken, zwei Kräfte halten', tu: 'stoererDecke', a: [lid, q.id], lob: 1 }, { text: 'Nicht beachten', funk: 'Weiterarbeiten', lob: -2 }); this.anfrage({ von, titel: 'Gaffer', lage: lid, text: `${q.n} Leute stehen ${l.art === 'rd' ? 'direkt um den Patienten' : 'mitten im Arbeitsbereich'} und filmen. Einer hält uns das Handy ins Gesicht, wir kommen kaum durch.`, optionen: o, frist: 90, standard: o.length - 1 }); }
+    if (art === 'dieb') { o.push({ text: 'Fahrzeug abschließen, eine Kraft bleibt dort', funk: 'Fahrzeug schließen, einer bleibt dran', tu: 'stoererZu', a: [lid, q.id], lob: 3 }); if (polO) o.push({ ...polO, funk: 'Polizei kommt zum Fahrzeug', lob: 1 }); o.push({ text: 'Keine Zeit, Patient geht vor', funk: 'Bleibt beim Patienten', lob: -1 }); this.anfrage({ von, titel: 'Fremder am Fahrzeug', lage: lid, text: `Da macht sich jemand am ${f.ruf} zu schaffen! Die Geräteräume sind offen, er greift gerade hinein.`, optionen: o, frist: 45, standard: o.length - 1 }); }
+    if (art === 'angriff') { o.push({ text: 'Zurückziehen, bis die Polizei da ist', funk: 'Sofort zurückziehen, Polizei kommt mit Sondersignal', tu: 'stoererRueckzug', a: [lid, q.id, v?.ids || []], lob: 3 }, { text: 'Ruhig ansprechen und weiterarbeiten', funk: 'Abstand halten und beruhigen', tu: 'stoererReden', a: [lid, q.id], lob: 0 }, { text: 'Selbst festhalten', funk: 'Haltet ihn fest', tu: 'stoererGewalt', a: [lid, q.id], lob: -3 }); this.anfrage({ von, titel: 'Angriff auf Einsatzkräfte', lage: lid, dringend: true, text: q.n > 1 ? 'Zwei Männer gehen auf uns los und schubsen, einer hat eine Flasche in der Hand!' : 'Ein Angehöriger schlägt nach uns und lässt uns nicht mehr an den Patienten!', optionen: o, frist: 40, standard: 1 }); }
+    this.melde('stand'); return q;
+  },
+  _stoerer(lid, qid) { return this.L[lid]?.stoerer?.find((q) => q.id === qid); },
+  stoererWeg(lid, qid, sek) { this.plane(this.D(sek ?? 30), { tu: 'stoererFort', a: [lid, qid, true] }); },
+  /** Stoerende gehen. pol: durch die Polizei, die nimmt Personalien auf */
+  stoererFort(lid, qid, pol) { const q = this._stoerer(lid, qid); if (!q || q.fort) return; q.fort = this.t; if (pol) this.sprich('Polizei', { gaffer: 'Platzverweise sind ausgesprochen, zwei Handys sichergestellt. Ihr habt wieder Platz.', dieb: 'Person ist gestellt, das Gerät liegt wieder im Fahrzeug.', angriff: 'Person ist in Gewahrsam. Ihr könnt wieder an den Patienten.' }[q.art], { prio: 2, lage: lid, kreis: 'bos' }); },
+  stoererStreife(lid, qid, ids) { const q = this._stoerer(lid, qid); this.alarmiere(ids, lid); if (q) q.pol = true; },
+  stoererDecke(lid, qid) { const q = this._stoerer(lid, qid); if (q) q.decke = true; },
+  stoererZu(lid, qid) { const q = this._stoerer(lid, qid), f = q && this.F[q.fz]; if (!f) return; f.zu = true; this.stoererFort(lid, qid); this.sprich(f.ruf, 'Fahrzeug ist zu, der Mann ist weggerannt. Es fehlt nichts.', { prio: 1, lage: lid }); },
+  stoererRueckzug(lid, qid, ids) { const l = this.L[lid], q = this._stoerer(lid, qid); if (!q) return; if (ids?.length) this.alarmiere(ids, lid); q.pol = true; q.rueckzug = true; l.belastung = Math.min(100, (l.belastung || 0) + 6); },
+  stoererReden(lid, qid) { const q = this._stoerer(lid, qid); if (!q) return; if (this.rp() < 0.6) { this.plane(this.D(60), { tu: 'stoererFort', a: [lid, qid] }); this.sprich(this.T[q.tr]?.name || 'Einsatzstelle', 'Er beruhigt sich, wir machen weiter.', { prio: 1, lage: lid }); } else this.stoererTreffer(lid, q); },
+  stoererGewalt(lid, qid) { const q = this._stoerer(lid, qid); if (!q) return; this.stoererFort(lid, qid); if (this.rp() < 0.7) this.stoererTreffer(lid, q); },
+  stoererTreffer(lid, q) { const l = this.L[lid], t = this.T[q.tr]; if (!l || !t) return; if (this.abgearbeitet(l)) { this.stoererFort(lid, q.id); this.sprich(t.name, 'Wir sind geschubst worden, niemand ist verletzt. Wir ziehen uns zurück.', { prio: 2, lage: lid }); return; } l.belastung = Math.min(100, (l.belastung || 0) + 14); const [p] = this.streue(l, { 3: 1 }, 'verkehr', { punkte: [[t.x, t.y]], streuung: 1 }); if (p) { p.entdeckt = true; p.kraft = true; p.klemm = 0; p.name += ' (Einsatzkraft)'; t.n = Math.max(1, t.n - 1); } this.sprich(t.name, 'Einer von uns ist getroffen worden und blutet! Wir brauchen die Polizei und Hilfe.', { prio: 3, dringend: true, lage: lid }); if (!q.fort) { q.pol = true; const v = this.vorschlag(['FUSTW'], lid); if (!this.polizeiDa(l) && v.ids.length) this.alarmiere(v.ids, lid); } },
+  stoererLauf(l) {
+    for (const q of [...l.stoerer]) {
+      if (q.fort) { if (this.t - q.fort > 25) l.stoerer.splice(l.stoerer.indexOf(q), 1); continue; } if (l.status === 'beendet') { l.stoerer = []; return; } const alt = this.t - q.t;
+      if (this.polizeiDa(l) && (q.pol || q.art === 'angriff') && !q.greift) { q.greift = true; this.stoererWeg(l.id, q.id, 25); }
+      if (q.art === 'dieb' && !q.pol && alt > 60 && !this.anfragen.some((a) => a.lage === l.id && a.titel === 'Fremder am Fahrzeug')) { const f = this.F[q.fz]; this.stoererFort(l.id, q.id); if (l.vorrat?.verband) l.vorrat.verband *= 0.8; l.beute = (l.beute || 0) + 1; this.vertrauen = Math.max(0, this.vertrauen - 1); this.sprich(f?.ruf || 'Einsatzstelle', this.kann(f || { typ: 'RTW' }, 'th') ? 'Uns fehlt der Akkuspreizer aus dem Geräteraum! Wir melden den Diebstahl der Polizei.' : 'Der Notfallrucksack ist weg! Wir melden den Diebstahl der Polizei.', { prio: 2, lage: l.id }); }
+      if (alt > this.D(1500)) this.stoererFort(l.id, q.id);
+    }
+  },
+  /** Bremst Arbeiten am Einsatzort, solange jemand stoert */
+  stoerBremse(l) { let k = 1; for (const q of l.stoerer || []) if (!q.fort) k *= q.art === 'gaffer' ? (q.decke ? 1.08 : 1.3) : q.art === 'angriff' ? (q.rueckzug ? 4 : 1.8) : 1; return k; },
+};

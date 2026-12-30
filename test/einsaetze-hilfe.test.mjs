@@ -5,7 +5,7 @@ import { TYPEN } from '../src/data/fahrzeuge.js';
 
 const erlaubt = (s) => new Set(s.split(' '));
 const GRUPPE = new Set(['Brand', 'Technische Hilfe', 'CBRN', 'Polizeilage', 'Wasser', 'Unwetter', 'Betreuung', 'MANV']);
-const ORT = erlaubt('gebaeude gross industrie schule platz bad strasse hauptstrasse autobahn gleis wald wasser acker sport bahnhof klinik bue baustelle');
+const ORT = erlaubt('gebaeude gross industrie schule platz bad strasse hauptstrasse autobahn gleis wald wasser acker sport bahnhof klinik bue baustelle tunnel');
 const OBJEKTE = erlaubt('pkw1 pkw2 bus lkw baum truemmer traktor krad boot keins bueunfall zughalt bagger tierlaster');
 const URSACHE = erlaubt('verkehr zug explosion brand einsturz cbrn gewalt panik');
 const KANN = erlaubt('th leiter pumpen raeumen loeschen messen');

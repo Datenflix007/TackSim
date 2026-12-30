@@ -1,6 +1,8 @@
 // Strassengraph: Knoten entstehen, wo Strassen denselben Stuetzpunkt teilen. A*-Routing.
 import { aufStrecke, schnitt, abst } from './geo.js';
 export const TEMPO = { autobahn: 33, rampe: 14, haupt: 19, neben: 15, wohn: 10, zufahrt: 6, weg: 4 }; // m/s mit Sonderrechten
+/** Ein Kreisverkehr hat eine Fahrspur, mehrere nur, wenn die Karte sie nennt; alle fuehren in dieselbe Richtung */
+export const KREISBREITE = (s) => Math.max(1, Math.min(3, s.spuren || 1)) * 3.6 + 2.2;
 export const BREITE = { autobahn: 11, rampe: 6.5, haupt: 9, neben: 7.5, wohn: 6, zufahrt: 4, weg: 2.2 };
 
 /** Fuegt an Kreuzungen gemeinsame Stuetzpunkte ein (fuer eigene/fiktive Karten). Bruecken verbinden nur an den Enden. */
@@ -21,7 +23,7 @@ export class Graph {
   constructor(strassen) {
     this.kn = []; this.ka = []; this.adj = []; this.H = new Map(); this.sperr = new Set(); this.zu = new Set(); this.gegen = 420; /* Umweg in Sekunden, bevor eine Fahrt gegen die Richtungsfahrbahn erwogen wird */ /* sperr: nur im Notfall befahrbar, zu: unpassierbar */ const ix = new Map();
     const kn = (q) => { const c = Math.round(q[0] * 10) + ',' + Math.round(q[1] * 10); let i = ix.get(c); if (i === undefined) { i = this.kn.length; ix.set(c, i); this.kn.push(q); this.adj.push([]); } return i; };
-    for (const s of strassen) { const v = TEMPO[s.typ] || 8; for (let k = 0; k + 1 < s.pkt.length; k++) { const a = kn(s.pkt[k]), b = kn(s.pkt[k + 1]); if (a === b) continue; const l = abst(this.kn[a], this.kn[b]); const e = this.ka.length; this.ka.push({ a, b, l, v, typ: s.typ, name: s.name, br: BREITE[s.typ] || 5, ...(s.bruecke ? { bruecke: true } : {}) }); this.adj[a].push([b, e]); this.adj[b].push([a, e]); this._hash(e); } }
+    for (const s of strassen) { const v = TEMPO[s.typ] || 8; for (let k = 0; k + 1 < s.pkt.length; k++) { const a = kn(s.pkt[k]), b = kn(s.pkt[k + 1]); if (a === b) continue; const l = abst(this.kn[a], this.kn[b]); const e = this.ka.length; this.ka.push({ a, b, l, v, typ: s.typ, name: s.name, br: s.kreis ? KREISBREITE(s) : BREITE[s.typ] || 5, ...(s.bruecke ? { bruecke: true } : {}), ...(s.tunnel ? { tunnel: true } : {}), ...(s.kreis ? { kreis: true, ein: 1 } : {}) }); this.adj[a].push([b, e]); this.adj[b].push([a, e]); this._hash(e); } }
     this._netze(); this._bahnen();
   }
   /** Autobahn: jede Richtungsfahrbahn bekommt Nummer (bahn) und Fahrtrichtung (ein: 1 von a nach b, -1 umgekehrt). Rechtsverkehr */

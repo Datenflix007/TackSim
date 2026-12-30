@@ -27,9 +27,15 @@ Meter relativ zum Kartenursprung, **x nach Osten, y nach Süden** (Bildschirmric
   veranstaltungen:[…], szenarien:[…] }
 ```
 
-Optional `hoehen: { basis, berge: [[x, y, Radius, Höhe], …] }`. `src/karte/relief.js` rechnet daraus Höhe, Steigung, Höhenlinien und Schummerung. Fahrzeuge werden ab 5 % Steigung langsamer. Das Umland von Auenstadt kommt aus `tools/umland.mjs` und wird nach der Stadt angehängt, damit deren Bebauung gleich bleibt.
+Optional `hoehen: { basis, berge: [[x, y, Radius, Höhe], …] }`. `src/karte/relief.js` rechnet daraus Höhe, Steigung, Höhenlinien und Schummerung. Fahrzeuge werden ab 5 % Steigung langsamer.
 
-Freiwillig: `hydranten` als `[x, y, art, nennweite]` mit Art `u` Unterflur, `o` Überflur, `s` Saugstelle, und `bahnuebergaenge` als `[x, y]`. Auenstadt entsteht in zwei Schritten: `tools/stadt-erzeugen.mjs` baut den Osten, `tools/west.mjs` hängt die Westhälfte an und erweitert den Bahnhof.
+Freiwillig: `hydranten` als `[x, y, art, nennweite]` mit Art `u` Unterflur, `o` Überflur, `s` Saugstelle, und `bahnuebergaenge` als `[x, y]`. Außerdem möglich: `hausnummern` stehen als `nr` am Gebäude, `art` am Gebäude wählt das Kartensymbol, `linien` vom Typ `mauer` zeichnen die Stadtmauer, Straßen tragen `tunnel` oder `kreis`. `fahrwege` sind durchgehende Linienzüge für Züge, `punkte` benannte Orte für Szenarien und `stand` die Ausgabe der Karte. Spielstände merken sich `kartenStand` und lassen sich nur auf derselben Ausgabe laden.
+
+### Auenstadt erzeugen (`tools/karte/`, `npm run stadt`)
+`auenstadt.mjs` legt Fluss, Bahn, Autobahn und Hauptstraßen fest und lässt die Viertel dazwischen wachsen. `werkzeug.mjs` enthält dafür `Stadtbau` (Straßen als Stromlinien eines Richtungsfelds, Kreisverkehre) und `Hausbau` (Häuser entlang der Straßen, ohne Überschneidung). `namen.mjs` hält erfundene Namen, `wein.mjs` die Weinberge, `wachen.mjs` Wachen und Kliniken. Der Zufall ist fest gesetzt, derselbe Quelltext ergibt dieselbe Karte. Wer die Karte sichtbar ändert, erhöht `stand`.
+
+### Tunnel und Kreisverkehr
+Kanten mit `tunnel` sind im Kostengitter nur an den Portalen offen, Fahrzeuge darin werden blass gezeichnet. Kreisverkehre (`kreis`, in OSM `junction=roundabout`) sind Einbahnkanten gegen den Uhrzeigersinn. Sie haben eine Spur, mehrere nur, wenn OSM `lanes` nennt, dann alle in dieselbe Richtung.
 
 ## Patient
 `befund` ist die Grundlage für mSTaRT:
@@ -74,7 +80,7 @@ Jede Datei exportiert ein Array von Zeilen `{id, name, gruppe, stichwort, ort, a
 Die Masse vor den Festivalbühnen (`_masse`) besteht aus vorgezeichneten Gruppen in Kacheln. Aus der Ferne liegen sie in zwei fertigen Ebenen, die gegeneinander wippen.
 
 ## Feuer und Patienten im Bild
-`szene-feuer.js` rechnet Flammen, Rauchballen und verkohlten Boden einmal aus Rauschen vor und setzt sie danach nur noch als Bilder. Die Stärke jeder Brandzelle steuert Flammen, Funken und Rauchfarbe, der Wind die Rauchsäule. `patient.js` leitet Haltung (`haltung`) und Verletzungsorte (`verletzung`) aus Fall und Versorgungsstand ab und zeichnet Verbände dorthin.
+`_rauchfahne` zeichnet die weithin sichtbare Säule: Jeder Schwaden behält den Wind, der seit seinem Entstehen geweht hat, Länge, Breite und Schwärze folgen der Summe der Brandzellen. Lebensdauer (40 bis 230 s) und Ausbreitung sind Annahmen fürs Bild, keine Ausbreitungsrechnung. `szene-feuer.js` rechnet Flammen, Rauchballen und verkohlten Boden einmal aus Rauschen vor und setzt sie danach nur noch als Bilder. Die Stärke jeder Brandzelle steuert Flammen, Funken und Rauchfarbe, der Wind die Rauchsäule. `patient.js` leitet Haltung (`haltung`) und Verletzungsorte (`verletzung`) aus Fall und Versorgungsstand ab und zeichnet Verbände dorthin.
 
 Die Szenenmodule teilen sich einen Prototyp. Gleiche Methodennamen in zwei Modulen überschreiben sich gegenseitig, `test/version10.test.mjs` prüft das.
 
@@ -93,7 +99,7 @@ Der Zaun ist eine Barriere vom Typ `zaun` mit Polygon und `zugang` (`fz`, `fuss`
 Ist `sim.notrufAn` gesetzt, bleibt eine neue Lage mit `l.verdeckt` unsichtbar und ein Eintrag in `sim.anrufe` klingelt. `frage` liefert Antworten, `legeAn` macht daraus einen Einsatz. Bei falschem Stichwort merkt sich `l.richtig` das zutreffende, bis die ersten Kräfte eintreffen. Nicht angenommene Anrufe übernimmt der zweite Platz. Personen, Nachfragen und Antworten stehen in `src/data/notrufdialog.js`: `werRuft` legt die Person fest, `NACHFRAGEN[k].wann` entscheidet, ob eine Frage zum Notfall passt, `wichtig` schließt über `grenzeEin` ein falsches Stichwort aus. `a.panik` bestimmt Antwortzeit und Ton, `beruhige` senkt sie. Ruft die kranke Person selbst an, gelten nur Fragen aus `SELBST`, bei Kindern nur `DU`. In Katastrophen liefern `LAGEFRAGEN`, `lageAnruf` und `lageAntwort` passende Texte. `verweise` schickt Anrufende zur nächsten offenen Anlaufstelle, der Einsatz entfällt nur, wenn niemand schwer betroffen ist.
 
 ## Katastrophenlagen (`katastrophe.js`, `suche.js`)
-`sim.bezirke` enthält Ortsteile mit Einwohnern, Informationsstand (`info`), Zugang zu Hilfe und Räumstand. `sim.kats` hält Art, Phase und Bilanz. Notfälle ohne Telefon liegen in `kats.dunkel`, bis ein Leuchtturm, eine Streife oder ein Bote sie meldet.
+Stellen im Gebäude tragen `geb`, `lageImGebaeude` passt sie in den Grundriss ein. `erweitereStelle` legt mit `aussen` zusätzliche Zelte davor und verdoppelt die Plätze (Annahme). `sim.bezirke` enthält Ortsteile mit Einwohnern, Informationsstand (`info`), Zugang zu Hilfe und Räumstand. `sim.kats` hält Art, Phase und Bilanz. Notfälle ohne Telefon liegen in `kats.dunkel`, bis ein Leuchtturm, eine Streife oder ein Bote sie meldet.
 
 Annahmen, keine Messwerte: Reichweite der Warnmittel (angelehnt an die Umfrage des BBK zum Warntag 2025, Warn-Apps im Spiel niedriger), Zeitpunkt des Mobilfunkausfalls, Pegelverlauf, Haltbarkeit der Deiche, Radius der Anlaufstellen, Räumdauer, Zahl der Menschen ohne eigenes Fahrzeug, Fahrzeiten zu überregionalen Kliniken. Einwohnerzahlen sind verkleinert.
 

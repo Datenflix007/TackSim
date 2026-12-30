@@ -2,14 +2,14 @@
 import test from 'node:test'; import assert from 'node:assert';
 import karte from '../src/data/auenstadt.js';
 import { starteFrei, baueLage, Sim } from '../src/sim/spiel.js'; import { POST, AUSGANG } from '../src/data/post.js'; import { FRAGEN, LINIEN } from '../src/data/pressefragen.js';
-const neu = (o = {}) => { const s = starteFrei(karte, { seed: 5, dichte: 1e9, einspielAuto: false, ...o }); s.ohneVerkehr = true; const l = baueLage(s, 'bus', {}); s.alarmiere(s.vorschlag(l.aao, l.id).ids, l.id); return [s, l]; };
+const neu = (o = {}) => { const s = starteFrei(karte, { seed: 5, dichte: 1e9, einspielAuto: false, ...o }); s.ohneVerkehr = true; const l = baueLage(s, 'bus', { x: 60, y: 330 }); s.alarmiere(s.vorschlag(l.aao, l.id).ids, l.id); return [s, l]; };
 const laufe = (s, sek, f) => { const e = s.t + sek; while (s.t < e) { s.schritt(0.5); f?.(); } };
 const antworte = (s, ausser = () => false) => { for (const a of [...s.anfragen]) if (s.t - a.t > 60 && !ausser(a)) s.antworte(a.id, a.standard || 0); };
 /** Einsatzleitung mit ELW 2 */
 const mitEL = (s, l, elw2 = true) => { laufe(s, 260, () => antworte(s)); s.errichte('el', l.x + 40, l.y + 30, undefined, { lage: l.id }); if (elw2) s.alarmiere([s.verfuegbar('ELW2')[0].id], l.id); laufe(s, 500, () => antworte(s)); };
 
 test('Anfangs funken alle auf den Leitstellenkanälen ihres Funkkreises', () => {
-  const [s, l] = neu(); laufe(s, 200, () => antworte(s)); const K = new Set(s.funk.map((m) => m.kanal)); assert.ok(K.has('FILS') && K.has('RILS'), [...K].join()); assert.ok(![...K].some((k) => /^[FRK][1-4]/.test(k))); assert.equal(s.gruppenName('FILS'), 'F_AUE_ILS'); assert.equal(s.netzVon({ typ: 'GKW' }), 'K'); assert.equal(s.netzVon({ typ: 'RTW' }), 'R'); assert.equal(s.netzVon({ typ: 'FUSTW' }), 'P'); assert.ok(l);
+  const [s, l] = neu(); laufe(s, 420, () => antworte(s)); const K = new Set(s.funk.map((m) => m.kanal)); assert.ok(K.has('FILS') && K.has('RILS'), [...K].join()); assert.ok(![...K].some((k) => /^[FRK][1-4]/.test(k))); assert.equal(s.gruppenName('FILS'), 'F_AUE_ILS'); assert.equal(s.netzVon({ typ: 'GKW' }), 'K'); assert.equal(s.netzVon({ typ: 'RTW' }), 'R'); assert.equal(s.netzVon({ typ: 'FUSTW' }), 'P'); assert.ok(l);
 });
 test('Zugeteilte Sprechgruppen gelten sofort, je Einsatz nur einmal', () => {
   const [s, l] = neu(); laufe(s, 250, () => antworte(s)); s.setzeSprechgruppe(l.id, 'F1', 'alle'); s.setzeSprechgruppe(l.id, 'R1', 'alle'); s.setzeSprechgruppe(l.id, 'FF', 'fuehr'); const v = Object.values(s.F).find((f) => f.lage === l.id && f.typ === 'HLF20'), r = Object.values(s.F).find((f) => f.lage === l.id && f.typ === 'RTW'), e = Object.values(s.F).find((f) => f.lage === l.id && f.typ === 'ELW1'); assert.equal(s.kanalVon(v.ruf, l, v), 'F1'); assert.equal(s.kanalVon(r.ruf, l, r), 'R1'); if (e) assert.equal(s.kanalVon(e.ruf, l, e), 'FF');

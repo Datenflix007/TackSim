@@ -24,7 +24,7 @@ export const verkehr = {
   /* ---------- Ampeln ---------- */
   /** Ampeln stehen, wo Hauptstrassen aufeinander oder auf eine Nebenstrasse treffen. Folgt allein aus der Karte */
   ampeln() {
-    if (this._ampeln) return this._ampeln; const g = this.graph, L = new Map(), nah = []; const K = []; g.adj.forEach((A, n) => { if (A.length < 3 || g.netz[n] !== g.haupt) return; const T = A.map(([, e]) => g.ka[e].typ), h = T.filter((t) => t === 'haupt').length, q = T.filter((t) => t === 'neben').length; if (T.includes('autobahn') || h + q < 3 || !(h || q >= 4)) return; K.push([h * 10 + q, n, A]); }); K.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+    if (this._ampeln) return this._ampeln; const g = this.graph, L = new Map(), nah = []; const K = []; g.adj.forEach((A, n) => { if (A.length < 3 || g.netz[n] !== g.haupt || A.some(([, e]) => g.ka[e].kreis)) return; const T = A.map(([, e]) => g.ka[e].typ), h = T.filter((t) => t === 'haupt').length, q = T.filter((t) => t === 'neben').length; if (T.includes('autobahn') || h + q < 3 || !(h || q >= 4)) return; K.push([h * 10 + q, n, A]); }); K.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
     for (const [, n, A] of K) { const [x, y] = g.kn[n]; if (nah.some(([a, b]) => Math.hypot(a - x, b - y) < 65)) continue; nah.push([x, y]); const arme = A.map(([m, e]) => ({ e, w: Math.atan2(g.kn[m][1] - y, g.kn[m][0] - x), typ: g.ka[e].typ })); const h = arme.find((q) => q.typ === 'haupt') || arme[0]; for (const q of arme) q.g = Math.abs(Math.cos(q.w - h.w)) > 0.72 ? 0 : 1; if (arme.every((q) => q.g === arme[0].g)) arme.at(-1).g = 1; L.set(n, { n, x, y, arme, vers: (n * 17) % UMLAUF }); } return this._ampeln = L;
   },
   ampelAus() { return !!(this.kats?.art === 'blackout' && !this.kats.strom); },

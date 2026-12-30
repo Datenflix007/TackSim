@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert';
 import karte from '../src/data/auenstadt.js';
 import { starteFrei, baueLage, Sim } from '../src/sim/spiel.js'; import { TUEREN } from '../src/sim/bauplatz.js'; import { MASS } from '../src/sim/raum.js';
-const neu = () => { const s = starteFrei(karte, { seed: 3, dichte: 1e9, einspielAuto: false }); s.ohneVerkehr = true; const l = baueLage(s, 'bus', {}); return [s, l]; };
+const neu = () => { const s = starteFrei(karte, { seed: 3, dichte: 1e9, einspielAuto: false }); s.ohneVerkehr = true; const l = baueLage(s, 'bus', { x: 60, y: 330 }); return [s, l]; };
 test('Ladeplätze: sechs von Anfang an, zwei bis zwölf einstellbar', () => {
   const [s, l] = neu(), b = s.errichte('bhp', l.x + 60, l.y - 90, undefined, { lage: l.id }); s.setzeLadeplaetze(b.id, 8); assert.equal(b.ladeSoll, 8, 'schon vor dem Aufbau einstellbar'); b.ladeSoll = undefined; b.status = 'ok'; b.bau = 1; assert.equal(s.ladezone(b).length, 6);
   for (const [n, soll] of [[2, 2], [9, 9], [12, 12], [40, 12], [0, 6]]) { s.setzeLadeplaetze(b.id, n); assert.equal(b.lade.length, soll, String(n)); for (const p of b.lade) for (const q of b.lade) if (p !== q) assert.ok(Math.hypot(p.x - q.x, p.y - q.y) > 4, 'Plätze überlappen'); }

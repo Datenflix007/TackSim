@@ -34,7 +34,7 @@ export const uebung = {
   stelleZuLage(sid, lid) { const s = this.S[sid], l = this.L[lid]; if (!s || !l || l.status === 'beendet' || s.lage === lid || s.bleibt) return; if (this.patienten(null, (p) => p.stelle === sid).length) { this.melde('tipp', { text: 'Dort liegen Patienten. Die Stelle bleibt bei ihrem Einsatz.' }); return; } const alt = s.lage; s.lage = lid; for (const f of Object.values(this.F)) if (f.lage === alt && f.stelle === sid) { f.stelle = null; f.slot = null; } this.sprich(this.el, `An alle: ${this.sname(s)} gehört jetzt zum Einsatz ${l.titel}, ${l.ort}.`, { an: 'alle', rolle: 'el', prio: 1 }); this.verteileNeu(s); this.melde('stand'); },
   /** Massenanfall auch dann erkennen, wenn die erste Lagemeldung noch zu wenige Verletzte nannte */
   pruefManv(l, typ) {
-    if (!l || l.manv || ['sanfall', ...FEST].includes(l.art)) return; const n = this.patienten(l.id, (p) => p.entdeckt).length; if (n >= 5) { l.manv = true; if (l.gemeldet) this.sprich('Einsatzstelle', `Nachmeldung ${l.titel}: inzwischen ${n} Verletzte, Stufe MANV ${n > 25 ? 50 : n > 10 ? 25 : 10}.`, { prio: 2, x: l.x, y: l.y }); this.melde('stand'); } else if (['pa', 'bhp', 'triage'].includes(typ) && n >= 3) l.manv = true;
+    if (!l || l.manv || ['sanfall', ...FEST].includes(l.art)) return; const n = this.patienten(l.id, (p) => p.entdeckt && !p.kraft).length; if (n >= 5) { l.manv = true; if (l.gemeldet) this.sprich('Einsatzstelle', `Nachmeldung ${l.titel}: inzwischen ${n} Verletzte, Stufe MANV ${n > 25 ? 50 : n > 10 ? 25 : 10}.`, { prio: 2, x: l.x, y: l.y }); this.melde('stand'); } else if (['pa', 'bhp', 'triage'].includes(typ) && n >= 3) l.manv = true;
   },
 
   /* ---------- Halteplatz ---------- */

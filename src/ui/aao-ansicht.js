@@ -1,6 +1,6 @@
 // Fahrzeuge suchen und anfordern, Alarm- und Ausrueckeordnung bearbeiten
 import { h, taste, zeichen, leer, mmss, dialog } from './dom.js'; import { TYPEN } from '../data/fahrzeuge.js'; import { fzZeichen } from './szene.js';
-import { aaoListe, passtSuche, NICHTAAO } from '../sim/aao.js'; import { lager } from './speicher.js';
+import { NACHBARTYPEN } from '../sim/nachbarn.js'; import { aaoListe, passtSuche, NICHTAAO } from '../sim/aao.js'; import { lager } from './speicher.js';
 const ORG = [['', 'alle'], ['fw', 'Feuerwehr'], ['hiorg', 'Rettungsdienst'], ['thw', 'THW'], ['pol', 'Polizei']]; const ALLE = Object.keys(TYPEN).filter((t) => !NICHTAAO(t));
 const suchfeld = (hinweis, f) => h('input.suchfeld', { type: 'search', placeholder: hinweis, 'aria-label': hinweis, autocomplete: 'off', oninput: (e) => f(e.target.value) });
 const haeufe = (T) => { const M = new Map(); for (const t of T) M.set(t, (M.get(t) || 0) + 1); return [...M]; };
@@ -15,6 +15,17 @@ export const aaoAnsicht = {
       const K = [...korb].flatMap(([t, n]) => Array(n).fill(t)); leer(unten, taste(K.length ? `${haeufe(K).map(([t, n]) => (n > 1 ? n + ' × ' : '') + TYPEN[t].kurz).join(', ')} ${this.funktion === 'el' ? 'bei der Leitstelle anfordern' : 'alarmieren'}` : 'Noch nichts gewählt', () => { s.fordereTypen(l.id, K, this.funktion !== 'el'); d.close(); this.toast('Anforderung ist raus.'); }, { kl: 'taste.haupt', aus: !K.length }));
     };
     const feld = suchfeld('Typ suchen, zum Beispiel ELW San oder Drehleiter', (v) => { q = v; bau(); }); bau(); const d = dialog(`Fahrzeuge anfordern: ${l.titel}`, h('div.typsuche', feld, filter, liste, unten), { zu: () => this.zeigeInsp(true) }); feld.focus();
+  },
+  /** Nachbarleitstelle anfragen: Wer hat was frei, wie lange dauert es */
+  nachbarDialog(l, vorwahl = []) {
+    const s = this.sim, R = this.simRoh, korb = new Map(haeufe(vorwahl.filter((t) => NACHBARTYPEN.includes(t)))), T = [...korb].flatMap(([t, n]) => Array(n).fill(t)); let id = (T.length && R.nachbarFuer(T) || R.leitstellen().slice().sort((a, b) => a.km - b.km)[0])?.id; const oben = h('div', { stil: 'display:grid;gap:4px;margin-bottom:12px;max-height:26vh;overflow:auto' }), liste = h('div.typliste', { stil: 'max-height:36vh' }), unten = h('div.knopfe.voll');
+    const bau = () => {
+      const n = R.leitstellen().find((q) => q.id === id), S = R.nachbarStand(id), fragt = (q) => (R.nachbarFragt || []).some((w) => w.n === q && w.l === l.id);
+      leer(oben, R.leitstellen().slice().sort((a, b) => a.km - b.km).map((q) => { const Z = R.nachbarStand(q.id); return h('button.zeile' + (q.id === id ? '.an' : ''), { type: 'button', 'aria-pressed': String(q.id === id), onclick: () => { id = q.id; bau(); } }, h('span.t', h('b', q.name), h('small', fragt(q.id) ? 'prüft gerade eine Anfrage' : `frei: ${Z.RTW.da} RTW, ${Z.NEF.da} NEF, ${Z.HLF20.da + Z.LF20.da} Löschfahrzeuge, ${Z.DLK.da} DLK`)), h('span.re', `${q.km} km`)); }));
+      leer(liste, NACHBARTYPEN.map((t) => { const z = korb.get(t) || 0; return h('div.zeile.typ' + (z ? '.an' : ''), zeichen(fzZeichen(t), 42), h('span.t', h('b', TYPEN[t].kurz), h('small', `${S[t].da} von ${S[t].alle} frei, an der Kreisgrenze in etwa ${mmss(R.nachbarZeit(n, t))}`)), h('span.anzahl', h('button.taste.klein', { type: 'button', disabled: !z, 'aria-label': `${TYPEN[t].kurz} weniger`, onclick: () => { z > 1 ? korb.set(t, z - 1) : korb.delete(t); bau(); } }, '−'), h('b', String(z)), h('button.taste.klein', { type: 'button', 'aria-label': `${TYPEN[t].kurz} mehr`, onclick: () => { korb.set(t, z + 1); bau(); } }, '+'))); }));
+      const K = [...korb].flatMap(([t, q]) => Array(q).fill(t)); leer(unten, taste(K.length ? `${haeufe(K).map(([t, q]) => (q > 1 ? q + ' × ' : '') + TYPEN[t].kurz).join(', ')} bei ${n.name} anfragen` : 'Noch nichts gewählt', () => { s.frageNachbar(id, l.id, K); d.close(); }, { kl: 'taste.haupt', aus: !K.length || fragt(id) }));
+    };
+    bau(); const d = dialog(`Nachbarleitstelle anfragen: ${l.titel}`, h('div.typsuche', h('p.leertext', { stil: 'padding:0 0 8px' }, 'Jede Leitstelle behält eine Reserve für ihr eigenes Gebiet. Was sie abgibt, sagt sie dir nach kurzer Rücksprache.'), oben, liste, unten), { zu: () => this.zeigeInsp(true) });
   },
   /** AAO: je Stichwort die erste Welle. Gilt fuer neue Einsaetze und wird im Browser gemerkt */
   aaoDialog() {

@@ -73,6 +73,16 @@ Jede Datei exportiert ein Array von Zeilen `{id, name, gruppe, stichwort, ort, a
 ## Fahrwege
 `Gelaende.fz` ist ein Kostengitter (0 gesperrt, 1 Straße, 2 befestigt, 3 Hof, 4 Wiese, 7 Acker). `fahrroute` verbindet Straßenrouting mit Gitterwegsuche für Anfang und Ende. Häuser, Wasser, Wald und Gleise bleiben gesperrt, Stände und Zelte kommen über `setzeHindernisse` dazu. Um Veranstaltungsgelände liegt ein Zaun (`setzeZaun`), `torroute` wählt das günstigste Tor.
 
+## Notruf, Fristen und Nachbarn (Version 5.4)
+- **Gespräch:** `amTelefon(a)` gilt für `gespraech` und `angelegt`, Fragen und Telefonhilfe gehen nach dem Alarmieren weiter. Nach dem Eintreffen steht der Anruf kurz auf `ende`. `setzeMeldung` schreibt `l.meldertext`, nach der Alarmierung geht nur das Neue als Ergänzung hinaus. Das Eingabefeld (`rufFeld`) bleibt beim Neuzeichnen dasselbe Element.
+- **Fristen:** `fristVon(a)` rechnet mit `fristFaktor` (0: läuft nicht ab, Dringendes nach fünffacher Zeit). `hoertZu()` hält alle Fristen zwölf Sekunden an, die Oberfläche ruft es beim Zuhören, Telefonieren und bei offenem Sprechwunsch.
+- **Nachbarleitstellen (`nachbarn.js`):** `karte.leitstellen` als `{name, rx, ry, km, groesse}`, sonst erfundene. `nachbarStand` leitet Bestand und Bindung aus Startwert und Zeit ab, `nachbarWeg` hält Abgegebenes. Bestand, Reserve (35 %) und Fahrzeiten sind Annahmen.
+- **Import (`osm.js`, `umland.js`):** `dienst(tags)` erkennt Wachen, `setzeUmland` setzt echte Wachen im Umkreis von 28 km als auswärtige Kräfte an den Kartenrand, `mindestKraefte` füllt nach Einwohnern auf. `src/data/orte-deutschland.js` entsteht mit `tools/orte.mjs` aus Overpass-Antworten. Leitstellen heißen nach dem Nachbarkreis, wirkliche Leitstellenbereiche weichen teils ab.
+- **Aufkommen:** `tragbar()` begrenzt gleichzeitige Lagen nach eigenen RTW, außer bei der Stufe Ausnahmezustand.
+- **Streifen:** `wegNetz()` verbindet Budengassen, Rettungswege und Wege, `streifenPfad` läuft darauf. Etwa ein Viertel der Trupps geht auf Streife, höchstens vier. Standpunkte werden nur ab zwölf Trupps von selbst besetzt.
+- **Musik (`musik.js`):** `komponiere` erzeugt Noten aus Stil und Nummer, `rechne` den Klang in Häppchen. `musikQuellen` sagt, wo gespielt wird, `musikAm` ob ein Sprechender davorsteht.
+- **Druckkammer:** `coTick` erinnert bei schwerer Kohlenmonoxidvergiftung, `p.klinikWunsch` legt das Ziel fest. Die Empfehlung ist ein Übungsinhalt und nicht ärztlich geprüft.
+
 ## Festgelände (`fest.js`, `src/data/fest.js`, `src/ui/szene-fest.js`)
 
 `festStaende` legt Budengassen auf jede Fläche, `meilenAufbau` reiht Stände und Weingüter an einer Straße und ihren Weinpfaden auf (`karte.weinfest` mit `arme` und `gueter`, sonst ein passender Straßenzug), `umriss` legt das Gebiet um Straße, Pfade, Höfe und Weinberge, `festivalAufbau` nutzt die Koordinaten aus `FESTIVAL` und gilt nur für die Karte Auenstadt. Andere Karten bekommen für das Festival ihren Festplatz. `V.wege` sind Rettungswege: Sie werden in `gelaende.js` als Platten eingetragen, `tore.js` gibt ihnen mehr Tempo und lässt im Innenzaun Lücken. `V.posten` sind Standpunkte. Trupps in Bereitschaft warten dort, `t.stand` legt einen Standpunkt oder `'uhs'` fest, sonst verteilt `standVon` automatisch. Das Programm (`V.programm`) steuert Durchsagen, Zulauf und die Bewegung des Publikums.

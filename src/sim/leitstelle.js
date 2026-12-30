@@ -54,7 +54,7 @@ export const leitstelle = {
     if (!m.lst) this.lstKi(); if (!m.el) this.elKi();
   },
   lstKi() {
-    for (const l of Object.values(this.L)) if (l.status === 'offen' && l.alarmZeit == null && !l.verdeckt && !['sanfall', 'wachdienst'].includes(l.art) && this.t - l.beginn > this.D(70)) this.alarmiere(this.vorschlag(l.aao || [], l.id).ids, l.id);
+    for (const l of Object.values(this.L)) if (l.status === 'offen' && l.alarmZeit == null && !l.verdeckt && !['sanfall', 'wachdienst'].includes(l.art) && this.t - l.beginn > this.D(70)) { const v = this.vorschlag(l.aao || [], l.id); this.alarmiere(v.ids, l.id); const fehlt = v.fehlt.filter((t) => !TYPEN[t].luft), n = fehlt.length && this.nachbarFuer(fehlt); if (n) this.frageNachbar(n.id, l.id, fehlt); }
     for (const f of Object.values(this.F)) { if (f.status === 7 && f.klinik && !f.vorangemeldet && f.pat.some((i) => this.P[i].sk === 1 || this.P[i].infekt)) this.sendeStatus(f.id, 'h'); if (f.fmsFehler) this.sendeStatus(f.id, 'c'); }
   },
   /** Wachdienst ohne menschliche Einsatzleitung: naechste freie Streife schicken, sonst Rettungsmittel */

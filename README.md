@@ -109,7 +109,7 @@ Keine Installation, keine Laufzeit-Abhängigkeiten, keine Anmeldung. Internet br
 - **Bauzaun** mit Zufahrt und Personalzugang: Besucher bleiben draußen, Ordner fragen bei Zweifelsfällen nach.
 - **Übungsleitung** mit Einsatzstopp, Abbruch einzelner oder aller Einsätze.
 - **Fehler oder Wunsch melden:** öffnet im Menü und im Spiel einen ausgefüllten Vordruck auf GitHub, bei Fehlern auf Wunsch mit Sitzungsprotokoll. Bilder fügst du mit Strg+V ein, sie reisen über die Zwischenablage mit. Abgeschickt wird erst dort (Ziel in `src/projekt.js`, Vordrucke in `.github/ISSUE_TEMPLATE`).
-- **Karteneditor:** eigene Stadt aus OpenStreetMap laden oder selbst zeichnen, Wachen mit Fuhrpark, Veranstaltungsgelände mit Ständen, eigene Szenarien mit Zeitplan. Karten lassen sich als Datei weitergeben.
+- **Karteneditor:** eigene Stadt aus OpenStreetMap laden oder selbst zeichnen, Wachen mit Fuhrpark, Veranstaltungsgelände mit Ständen, eigene Szenarien mit Zeitplan. Karten lassen sich als Datei weitergeben. Ein fertiger Prompt lässt ein Sprachmodell eine Karte mit echten Wachen und Fahrzeugen bauen.
 - **384 taktische Zeichen** als SVG in [`zeichen/`](zeichen/README.md), dazu Zeichentrainer und Sichtungstrainer nach mSTaRT.
 - **Nachbesprechung** mit Kennzahlen, Hinweisen und Funkprotokoll zum Speichern.
 

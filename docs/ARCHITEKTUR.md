@@ -194,6 +194,9 @@ Räume und Möbel entstehen aus der Nummer des Gebäudes, bleiben also bei jedem
 ## Tableaus, Lernen, Meldungen (`src/ui/`)
 `fenster.js` macht aus einer Tafel ein Tableau, Vorgaben ohne eigene Anordnung stehen im Stylesheet. `lernen.js` spielt die Schritte aus `src/data/lektionen.js` ab; `[[Begriff]]` verweist auf `src/data/lexikon.js`. `protokoll.js` hält die letzten 400 Ereignisse im Speicher, `melde-ansicht.js` baut daraus die Adresse des Vordrucks. Feldnamen müssen zu `.github/ISSUE_TEMPLATE` passen, `test/lernen.test.mjs` prüft das. `test/bauplatz.test.mjs` prüft, dass sich Methoden der Simulation nicht gegenseitig überschreiben.
 
+## Karte mit KI bauen (`src/data/kartenprompt.js`, `src/ui/kartenprompt-ansicht.js`)
+`kartenprompt({gebiet, quellen, wuensche})` liefert den Prompt auf der Seite „Karten und Editor“. Die Liste der Fahrzeugtypen entsteht aus `TYPEN`. Der Prompt nennt `abfrage`, `wandle`, `projektion`, `pruefeKarte` und `starteFrei` sowie das Kartenformat: Ändert sich davon etwas, muss der Text mit. `test/version18.test.mjs` prüft Namen und Umrechnung.
+
 ## Mehrspieler (`src/netz/`)
 - `kanal.js`: Übertragungswege. `SupabaseKanal` spricht das Realtime-Protokoll (Phoenix, vsn 1.0.0) direkt, `TabKanal` nutzt BroadcastChannel. Große Nachrichten werden mit gzip verdichtet und gestückelt.
 - `abgleich.js`: `Sender` bildet feldweise Unterschiede (etwa 2 KB/s), `baueSpiegel` ersetzt bei Mitspielenden alle `BEFEHLE` durch Nachrichten an die Leitung. `fuehreBefehlAus` prüft Name, Umfang und Rolle.

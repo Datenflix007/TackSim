@@ -658,8 +658,8 @@ function rotorblaetter(c, a, alpha) {
   c.restore(); c.globalAlpha = 1;
 }
 
-/** Doppelblitz links und rechts, je Fahrzeug versetzt. p: Phase, l und r: Helligkeit 0 bis 1 */
-export function blitzPhase(f, zeit) { const saat = typeof f.id === 'number' ? f.id : texthash(String(f.id ?? f.typ)), p0 = (hash(saat) % 1000) / 1000, p = (zeit * 1.5 + p0) % 1, hell = (a) => { for (const o of [a, a + 0.15]) { const d = p - o; if (d >= 0 && d < 0.12) return d < 0.07 ? 1 : 1 - (d - 0.07) / 0.05; } return 0; }; return { p: p0, l: hell(0), r: hell(0.5) }; }
+/** LED-Doppelblitz links und rechts, hart an und aus, je Fahrzeug versetzt. p: Phase, l und r: Helligkeit 0 bis 1 */
+export function blitzPhase(f, zeit) { const saat = typeof f.id === 'number' ? f.id : texthash(String(f.id ?? f.typ)), p0 = (hash(saat) % 1000) / 1000, p = (zeit * 1.5 + p0) % 1, hell = (a) => { for (const o of [a, a + 0.13]) { const d = p - o; if (d >= 0 && d < 0.07) return 1; } return 0; }; return { p: p0, l: hell(0), r: hell(0.5) }; }
 /** Zeichnet ein Fahrzeug; der Kontext ist bereits auf f verschoben und um f.w gedreht. */
 export function maleFahrzeug(c, f, T, zeit = 0, o = {}) {
   const roh = rohbau(f.typ, T), z = o.z ?? 20, nah = z >= 4;
@@ -708,7 +708,7 @@ export function maleFahrzeug(c, f, T, zeit = 0, o = {}) {
   if (o.signal === 1 && !o.defekt && (zeit * 1.4 + phase) % 1 < 0.5) { const am = glimmen('amber', 255, 170, 20); for (const x of [h + 0.1, v - 0.15]) for (const s of [-1, 1]) { kreis(c, x, s * (B / 2 - 0.12), 0.1, '#ffae12'); licht(c, am, x, s * (B / 2 - 0.1), 0.8); } }
   if (o.signal === 3 && o.blau && z > 3) { const k = (zeit * 1.3) % 1; c.strokeStyle = `rgba(27,95,196,${0.5 * (1 - k)})`; c.lineWidth = 0.12; for (const q of [0.5, 1.1]) { c.beginPath(); c.arc(v, 0, 0.9 + q + k * 1.6, -0.6, 0.6); c.stroke(); } }
   if ((o.blau || (o.gelb && o.signal)) && !o.defekt) {
-    const p = (zeit * 1.5 + phase) % 1, an = (a) => (p >= a && p < a + 0.09) || (p >= a + 0.15 && p < a + 0.24);
+    const p = (zeit * 1.5 + phase) % 1, an = (a) => (p >= a && p < a + 0.07) || (p >= a + 0.13 && p < a + 0.2);
     const links = an(0), rechts = an(0.5);
     const gl = o.gelb ? glimmen('amber', 255, 170, 20) : glimmen('blau', 50, 130, 255), kern = o.gelb ? glimmen('warm', 255, 244, 205) : glimmen('kern', 190, 225, 255);
     c.save(); c.globalCompositeOperation = 'lighter';
@@ -716,7 +716,7 @@ export function maleFahrzeug(c, f, T, zeit = 0, o = {}) {
     for (const q of roh.lampen) {
       if (q.s < 0 ? !links : !rechts) continue;
       const haupt = q.s < 0 ? ersterL : ersterR; if (q.s < 0) ersterL = false; else ersterR = false;
-      if (haupt) { c.globalAlpha = 0.5 + 0.1 * dunkel; licht(c, gl, q.x, q.y, 3.2 + 0.8 * dunkel); c.globalAlpha = 1; if (nah) { c.strokeStyle = o.gelb ? 'rgba(255,225,150,.8)' : 'rgba(190,220,255,.85)'; c.lineWidth = 0.05; c.beginPath(); for (let i = 0; i < 4; i++) { const a = i * 0.785 + phase, r = 1.5 + (i % 2) * 0.9; c.moveTo(q.x - Math.cos(a) * r, q.y - Math.sin(a) * r); c.lineTo(q.x + Math.cos(a) * r, q.y + Math.sin(a) * r); } c.stroke(); } }
+      if (haupt) { c.globalAlpha = 0.5 + 0.1 * dunkel; licht(c, gl, q.x, q.y, 3.2 + 0.8 * dunkel); c.globalAlpha = 1; if (!o.gelb) { rr(c, q.x - 0.13, q.y - 0.3, 0.26, 0.6, 0.06, 'rgba(120,185,255,.9)'); rr(c, q.x - 0.06, q.y - 0.24, 0.12, 0.48, 0.04, '#fff'); } }
       licht(c, gl, q.x, q.y, 1.25); licht(c, kern, q.x, q.y, 0.5);
     }
     c.restore();

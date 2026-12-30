@@ -190,7 +190,7 @@ function sprechen(spruch) {
       u.pitch = w.pitch;
       // Warten andere, wird zuegiger gesprochen
       u.rate = Math.min(1.7, (RATE[spruch.rolle] ?? 1.12) + schlange.length * 0.14 + (spruch.eile || 0));
-      u.volume = ton.einstellungen.lautstaerke;
+      u.volume = regler('stimmLaut');
       u.onend = ende;
       u.onerror = ende;
       // Manche Browser melden onend nicht zuverlässig.
@@ -272,6 +272,8 @@ async function abarbeiten() {
 }
 
 // ---------- Umgebung: vorgerechnete Schleifen ----------
+/** Einzelner Regler aus den Einstellungen, 0 bis 1 */
+export const regler = (k) => { const v = Number(ton.einstellungen[k]); return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.7; };
 const umfeld = new Map(), schleifen = {}, PEGEL = { presslufthorn: 0.3, martinhorn: 0.2, wasser: 0.22, feuer: 0.3 };
 /** presslufthorn: Druckluftfanfaren, je Ton zwei leicht verstimmte Trompeten. martinhorn: elektronischer Folgeton */
 export function schleife(art, rate) {
@@ -294,7 +296,7 @@ function geraeusch(art) { if (!schleifen[art]) { const d = schleife(art, ctx.sam
 
 // ---------- Schnittstelle ----------
 export const ton = {
-  einstellungen: { an: true, sprache: true, lautstaerke: 0.6, stimmen: 'natur', umgebung: true, mithoeren: true },
+  einstellungen: { an: true, sprache: true, lautstaerke: 0.6, stimmen: 'natur', stimmLaut: 0.8, martinhorn: 0.7, presslufthorn: 0.7, umfeldLaut: 0.7, umgebung: true, mithoeren: true },
   /** Rueckruf fuer die Anzeige: (Spruch, laeuft gerade) */
   beiSpruch: null,
 
@@ -407,7 +409,7 @@ export const ton = {
         q.q.connect(q.f).connect(q.g); if (q.p) q.g.connect(q.p).connect(haupt); else q.g.connect(haupt);
         q.q.start(0, Math.random() * q.q.buffer.duration); umfeld.set(o.id, q);
       }
-      const t = ctx.currentTime; q.g.gain.setTargetAtTime(o.laut * PEGEL[o.art], t, 0.12); q.p?.pan.setTargetAtTime(o.pan || 0, t, 0.12);
+      const t = ctx.currentTime; q.g.gain.setTargetAtTime(o.laut * PEGEL[o.art] * 1.4 * regler(o.art in ton.einstellungen ? o.art : 'umfeldLaut'), t, 0.12); q.p?.pan.setTargetAtTime(o.pan || 0, t, 0.12);
       q.f.frequency.setTargetAtTime(700 + 5200 * o.laut, t, 0.15); q.q.playbackRate.setTargetAtTime(o.tempo || 1, t, 0.15);
     }
   }),

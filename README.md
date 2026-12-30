@@ -92,7 +92,7 @@ Keine Installation, keine Laufzeit-Abhängigkeiten, keine Anmeldung. Internet br
 - **Umwelt:** wechselndes Wetter, Besucherandrang, belastetes Funknetz, getrennte Funkkreise von Polizei und nichtpolizeilicher Gefahrenabwehr.
 - **Mehrspieler** über Supabase mit Sitzungscode.
 - **13 Einspielungen**, zufällig oder über die Übungsleitung: Stromerzeuger defekt, Sauerstoff knapp, Winddrehung, Klinik abgemeldet, Mayday, Gewitter und mehr.
-- **Sprechfunk** mit Sprechwunsch, Entscheidungen und Sprachausgabe. Jeder Sprecher hat seine Stimme, der gesprochene Spruch leuchtet im Tableau, andere Gruppen laufen als Gemurmel mit. Dazu Martinhorn, Presslufthorn, Feuer und Löschwasser.
+- **Sprechfunk** mit Sprechwunsch, Entscheidungen und Sprachausgabe. Jeder Sprecher hat seine Stimme, der gesprochene Spruch leuchtet im Tableau, andere Gruppen laufen als Gemurmel mit. Dazu Martinhorn, Presslufthorn, Feuer und Löschwasser, je nach Zoom leiser oder lauter und einzeln regelbar.
 - **Symbol im Browser-Tab** blinkt, sobald etwas auf dich wartet.
 - **Handgriffe:** Rechtsklick auf Patient, Fahrzeug oder Stelle. Nächste Kraft schicken, Stromerzeuger auf- und abbauen, Lichtmast, Blaulicht, Material, Auftrag für die eigene Besatzung.
 - **Bauzaun** mit Zufahrt und Personalzugang: Besucher bleiben draußen, Ordner fragen bei Zweifelsfällen nach.

@@ -1,4 +1,4 @@
-import { rechne, RATE as RATE_MUSIK } from './musik.js';
+import { rechne, RATE as RATE_MUSIK } from './musik.js'; import { stimmen } from './stimmen.js'; import { klangweg } from './klangweg.js';
 // Ton und Sprechfunk. Ohne AudioContext bzw. speechSynthesis (z. B. in Node) passiert einfach nichts.
 
 // ---------- Sprechtext (rein) ----------
@@ -225,8 +225,10 @@ function sprechen(spruch) {
 // Mitgehoerter Nachbarkanal: Der Browser kann nur eine Stimme zugleich sprechen. Gespraeche auf anderen Gruppen klingen
 // deshalb als unverstaendliches Funkgemurmel im Hintergrund mit, je Kanal an fester Stelle im Stereobild.
 const murmelt = new Map();
-function murmeln(kanal, von, text) {
+async function murmeln(kanal, von, text) {
   if (!bereit() || murmelt.has(kanal) || murmelt.size > 2) return;
+  /* Mit Zusatzstimmen sind echte Worte zu hoeren, leise und zur Seite versetzt */
+  if (stimmen.da() && stimmen.last() < 2 && !murmelt.size) { murmelt.set(kanal, 1); const gen = generation, b = await gerechnet({ text, von, rolle: 'einheit' }, 9000); if (gen !== generation) return; if (b) { const q = spiele(b, 0.15 * regler('stimmLaut') / 0.8, (streu(kanal) % 5 - 2) * 0.35 || 0.5); q.onended = () => { quellen.delete(q); murmelt.delete(kanal); }; return; } murmelt.delete(kanal); }
   const h = streu(kanal + von), dauer = Math.min(7, 0.8 + text.length * 0.055), t0 = ctx.currentTime + 0.05, f0 = 95 + (h % 95);
   const osz = merken(ctx.createOscillator()), huelle = ctx.createGain(), f1 = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter(), band = ctx.createBiquadFilter(), aus = ctx.createGain();
   osz.type = 'sawtooth'; f1.type = f2.type = 'bandpass'; f1.Q.value = 5; f2.Q.value = 8; band.type = 'highpass'; band.frequency.value = 420; aus.gain.value = 0.5; huelle.gain.value = 0;
@@ -241,6 +243,28 @@ function murmeln(kanal, von, text) {
   band.connect(aus).connect(ziel); osz.start(t0); osz.stop(t0 + dauer); murmelt.set(kanal, 1); rauschen(0.05, 0.07);
   setTimeout(() => { murmelt.delete(kanal); rauschen(0.05, 0.08); }, dauer * 1000 + 100);
 }
+
+// ---------- Zusatzstimmen: selbst gerechnet, deshalb filterbar und mehrere zugleich ----------
+let hinterDaten = null; const hinterPuffer = new Map(), HORNLAGE = 0.35;
+async function mp3(name) { hinterDaten ||= import('../data/hintergruende.js').then((m) => m.default); const t = (await hinterDaten)[name]; if (!t) return null; const b = atob(t), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return ctx.decodeAudioData(a.buffer); }
+const pegel = (d) => { let q = 0; for (let i = 0; i < d.length; i += 3) q += d[i] * d[i]; return 0.12 / Math.max(1e-4, Math.sqrt(q / (d.length / 3))); };
+/** Hintergrund als Schleife mit gleicher Lautheit. Faehrt das Fahrzeug mit Horn, liegt das Horn ueber dem Fahrgeraeusch */
+async function hintergrund(o) {
+  const key = `${o.hinter}|${o.horn || ''}`; if (!o.hinter) return null; if (hinterPuffer.has(key)) return hinterPuffer.get(key);
+  if (o.hinter.startsWith('musik:')) { const [, stil, n] = o.hinter.split(':'), b = stueck(stil, +n); if (!b) return null; const d = b.getChannelData(0), k = pegel(d), z = ctx.createBuffer(1, d.length, b.sampleRate), y = z.getChannelData(0); for (let i = 0; i < d.length; i++) y[i] = d[i] * k; if (hinterPuffer.size > 12) hinterPuffer.delete(hinterPuffer.keys().next().value); hinterPuffer.set(key, z); return z; }
+  const b = await mp3(o.hinter); if (!b) return null; const d = b.getChannelData(0), k = pegel(d); if (o.horn) { const h = schleife(o.horn, b.sampleRate), kh = pegel(h); for (let i = 0; i < d.length; i++) d[i] = d[i] * k * HORNLAGE + h[i % h.length] * kh; } else for (let i = 0; i < d.length; i++) d[i] *= k; hinterPuffer.set(key, b); return b;
+}
+/** Fertig gefilterter Spruch als AudioBuffer oder null, dann spricht der Browser */
+async function gerechnet(spruch, geduld) {
+  if (!stimmen.da() || !bereit() || !ton.einstellungen.sprache) return null;
+  try {
+    const r = await stimmen.hole({ ...spruch, text: sprechtext(spruch.text) }, geduld); if (!r) return null; const e = ton.einstellungen, o = ton.klangFuer?.(spruch) || { weg: spruch.rolle === 'anrufer' ? 'telefon' : 'funk', empfang: 98, hinter: '' };
+    const k = await klangweg(r.w, Math.round(r.sr * r.rate), { weg: regler('funkfilter') > 0 ? o.weg : 'klar', staerke: regler('funkfilter'), empfang: e.aussetzer ? o.empfang : 100, hinter: regler('hintergrund') > 0 ? await hintergrund(o) : null, umfeldLaut: o.laut * regler('hintergrund') / 0.7, saat: (Math.random() * 1e9) | 0 });
+    const b = ctx.createBuffer(1, k.d.length, k.sr); b.copyToChannel(k.d, 0); b.leise = r.leise; return b;
+  } catch { return null; }
+}
+function spiele(b, laut, pan = 0) { const q = merken(ctx.createBufferSource()), v = ctx.createGain(); q.buffer = b; v.gain.value = laut; let n = q.connect(v); if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; n = n.connect(p); } n.connect(haupt); q.start(); return q; }
+const spieleSpruch = (b, spruch) => new Promise((fertig) => { const q = spiele(b, regler('stimmLaut') * 1.15 * (b.leise ? 0.7 : 1)); let id; const ende = () => { clearTimeout(id); abbrecher.delete(ende); quellen.delete(q); fertig(); }; spruch.stopp = () => { try { q.stop(); } catch { /* schon beendet */ } ende(); }; q.onended = ende; id = setTimeout(ende, b.duration * 1000 + 800); abbrecher.add(ende); });
 
 async function vorspann(rolle) {
   if (!bereit()) return;
@@ -271,6 +295,10 @@ async function abarbeiten() {
       const spruch = schlange.shift();
       if (verfallen(spruch, jetzt())) continue;
       aktuell = spruch;
+      if (stimmen.da() && ton.einstellungen.sprache) {
+        let aus = false; spruch.stopp = () => { aus = true; }; const b = await gerechnet(spruch); if (gen !== generation) break; if (aus) { aktuell = null; continue; }
+        if (b) { ton.beiSpruch?.(spruch.m, true); await spieleSpruch(b, spruch); ton.beiSpruch?.(spruch.m, false); aktuell = null; if (gen !== generation) break; await warten(220); continue; }
+      }
       await vorspann(spruch.rolle);
       if (gen !== generation) break;
       const grund = rauschen(spruch.rolle === 'anrufer' ? 0.012 : 0.03);
@@ -329,7 +357,9 @@ function geraeusch(art) { if (art.startsWith('musik:')) { const [, stil, nr] = a
 
 // ---------- Schnittstelle ----------
 export const ton = {
-  einstellungen: { an: true, sprache: true, lautstaerke: 0.6, stimmen: 'natur', stimmLaut: 0.8, martinhorn: 0.7, presslufthorn: 0.7, umfeldLaut: 0.7, umgebung: true, mithoeren: true, funkstart: 'klick', musik: 0.6 },
+  einstellungen: { an: true, sprache: true, lautstaerke: 0.6, stimmen: 'natur', stimmLaut: 0.8, martinhorn: 0.7, presslufthorn: 0.7, umfeldLaut: 0.7, umgebung: true, mithoeren: true, funkstart: 'klick', musik: 0.6, paket: 'aus', funkfilter: 0.8, aussetzer: true, hintergrund: 0.7 },
+  /** Rueckruf: Klangweg und Hintergrund fuer einen Spruch, siehe sprechort.js */
+  klangFuer: null,
   /** Rueckruf fuer die Anzeige: (Spruch, laeuft gerade) */
   beiSpruch: null,
 
@@ -342,6 +372,7 @@ export const ton = {
       haupt.connect(ctx.destination);
     }
     if (ctx?.state === 'suspended') ctx.resume()?.catch?.(() => {});
+    if (stimmen.zustand === 'aus' && ton.einstellungen.paket !== 'aus') stimmen.waehle(ton.einstellungen.paket);
     synth()?.getVoices();
   }),
 
@@ -414,6 +445,9 @@ export const ton = {
 
   /** Kurzes Knacken: Es gibt etwas zu hoeren, abgespielt wird auf Klick */
   knacken: sicher(() => { if (bereit()) rauschen(0.09, 0.07); }),
+
+  /** Wahrscheinlich gleich gebraucht: im Hintergrund schon rechnen, damit der Klick sofort spricht */
+  bereite: sicher((text, { rolle = 'einheit', von = '', art = '', eile = 0, m = null } = {}) => { if (stimmen.da() && ton.einstellungen.an && ton.einstellungen.sprache && stimmen.last() < 4 && String(text ?? '').trim()) stimmen.hole({ text: sprechtext(text), von, rolle, art, eile, m }, 1e6).catch(() => {}); }),
 
   /** Auf Klick anhoeren: bricht Laufendes ab und spielt sofort. Nochmals klicken haelt an */
   hoere: sicher((text, o = {}) => { const gleich = aktuell && o.m && aktuell.m === o.m; for (let i = schlange.length - 1; i >= 0; i--) schlange.splice(i, 1); if (aktuell) aktuell.stopp?.(); if (!gleich) ton.funk(text, { ...o, prio: 3, gewollt: true }); }),

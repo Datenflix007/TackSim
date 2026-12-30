@@ -167,6 +167,12 @@ Solange ein Behandlungsplatz entsteht, baut sich die Ablage nur nach Rückfrage 
 ## Alarm- und Ausrückeordnung (`aao.js`, `src/ui/aao-ansicht.js`)
 - `sim.aao` enthält nur Abweichungen, Schlüssel ist das Stichwort. Der Browser merkt sie sich unter `werte/aao`. Typen ohne freies Fahrzeug kommen als `nachbarDa` aus dem Nachbarkreis.
 
+## Zusatzstimmen (Version 5.7, `stimmen.js`, `stimmen-motor.js`, `klangweg.js`, `sprechort.js`)
+- **Ablauf:** `ton.funk` reiht ein, `gerechnet` holt mit `stimmen.hole` die Sprache, `sprechort` sagt, wo der Sprecher steht, `klangweg` filtert. Kommt nichts, spricht der Browser wie bisher. Beim Klickbetrieb rechnet `ton.bereite` wichtige Sprüche schon beim Eintreffen.
+- **Motor:** je Paket ein Web Worker. `motor` wird als Quelltext gestartet und darf deshalb nichts von außerhalb benutzen, so läuft er auch in `dist/tacksim.html`. Modelle liegen in IndexedDB (`tacksim-stimmen`). Beim Spielstart wird nur Gespeichertes geladen, aus dem Netz erst auf Knopfdruck.
+- **Rollen:** `Rollen.fuer` verteilt die Stimmen aus `AUSWAHL`. Supertonic rechnet auf dem Prozessor fast in Echtzeit, Piper etwa viermal schneller. Ist Supertonic nach 2,6 s nicht fertig, springt eine Funkstimme ein.
+- **Hintergrund:** nur mit Grund am Ort. Rufe, Gespräche, Fahrgeräusch und Mikrofonstörungen liegen in `hintergruende.js`, Horn und Musik kommen aus `ton.js` und `musik.js`. Empfang folgt aus `sim.netz`, Tunnel und Atemschutz. Paketlänge und Schwellen sind Annahmen.
+
 ## Licht, Wasser, Ton (`src/ui/szene-licht.js`, `szene-wasser.js`, `ton.js`, `klangbild.js`)
 Sondersignale leuchten nach der Nachtabdeckung additiv, `signalLicht` entscheidet über Blau, Gelb oder nichts. `lichtfeld` schneidet Licht an der ersten Hauswand ab, je Fahrzeug zwischengespeichert. `unterFahrbahn` blendet Fahrzeuge unter Brückenplatten aus. Pfützen und Schaum liegen in `this.nass` und wirken nicht zurück. Sprüche verfallen nach `VERFALL`, damit der Ton nicht hinter den Text fällt. Hörner sind vorgerechnete Schleifen (`schleife`).
 

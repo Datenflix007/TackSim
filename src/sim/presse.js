@@ -27,6 +27,13 @@ export const presse = {
   /** Antwort auf die laufende Frage. i: Nummer der Antwort in den Daten */
   antworteKonferenz(i) { const K = this.konferenz; if (!K || K.phase !== 'fragen' || K.wer !== 'el' || ![0, 1, 2].includes(i)) return; this.konferenzAntwort(i); },
   uebergibKonferenz() { const K = this.konferenz, l = K && this.L[K.lage]; if (!K || K.wer !== 'el') return; if (!this.sprecherDa(l)) { this.melde('tipp', { text: 'Dafür brauchst du einen Pressesprecher: S5 besetzen oder einen Pressesammelpunkt einrichten.' }); return; } K.wer = 'sprecher'; if (K.phase === 'fragen') K.bis = this.t + 5; this.melde('stand'); },
+  /** Feld schliessen. Laufende Fragen uebernimmt der Sprecher, ohne ihn wird schriftlich geantwortet. art digital: an die EDV geben */
+  schliesseKonferenz(art) {
+    const K = this.konferenz, l = K && this.L[K.lage]; if (!K) return; const digital = art === 'digital';
+    if (digital && l) { this.presseLog(l, 'Pressekonferenz zur Digitalisierung an die EDV gegeben'); (l.digital ||= []).push({ t: Math.round(this.t), log: K.log.slice() }); this.sprich('Pressesprecher', 'Mitschnitt und Protokoll der Pressekonferenz gehen zur Digitalisierung an die EDV.', { prio: 0, lage: l.id }); }
+    if (K.phase !== 'ende' && l && l.status !== 'beendet') { if (this.sprecherDa(l)) { K.wer = 'sprecher'; K.zu = true; if (K.phase === 'linie') this.waehleLinie(0); K.bis = Math.min(K.bis, this.t + 5); this.melde('stand'); return; } this.pressemitteilung(l.id, 'sach', null); }
+    this.konferenz = null; this.melde('stand');
+  },
   konferenzAntwort(i) {
     const K = this.konferenz, F = FRAGEN[K.fragen[K.nr]], w = i === null ? -2 : F.antworten[i][1], plus = w > 0 && F.linie === K.linie ? 1 : 0; K.punkte += w + plus; K.log.push({ f: F.text, von: F.von, a: i === null ? 'Keine Antwort, betretenes Schweigen.' : F.antworten[i][0], w: w + plus, wer: K.wer }); K.nr++; if (K.nr >= K.fragen.length) return this.konferenzEnde(); K.bis = this.t + (K.wer === 'el' ? ANTWORTZEIT : 6); this.melde('stand');
   },

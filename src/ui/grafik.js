@@ -593,16 +593,20 @@ function offenSprite(typ, T, s) {
       else { kiste(c, x + 0.1, a, w - 0.2, 0.18, '#c8102e'); linie(c, [[x + 0.15, a + 0.3], [x + w - 0.15, a + 0.34]], '#5a4030', 0.08); kreis(c, x + w - 0.2, a + 0.33, 0.09, '#333'); }
     };
     return blatt(h - 2.9, -B / 2 - 2.4, L_ + 4, B + 4.8, PPM_FZ, (c) => {
-      const med = F.art === 'rd' && (form === 'koffer' || form === 'bus');
+      const med = F.art === 'rd' && (form === 'koffer' || form === 'bus') && T.platz > 0, leitet = T.kann.includes('fuehrung') && form !== 'lkw';
       if (form === 'heli') { for (const s_ of [-1, 1]) rr(c, 0.1, s_ < 0 ? -1.8 : 1.0, 1.2, 0.8, 0.1, F.art === 'rd' ? ton(s.info.grund, -0.15) : F.grund, '#222'); trage(c, -3.0); return; }
       if (form === 'atv') return; if (form === 'utv') { trage(c, h - 1.9); return; }
       // Fahrertüren
       const tx = form === 'pkw' ? v - 1.35 : form === 'bus' || form === 'reisebus' ? v - 0.9 : v - 0.55;
       const tm = form === 'fkh' ? v - 0.9 : tx;
       for (const s_ of [-1, 1]) tuer(c, tm, s_ * (B / 2 - 0.05), 0.95, -s_ * 0.95);
-      if (form === 'pkw') {
+      if (form === 'pkw' && !leitet) {
         for (const s_ of [-1, 1]) tuer(c, v - 2.45, s_ * (B / 2 - 0.05), 0.85, -s_ * 0.8);
         rr(c, h - 0.85, -0.72, 0.9, 1.44, 0.08, '#8b939b', '#2b2f34'); kiste(c, h - 0.75, -0.6, 0.6, 0.55, F.art === 'rd' ? '#d8301f' : F.art === 'pol' ? '#22262b' : '#c3c9ce'); kiste(c, h - 0.75, 0.05, 0.6, 0.55, F.art === 'rd' ? '#1b5fc4' : F.art === 'pol' ? '#ff6a1a' : '#e6a11c');
+      } else if (leitet) {
+        /* Fuehrungsfahrzeug: Heckklappe offen, Auszug mit Funk und Lagekarte, Markise mit Stehtisch, keine Trage */
+        rr(c, h - 0.95, -B / 2 + 0.12, 1.0, B - 0.24, 0.06, F.grund, '#111', 0.035); rr(c, h - 1.75, -0.74, 1.5, 1.48, 0.05, '#7b858b', '#2b2f34'); rr(c, h - 1.68, -0.66, 0.92, 1.32, 0.03, '#eef3e8', '#8a9', 0.02); linie(c, [[h - 1.6, 0.4], [h - 1.2, -0.05], [h - 0.85, 0.2]], '#6fa3c4', 0.06); linie(c, [[h - 1.62, -0.5], [h - 0.9, 0.5]], '#c0a25a', 0.05); re(c, h - 1.35, -0.3, 0.14, 0.1, '#c8102e'); re(c, h - 1.1, 0.3, 0.14, 0.1, '#1b5fc4'); kiste(c, h - 0.68, -0.6, 0.34, 0.5, '#23272b'); kiste(c, h - 0.68, 0.05, 0.34, 0.5, '#23272b'); for (const y of [-0.45, -0.3, 0.2, 0.35]) kreis(c, h - 0.5, y, 0.05, '#58d06d');
+        if (form === 'bus') { const y = B / 2; rr(c, -1.9, y, 3.0, 2.0, 0.05, F.art === 'rd' ? 'rgba(236,232,220,.94)' : 'rgba(200,28,46,.9)', 'rgba(0,0,0,.5)', 0.035); for (let i = 0; i < 5; i++) re(c, -1.8 + i * 0.6, y + 0.03, 0.28, 1.94, 'rgba(255,255,255,.55)'); for (const x of [-1.85, 1.05]) kreis(c, x, y + 1.95, 0.07, '#333'); rr(c, -1.35, y + 1.35, 1.5, 0.75, 0.05, '#8b939b', '#2b2f34'); rr(c, -1.25, y + 1.42, 0.62, 0.42, 0.03, '#15181c'); re(c, -1.2, y + 1.46, 0.52, 0.3, '#8cc4e8'); re(c, -0.5, y + 1.45, 0.5, 0.5, '#fff'); kreis(c, 0.05, y + 1.55, 0.07, '#5b3a22', '#fff', 0.03); }
       } else if (med) {
         for (const s_ of [-1, 1]) tuer(c, h + 0.05, s_ * (B / 2 - 0.05), B / 2 - 0.05, -s_ * 0.42);
         rr(c, h - 0.45, -0.62, 0.5, 1.24, 0.04, '#aab1b7', '#333');
@@ -646,6 +650,8 @@ function rotorblaetter(c, a, alpha) {
   c.restore(); c.globalAlpha = 1;
 }
 
+/** Doppelblitz links und rechts, je Fahrzeug versetzt. p: Phase, l und r: Helligkeit 0 bis 1 */
+export function blitzPhase(f, zeit) { const saat = typeof f.id === 'number' ? f.id : texthash(String(f.id ?? f.typ)), p0 = (hash(saat) % 1000) / 1000, p = (zeit * 1.5 + p0) % 1, hell = (a) => { for (const o of [a, a + 0.15]) { const d = p - o; if (d >= 0 && d < 0.12) return d < 0.07 ? 1 : 1 - (d - 0.07) / 0.05; } return 0; }; return { p: p0, l: hell(0), r: hell(0.5) }; }
 /** Zeichnet ein Fahrzeug; der Kontext ist bereits auf f verschoben und um f.w gedreht. */
 export function maleFahrzeug(c, f, T, zeit = 0, o = {}) {
   const roh = rohbau(f.typ, T), z = o.z ?? 20, nah = z >= 4;
@@ -702,11 +708,12 @@ export function maleFahrzeug(c, f, T, zeit = 0, o = {}) {
     for (const q of roh.lampen) {
       if (q.s < 0 ? !links : !rechts) continue;
       const haupt = q.s < 0 ? ersterL : ersterR; if (q.s < 0) ersterL = false; else ersterR = false;
-      if (haupt) { c.globalAlpha = 0.4 + 0.45 * dunkel; licht(c, gl, q.x, q.y, 3.2 + 3 * dunkel); c.globalAlpha = 1; }
-      licht(c, gl, q.x, q.y, 0.9); licht(c, kern, q.x, q.y, 0.34);
+      if (haupt) { c.globalAlpha = 0.5 + 0.1 * dunkel; licht(c, gl, q.x, q.y, 3.2 + 0.8 * dunkel); c.globalAlpha = 1; if (nah) { c.strokeStyle = o.gelb ? 'rgba(255,225,150,.8)' : 'rgba(190,220,255,.85)'; c.lineWidth = 0.05; c.beginPath(); for (let i = 0; i < 4; i++) { const a = i * 0.785 + phase, r = 1.5 + (i % 2) * 0.9; c.moveTo(q.x - Math.cos(a) * r, q.y - Math.sin(a) * r); c.lineTo(q.x + Math.cos(a) * r, q.y + Math.sin(a) * r); } c.stroke(); } }
+      licht(c, gl, q.x, q.y, 1.25); licht(c, kern, q.x, q.y, 0.5);
     }
     c.restore();
   }
+  if (o.leitet) { const x = roh.info.dachX - 0.75; c.save(); c.globalCompositeOperation = 'lighter'; licht(c, glimmen('rot', 255, 30, 20), x, 0, 1.1 + 0.25 * Math.sin(zeit * 4)); c.restore(); kreis(c, x, 0, 0.15, '#ff2a1c', '#5a0a08'); } // ruhendes rotes Licht kennzeichnet die Einsatzleitung
   if (o.defekt) {
     if ((zeit * 1.4) % 1 < 0.5) { const am = glimmen('amber', 255, 170, 20); for (const x of [h + 0.1, v - 0.1]) for (const s of [-1, 1]) { kreis(c, x, s * (B / 2 - 0.1), 0.13, '#ffae12'); licht(c, am, x, s * (B / 2 - 0.1), 0.9); } }
     linie(c, [[-1, -1], [1, 1]], '#fff', 0.5); linie(c, [[1, -1], [-1, 1]], '#fff', 0.5); linie(c, [[-1, -1], [1, 1]], '#c8102e', 0.3); linie(c, [[1, -1], [-1, 1]], '#c8102e', 0.3);

@@ -62,7 +62,7 @@ export const umwelt = {
   /** Gedachte Wache am Kartenrand, von der auswaertige Fahrzeuge kommen */
   randwache() {
     let w = this.wachen.find((q) => q.id === 'ueber');
-    if (!w) { const G = this.karte.grenzen, m = [(G[0] + G[2]) / 2, (G[1] + G[3]) / 2]; let p = null, b = -1; for (const s of this.karte.strassen) if (['autobahn', 'haupt'].includes(s.typ)) for (const q of [s.pkt[0], s.pkt.at(-1)]) { const d = Math.hypot(q[0] - m[0], q[1] - m[1]); const e = this.graph.fang(q[0], q[1]); if (d > b && e?.d < 3) { b = d; p = q; } } p ||= m; w = { id: 'ueber', typ: 'rd', name: 'Überregionale Kräfte', x: p[0], y: p[1], extern: true, verzug: 0 }; this.wachen.push(w); } return w;
+    if (!w) { const G = this.karte.grenzen, m = [(G[0] + G[2]) / 2, (G[1] + G[3]) / 2]; let p = null, b = -1; for (const s of this.karte.strassen) if (['autobahn', 'haupt'].includes(s.typ)) for (const q of [s.pkt[0], s.pkt.at(-1)]) { const d = Math.hypot(q[0] - m[0], q[1] - m[1]); const e = this.graph.fang(q[0], q[1]), k = e && this.graph.ka[e.e], rein = !k?.ein || (k.ein > 0 ? e.t < 0.5 : e.t > 0.5); if (d > b && e?.d < 3 && rein) { b = d; p = q; } } p ||= m; w = { id: 'ueber', typ: 'rd', name: 'Überregionale Kräfte', x: p[0], y: p[1], extern: true, verzug: 0 }; this.wachen.push(w); } return w;
   },
   ueberDa(id, lid, seite) {
     const U = UEBERREGIONAL.find((q) => q.id === id), l = this.L[lid]; if (l) l.erwartet = (l.erwartet || []).filter((e) => e.id !== id); if (!l || l.status === 'beendet') return; const rw = this.randwache(), ea = seite != null && this.kats?.ea?.find((e) => e.nr === seite), zx = ea?.x ?? l.x, zy = ea?.y ?? l.y, ein = this.erreichbar(rw.x, rw.y, zx, zy) && seite == null ? null : this.randzufahrt(zx, zy);
@@ -71,7 +71,7 @@ export const umwelt = {
 
   /* ---------- Endlosmodus ---------- */
   endlosTick() {
-    if (this.modus !== 'endlos') return; const E = this.endlos; const h = this.stunde; const tag = h < 5 ? 0.45 : h < 8 ? 0.85 : h < 20 ? 1.15 : 0.9; this.einsatzdichte = E.dichte / tag / (1 + Math.min(0.6, E.schicht * 0.05)) * (['sturm', 'gewitter', 'schnee'].includes(this.wetter) ? 0.7 : 1);
+    if (this.modus !== 'endlos') return; const E = this.endlos; this.einsatzdichte = E.dichte / Math.max(0.3, this.aufkommen()) / (1 + Math.min(0.6, E.schicht * 0.05)) * (['sturm', 'gewitter', 'schnee'].includes(this.wetter) ? 0.7 : 1);
     if (this.t > E.gross) { E.gross = this.t + this.r.zw(3600, 7800); this.grosslage?.(); }
     for (const id in this.L) { const l = this.L[id]; if (l.status !== 'beendet' || l.verbucht) { if (l.verbucht && this.t - l.ende > 1500) this.raeumeAuf(id); continue; } if (this.t - l.ende < 60) continue; l.verbucht = true; if (l.art === 'sanfall' || l.art === 'wachdienst') continue; const P = this.patienten(id), g = P.filter((p) => p.zustand > 0).length, tot = P.filter((p) => p.zustand <= 0 && !p.vorOrtTot).length; E.einsaetze++; E.gerettet += g; E.tote += tot; const p = Math.max(0, 10 + g * 4 - tot * 12 - Math.max(0, ((l.eintreffen ?? l.ende) - l.beginn - 420) / 60)); E.punkte += Math.round(p); this.vertrauen = Math.max(0, Math.min(100, this.vertrauen + (tot ? -2 * tot : 0.6))); }
     for (const l of Object.values(this.L)) if (l.status === 'offen' && l.alarmZeit == null && l.art !== 'sanfall' && this.t - l.beginn > this.D(1500) && !l.vergessen) { l.vergessen = true; this.vertrauen = Math.max(0, this.vertrauen - 4); this.sprich('Leitstelle', `${l.titel}, ${l.ort}: Seit längerer Zeit ist niemand alarmiert. Der Anrufer hat erneut angerufen.`, { rolle: 'lst', prio: 3 }); }

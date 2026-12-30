@@ -3,7 +3,7 @@
 // fuer den naechsten Schritt jemand da oder unterwegs ist, und holt sonst Ersatz. So bleibt kein Einsatz haengen.
 import { TYPEN } from '../data/fahrzeuge.js';
 const WEG = ['klinik', 'entlassen', 'fz'];
-const FREI = ['absperren', 'warten', 'betreiben', 'halten', 'sperren', 'sichtungsstelle', 'fuehren'];
+const FREI = ['spusi', 'totenwache', 'absperren', 'warten', 'betreiben', 'halten', 'sperren', 'sichtungsstelle', 'fuehren'];
 export const leiche = {
   offeneTote(l) { if (this.mikro < 2 || this.szenario?.anleitung) return []; return this.patienten(l.id, (p) => p.zustand <= 0 && !p.freigabe && !WEG.includes(p.ort)); },
   /** Freigegeben, aber noch nicht vom Bestatter uebernommen */
@@ -22,6 +22,7 @@ export const leiche = {
     const T = this.offeneTote(l), F = this.freigegebeneTote(l);
     /* Freigegeben, aber kein Bestatter unterwegs: nachbestellen */
     if (F.length && !T.length && !(l.extern?.bestatter > this.t) && !Object.values(this.F).some((f) => f.extern === 'bestatter' && f.lage === l.id && f.status !== 2)) this.fordereExtern('bestatter', l.id);
+    if (this.bergungOffen(l)) return; if (l.kripo === 'ja' || l.kripo === 'fertig') this.nachsorgeTick(l);
     if (!T.length || this.gefahren(l.id).length || this.lebendeOffen(l)) return;
     if (!l.kripo) return this.totenFrage(l, T);
     /* Weitere Verstorbene nach einer Freigabe laufen im selben Verfahren weiter */
@@ -59,7 +60,7 @@ export const leiche = {
   },
   kripo(lid) { const l = this.L[lid]; if (!l || l.status === 'beendet') return; l.kripo = 'ja'; l.kripoZeit = this.t; if (!this.ermittler(l).some((f) => f.typ === 'KDD')) this.rufeKripo(l); },
   natuerlich(lid) { const l = this.L[lid]; if (!l) return; l.kripo = 'arzt'; this.fordereExtern('kvd', lid); if (l.art === 'rd') for (const f of Object.values(this.F)) if (f.lage === lid && !f.extern && [3, 4].includes(f.status) && !f.pat.length) this.einruecken(f.id); },
-  kripoSpaeter(lid) { const l = this.L[lid]; if (l) { l.kripo = 'spaeter'; this.plane(this.D(900), { tu: 'kripo', a: [lid] }); } },
+  kripoSpaeter(lid) { const l = this.L[lid]; if (l) { l.kripo = 'spaeter'; l.kripoZeit = this.t; this.plane(this.D(900), { tu: 'kripo', a: [lid] }); } },
   bestatterSofort(lid) { const l = this.L[lid]; if (!l) return; l.kripo = 'spaeter'; this.vertrauen = Math.max(0, this.vertrauen - 6); this.plane(this.D(300), { tu: 'kripo', a: [lid] }); this.sprich('Polizeiführer', 'Der Bestatter darf ohne Leichenschau nicht tätig werden. Die Staatsanwaltschaft fragt nach, wir holen das Verfahren nach.', { prio: 3 }); },
   /** Nur noch fuer aeltere Spielstaende, in denen dieser Zeitpunkt schon geplant war */
   leichenNot(lid) { const l = this.L[lid]; if (l && l.status !== 'beendet' && this.offeneTote(l).length && !['ja', 'arzt', 'spaeter', 'gefragt'].includes(l.kripo)) l.kripo = 'ja'; },

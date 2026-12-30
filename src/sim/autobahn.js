@@ -1,0 +1,81 @@
+// Autobahn und Strassensperren: Richtungsfahrbahnen sind getrennt. Einsatzkraefte fahren nur auf der betroffenen Fahrbahn an,
+// mit der Fahrtrichtung durch die Rettungsgasse oder nach einer Vollsperrung dagegen. Die Polizei sperrt mit dem Fahrzeug:
+// Verkehr herunterbremsen, quer stellen, Warnschild. Am Stauende und in der Rettungsgasse kann es zu Folgeeinsaetzen kommen.
+const OHNE = ['VBEAMT', 'KDD', 'SEK', 'DHF'], RUHIG = ['sanfall', 'wachdienst', 'rd', 'kats'];
+export const autobahn = {
+  /** Fahrbahn unter einem Punkt oder null */
+  bahnBei(x, y, R = 9) { const f = this.graph.fang(x, y), k = f && this.graph.ka[f.e]; return k?.bahn !== undefined && f.d < R ? { e: f.e, id: k.bahn, ein: k.ein, t: f.t, x: f.x, y: f.y } : null; },
+  /** Weg auf der Fahrbahn ab einem Punkt. vor: in Fahrtrichtung, sonst zurueck. Endet an der naechsten Anschlussstelle oder am Kartenrand */
+  bahnWeg(b, vor, max = 1e9) {
+    const g = this.graph, E = [b.e]; let k = g.ka[b.e], r = vor ? b.ein : -b.ein, n = r > 0 ? k.b : k.a, l = k.l * (r > 0 ? 1 - b.t : b.t), e = b.e; while (l < max) { if (g.adj[n].some(([, o]) => g.ka[o].typ !== 'autobahn')) return { E, l, n, anschluss: true }; const w = g.adj[n].find(([, o]) => o !== e && g.ka[o].bahn === b.id); if (!w) return { E, l, n, anschluss: false }; e = w[1]; k = g.ka[e]; E.push(e); l += k.l; n = w[0]; } return { E, l, n, anschluss: false };
+  },
+  /** Punkt auf der Fahrbahn, d Meter hinter (gegen die Fahrtrichtung) oder vor der Stelle */
+  /** Fahrtrichtung der Richtungsfahrbahn im Bogenmass */
+  bahnRichtung(b) { const k = this.graph.ka[b.e], A = this.graph.kn[k.a], B = this.graph.kn[k.b]; return Math.atan2((B[1] - A[1]) * b.ein, (B[0] - A[0]) * b.ein); },
+  bahnPunkt(b, d, vor) { const g = this.graph; let k = g.ka[b.e], r = vor ? b.ein : -b.ein, t = b.t, e = b.e; for (let i = 0; i < 90; i++) { const rest = k.l * (r > 0 ? 1 - t : t); if (d <= rest) { const q = r > 0 ? t + d / k.l : t - d / k.l, A = g.kn[k.a], B = g.kn[k.b]; return [A[0] + (B[0] - A[0]) * q, A[1] + (B[1] - A[1]) * q, Math.atan2(B[1] - A[1], B[0] - A[0]) + (k.ein < 0 ? Math.PI : 0)]; } d -= rest; const n = r > 0 ? k.b : k.a, w = g.adj[n].find(([, o]) => o !== e && g.ka[o].bahn === b.id); if (!w) break; e = w[1]; k = g.ka[e]; r = k.a === n ? 1 : -1; t = r > 0 ? 0 : 1; } return null; },
+  /** Lage auf der Autobahn: mit heisst, die Stelle ist in Fahrtrichtung ueber eine Anschlussstelle erreichbar */
+  bahnLage(l) { if (l.bahn === undefined) { const b = !RUHIG.slice(0, 2).includes(l.art) && this.bahnBei(l.x, l.y); l.bahn = b ? { ...b, mit: this.bahnWeg(b, false).anschluss } : null; } return l.bahn; },
+  /** Stellplatz fuer ein Ziel auf der Autobahn: gleiche Fahrbahn, auf der Seite der Anfahrt */
+  bahnFilter(x, y) { const b = this.bahnBei(x, y, 11); if (!b) return null; const mit = this.bahnWeg(b, false).anschluss, k = this.graph.ka[b.e], A = this.graph.kn[k.a], B = this.graph.kn[k.b], L = k.l || 1, ux = (B[0] - A[0]) / L * b.ein, uy = (B[1] - A[1]) / L * b.ein; return (p) => { const q = p.e !== undefined ? this.graph.ka[p.e] : null; if (!q || q.bahn !== b.id) return false; const s = (p.x - x) * ux + (p.y - y) * uy; return mit ? s < 4 : s > -4; }; },
+  /** Merkt sich, ab wo eine Fahrt gegen die Fahrtrichtung laeuft, und nimmt dort das Tempo heraus */
+  legeBahn(w) {
+    w.gegen = null; if (!w.v?.some((v) => v > 30)) return; const P = w.pkt, g = this.graph; let s = 0, lang = 0; for (let i = 1; i < P.length; i++) { const dx = P[i][0] - P[i - 1][0], dy = P[i][1] - P[i - 1][1], d = Math.hypot(dx, dy); if (d > 1.5) { const f = g.fang((P[i][0] + P[i - 1][0]) / 2, (P[i][1] + P[i - 1][1]) / 2), k = f && f.d < 3 && g.ka[f.e]; if (k?.ein) { const A = g.kn[k.a], B = g.kn[k.b]; if ((dx * (B[0] - A[0]) + dy * (B[1] - A[1])) * k.ein < 0) { if (!w.gegen) w.gegen = [s, k.bahn]; w.v[i - 1] = 9; lang += d; } } } s += d; }
+    if (w.gegen && (w.gegen[0] < 4 || lang < 130)) w.gegen = null; // kurz zuruecksetzen auf der eigenen Fahrbahn braucht keine Freigabe
+  },
+  /** Darf dieses Fahrzeug jetzt gegen die Fahrtrichtung einfahren? Polizei und Abfahrt ja, sonst erst nach der Sperrung */
+  gegenFrei(f, bahn) { const l = this.L[f.lage]; if (f.status !== 3 || this.dienst(f) === 'pol' || !l || !this.mikro || this.mikro < 2) return true; const b = this.bahnLage(l); return !b || b.id !== bahn || !!l.bahnFrei; },
+  gegenHalt(f, w, s, v) { if (!w.gegen || w.gegen[0] < s - 2) return v; const [ab, id] = w.gegen, rest = ab - s - 9; if (rest > 90 || this.gegenFrei(f, id)) return v; const l = this.L[f.lage]; if (rest < 14 && l && !l.bahnWartet) { l.bahnWartet = this.t; l.bahnRuf = f.ruf; } v = Math.min(v, rest <= 0.6 ? 0 : Math.sqrt(5 * rest)); w.steht = v < 0.6; return v; },
+
+  bahnTick() {
+    if (this.t % 4 >= 1 || this.mikro < 2) return; this.bahnZu = this.bahnZu?.size ? new Set() : this.bahnZu || new Set(); this.stauKanten = this.stauKanten?.size ? new Set() : this.stauKanten || new Set();
+    for (const l of Object.values(this.L)) {
+      if (l.status === 'beendet' || l.verdeckt || RUHIG.includes(l.art)) continue; const b = this.bahnLage(l); if (!b) continue; for (const e of this.bahnWeg(b, true).E) this.bahnZu.add(e); for (const e of this.bahnWeg(b, false, 520).E) if (e !== b.e) this.stauKanten.add(e); if (l.status !== 'aktiv' && !l.alarmZeit) continue;
+      const pol = Object.values(this.F).filter((f) => f.lage === l.id && this.dienst(f) === 'pol' && f.status === 4 && !f.weg), sperre = Object.values(this.B).find((q) => q.typ === 'sperre' && q.lage === l.id && this.bahnBei(q.x, q.y)?.id === b.id);
+      if (pol.length && !sperre && !l.bahnSperre && l.eintreffen) { l.bahnSperre = true; const p = this.bahnPunkt(b, (l.radius || 15) + 55, false); if (p) { this.sprich(pol[0].ruf, 'Wir sperren die Richtungsfahrbahn hinter der Unfallstelle.', { prio: 1, x: l.x, y: l.y, lage: l.id }); this.setzeBarriere('sperre', [p], l.id); } }
+      if (!l.bahnFrei && (!b.mit || l.bahnWartet)) {
+        if ((sperre?.status === 'ok') || (pol.length && (l.polDa ??= this.t) < this.t - this.D(170))) this.gebeBahnFrei(l.id, pol[0]?.ruf);
+        else if (l.bahnWartet && !l.bahnFrage && !Object.values(this.F).some((f) => f.lage === l.id && this.dienst(f) === 'pol')) { l.bahnFrage = true; const v = this.vorschlag(['FUSTW'], l.id).ids; this.anfrage({ von: l.bahnRuf || 'Einsatzstelle', titel: 'Vollsperrung', lage: l.id, chef: true, text: 'Wir stehen an der Anschlussstelle. Die Unfallstelle erreichen wir nur gegen die Fahrtrichtung, die Fahrbahn ist aber noch nicht gesperrt.', optionen: [...(v.length ? [{ text: `${this.F[v[0]].ruf} zur Sperrung schicken`, funk: 'Streife ist unterwegs und sperrt, wartet auf die Freigabe', tu: 'alarmiere', a: [v, l.id], lob: 2 }] : []), { text: 'Autobahnmeisterei sperren lassen, dauert länger', funk: 'Die Autobahnmeisterei sperrt, wartet auf die Freigabe', tu: 'meistereiSperrt', a: [l.id], lob: 1 }, { text: 'Ohne Sperrung vorsichtig einfahren', funk: 'Fahrt vorsichtig ein', tu: 'bahnRisiko', a: [l.id], lob: -3 }], frist: 90, standard: 0 }); }
+        else if (l.bahnWartet && this.t - l.bahnWartet > this.D(1500)) this.gebeBahnFrei(l.id, 'Autobahnmeisterei');
+      }
+      this.stauAufbau(l, b); if (l.eintreffen) this.bahnEreignis(l, b);
+    }
+  },
+  gebeBahnFrei(lid, wer) { const l = this.L[lid]; if (!l || l.bahnFrei) return; l.bahnFrei = this.t; this.sprich('Leitstelle', `${wer ? wer + ' meldet: ' : ''}Richtungsfahrbahn ist voll gesperrt. Anfahrt gegen die Fahrtrichtung ist ab der Anschlussstelle frei, Schritttempo an Personen.`, { rolle: 'lst', prio: 3, x: l.x, y: l.y, lage: lid, offen: true }); },
+  meistereiSperrt(lid) { this.plane(this.D(780), { tu: 'gebeBahnFrei', a: [lid, 'Autobahnmeisterei'] }); },
+  bahnRisiko(lid) { const l = this.L[lid]; if (!l) return; l.bahnFrei = this.t; if (this.rp() < 0.5) { const f = Object.values(this.F).find((q) => q.lage === lid && q.status === 3 && q.weg?.gegen); if (f) this.plane(18, { tu: 'geisterUnfall', a: [f.id] }); } },
+  geisterUnfall(fid) { const f = this.F[fid]; if (f?.weg && !f.defekt) this.eigenunfall(f); },
+  /** Rueckstau hinter der Unfallstelle, sichtbar und spuerbar */
+  stauAufbau(l, b) { const p = this.bahnPunkt(b, (l.radius || 15) + 90, false); if (!p) return; let q = (this.staus ||= []).find((s) => s.lage === l.id); if (!q) { q = { id: this.id('v'), x: p[0], y: p[1], r: 40, lage: l.id, grund: 'Vollsperrung', strasse: l.ort, bis: 0 }; this.staus.push(q); } q.bis = this.t + 30; const ziel = 70 + 130 * this.verkehrsdichte(); q.r = Math.min(ziel, q.r + 0.7); },
+
+  /* ---------- Rettungsgasse und Stauende ---------- */
+  bahnEreignis(l, b) {
+    if (this.ohneVerkehr || this.szenario?.anleitung || this.anfragen.length > 3 || this.abgearbeitet(l)) return; l.gasseAb ??= this.t + this.D(520); if (this.t < l.gasseAb) return; l.gasseAb = this.t + this.D(1100) * this.rp.zw(0.7, 1.3); const G = l.gasseWar ||= [], voll = 0.35 + this.verkehrsdichte(); const w = ['stauende', 'dicht', 'nutzer'].find((k) => !G.includes(k) && (k !== 'dicht' || Object.values(this.F).some((f) => f.lage === l.id && f.status === 3))); if (!w || this.rp() > voll) return; G.push(w); const A = (von, titel, text, O, frist = 100) => this.anfrage({ von, titel, lage: l.id, kreis: 'pol', chef: true, text, optionen: O.map(([t, funk, tu, a, lob]) => ({ text: t, funk, tu, a, lob })), frist, standard: 0 });
+    if (w === 'stauende') A('Verkehrsmeldung', 'Stauende', `Der Rückstau auf der ${l.ort} wächst, das Stauende liegt hinter einer Kuppe${['nebel', 'regen', 'schnee'].includes(this.wetter) ? ', die Sicht ist schlecht' : ''}. Dort bremsen die ersten schon hart.`, [['Streife sichert das Stauende mit Warnschild und Blaulicht', 'Streife sichert das Stauende', 'sichereStauende', [l.id], 3], ['Warnmeldung im Radio und auf den Schilderbrücken', 'Warnmeldung läuft', 'warneStauende', [l.id], 1], ['Zurzeit keine Kräfte dafür', 'Zurzeit nicht möglich', 'stauendeOffen', [l.id, 0.85], -2]]);
+    else if (w === 'dicht') { const f = Object.values(this.F).find((q) => q.lage === l.id && q.status === 3 && q.weg); if (f) { f.block = this.t + this.D(260); f.frei = f.block + 60; } A(f?.ruf || 'Einsatzstelle', 'Rettungsgasse blockiert', 'Wir kommen nicht durch. Ein Lkw steht quer in der Rettungsgasse, zwei Fahrer sind ausgestiegen und filmen.', [['Über Lautsprecher räumen lassen, Beifahrer weist ein', 'Lautsprecher und Einweiser, die Gasse muss frei werden', 'gasseFrei', [f?.id, l.id, 0.25], 2], ['Zu Fuß mit Material weiter', 'Trupp geht mit Material zu Fuß vor', 'gasseFrei', [f?.id, l.id, 0.6], 1], ['Abwarten', 'Wartet, bis es weitergeht', 'gasseFrei', [f?.id, l.id, 1], -1]], 70); }
+    else A('Polizeiführer', 'Durch die Rettungsgasse', 'Ein Kombi hängt sich hinter unsere Fahrzeuge und fährt durch die Rettungsgasse nach vorn. Andere machen es schon nach.', [['Anhalten, Personalien aufnehmen, Gasse sichern', 'Anhalten und Anzeige fertigen, Gasse sichern', 'gassenNutzer', [l.id, true], 2], ['Kennzeichen notieren, weiterfahren lassen', 'Kennzeichen notieren', 'gassenNutzer', [l.id, false], 0], ['Dafür ist jetzt keine Zeit', 'Dafür ist jetzt keine Zeit', 'stauendeOffen', [l.id, 0.5], -2]]);
+  },
+  gasseFrei(fid, lid, k) { const f = this.F[fid]; if (f?.block) f.block = this.t + (f.block - this.t) * k; void lid; },
+  gassenNutzer(lid, halt) { const l = this.L[lid]; if (!l) return; l.gasseRuhe = halt; if (!halt && this.rp() < 0.4) this.stauendeOffen(lid, 0.6); else if (halt) this.sprich('Polizeiführer', 'Fahrer ist angehalten, das kostet ihn Bußgeld, Punkte und den Führerschein. Die Gasse steht wieder.', { prio: 1, lage: lid }); },
+  sichereStauende(lid) { const l = this.L[lid], b = l && this.bahnLage(l); if (!b) return; l.stauende = 'sicher'; const f = this.verfuegbar('FUSTW')[0] || Object.values(this.F).find((q) => q.lage === lid && this.dienst(q) === 'pol' && q.status === 4 && !q.sperrt && !OHNE.includes(q.typ)); if (f && f.lage !== lid) this.alarmiere([f.id], lid, { still: true }); const p = this.bahnPunkt(b, 330, false); if (p) l.stauWarn = [Math.round(p[0]), Math.round(p[1]), p[2]]; },
+  warneStauende(lid) { const l = this.L[lid]; if (!l) return; l.stauende = 'warnung'; this.stauendeOffen(lid, 0.3); },
+  stauendeOffen(lid, p) { const l = this.L[lid]; if (!l || l.stauende === 'sicher' || l.folge) return; if (this.rp() < p * (['nebel', 'schnee', 'regen'].includes(this.wetter) ? 1.3 : 0.8)) { l.folge = true; this.plane(this.D(this.rp.zw(300, 900)), { tu: 'folgeUnfall', a: [lid] }); } },
+  /** Auffahrunfall am Stauende, bei schlechter Sicht auch eine Kette von Unfaellen */
+  folgeUnfall(lid) {
+    const l = this.L[lid], b = l && l.status === 'aktiv' && this.bahnLage(l); if (!b || this.stopp) return; const p = this.bahnPunkt(b, 300, false) || this.bahnPunkt(b, 160, false); if (!p) return; const viele = ['nebel', 'schnee'].includes(this.wetter) || this.rp() < 0.25; this.vertrauen = Math.max(0, this.vertrauen - 3);
+    const n = viele ? this.szLage('karambolage', { x: p[0], y: p[1], w: p[2], ort: l.ort, titel: 'Massenkarambolage am Stauende', stichwort: 'MANV 25 Autobahn', anruf: 'Am Stauende kracht es immer weiter! Hier sind bestimmt zehn Autos ineinander!', pat: { 1: 2, 2: 4, 3: 8 }, klemm: 0.2, fest: true, text: 'Mehrere Fahrzeuge am Stauende aufeinandergefahren' }) : this.szLage('vu', { x: p[0], y: p[1], w: p[2], ort: l.ort, titel: 'Auffahrunfall am Stauende', anruf: 'Hier ist gerade einer ins Stauende gefahren, ungebremst!', pat: { 1: 1, 2: 1, 3: 2 }, klemm: 0.5, fest: true }); n.folgeVon = lid; return n;
+  },
+
+  /* ---------- Sperren mit dem Fahrzeug ---------- */
+  sperrWagenTick() {
+    if (this.t % 2 >= 1) return; for (const f of Object.values(this.F)) if (f.sperrt && (!this.B[f.sperrt] || this.B[f.sperrt].lage !== f.lage)) { f.sperrt = null; if (f.lage && f.status === 4) f.befohlen = false; }
+    for (const b of Object.values(this.B)) {
+      if (b.typ !== 'sperre') continue; if (b.fz) { const f = this.F[b.fz]; if (!f || f.sperrt !== b.id || f.defekt || [2, 1].includes(f.status) || f.sammelt?.art === 'heim') { b.fz = null; b.quer = false; } continue; } if (b.status === 'ok' || this.arbeitend('sperren', 'barriere', b.id)) continue; const l = this.L[b.lage]; if (!l || l.status === 'beendet' || !l.eintreffen) continue;
+      const F = Object.values(this.F).filter((f) => f.lage === l.id && this.dienst(f) === 'pol' && !OHNE.includes(f.typ) && !f.sperrt && !f.defekt && !f.pat.length && !f.pause && !f.haelt && ((f.status === 4 && !f.weg && !f.sammelt) || (f.status === 3 && f.weg))).sort((p, q) => (q.typ === 'VUD') - (p.typ === 'VUD') || Math.hypot(p.x - b.x, p.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y)); const f = F[0]; if (!f) continue;
+      f.sperrt = b.id; b.fz = f.id; f.stelle = f.slot = f.fuerPA = null; f.befohlen = true; const w = b.w + Math.PI / 2 * 0.82, los = { art: 'fahre', p: [b.x, b.y], w, dann: { art: 'sperre', b: b.id } }; if (f.status === 3 || f.trupps.every((t) => this.T[t].im)) { f.zw = w; this.fahre(f, los.p, los.dann); f.status = 3; } else this.aufsitzen(f, los);
+    }
+  },
+  sperreErreicht(f, bid) { const b = this.B[bid]; f.status = 4; for (const t of f.trupps) this.T[t].lage = f.lage; if (!b) { f.sperrt = null; return this.absitzen(f); } b.phase = 1; this.absitzen(f); const t = this.T[f.trupps[0]]; if (t) { this.brich(t); this.gib(t, this.sperrAuftrag(b)); } },
+  sperrAuftrag(b) { const c = Math.cos(b.w), s = Math.sin(b.w), bahn = this.bahnBei(b.x, b.y), r = bahn ? -bahn.ein * (Math.cos(this._kante(bahn.e) - b.w) > 0 ? 1 : -1) : 1, d = bahn ? 26 : 13; return { art: 'sperren', barriere: b.id, s: [{ g: [b.x + 1.8 * s, b.y - 1.8 * c] }, { w: 30, txt: 'bremst den Verkehr herunter' }, { f: 'sperrPhase', a: [b.id, 2] }, { w: 15, txt: 'stellt das Fahrzeug quer' }, { f: 'sperrPhase', a: [b.id, 3] }, { g: [b.x + c * r * d, b.y + s * r * d] }, { w: 25, txt: 'stellt Warnschild und Leitkegel auf' }, { f: 'barriere', a: [b.id] }, { g: [b.x + c * r * 4 + 2 * s, b.y + s * r * 4 - 2 * c] }, { dauer: 1, txt: 'sperrt Straße' }] }; },
+  _kante(e) { const g = this.graph, k = g.ka[e], a = g.kn[k.a], b = g.kn[k.b]; return Math.atan2(b[1] - a[1], b[0] - a[0]); },
+  f_sperrPhase(t, bid, n) { const b = this.B[bid]; if (b) { b.phase = n; if (n > 1 && b.fz) b.quer = true; } },
+};

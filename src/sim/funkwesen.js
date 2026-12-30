@@ -12,9 +12,9 @@ export const funkwesen = {
     let kreis = o.kreis || (o.rolle === 'anrufer' ? 'tel' : null); const f = Object.values(this.F).find((q) => q.ruf === von);
     if (!kreis) { kreis = f ? (DIENST[TYPEN[f.typ].org] === 'pol' ? 'pol' : 'bos') : POLNAMEN.test(von) ? 'pol' : 'bos'; }
     const m = { t: this.t, von, an: o.an || this.el, text, prio: o.prio ?? 1, rolle: o.rolle || 'einheit', x: o.x, y: o.y, dringend: !!o.dringend, kreis, lage: this.lageVonSpruch(von, o) };
-    m.kanal = kreis === 'tel' ? 'TEL' : kreis === 'pol' ? 'POL' : this.kanalVon(m.rolle === 'el' ? m.an : von, this.L[m.lage], m.rolle === 'el' ? Object.values(this.F).find((q) => q.ruf === m.an) : f); m.still = this.gefiltert(m); if (o.frei) m.frei = true; this.verkehr = (this.verkehr || 0) + (/ILS|POL|TEL/.test(m.kanal) ? 0.035 : 0.014);
+    m.kanal = kreis === 'tel' ? 'TEL' : kreis === 'pol' ? (f ? this.kanalVon(von, this.L[m.lage], f) : this.gruppeFuer(this.L[m.lage], 'P')) : this.kanalVon(m.rolle === 'el' ? m.an : von, this.L[m.lage], m.rolle === 'el' ? Object.values(this.F).find((q) => q.ruf === m.an) : f); if (o.kanal && kreis !== 'tel') m.kanal = o.kanal; m.still = this.gefiltert(m); if (o.frei) m.frei = true; this.verkehr = (this.verkehr || 0) + (/ILS|POL|TEL/.test(m.kanal) ? 0.035 : 0.014);
     if (kreis === 'pol' && !o.offen) {
-      const weg = this.polVerbindung(o.lage);
+      const weg = this.polVerbindung(o.lage) || (this.tbzGruppe(this.L[m.lage]) && this.polVerbindung(m.lage));
       if (weg) { m.ueber = weg; } else { m.fremd = true; if (m.prio >= 3) this.plane(this.D(this.real ? 90 : 150), { tu: 'polMeldung', a: [von, text, o.x, o.y] }); }
     }
     if (!m.fremd && kreis !== 'tel' && !o.klar && m.rolle === 'einheit') m.text = this.verrauscht(text, m.prio);
@@ -27,6 +27,7 @@ export const funkwesen = {
   polVerbindung(lid) {
     if (!this.getrennt) return 'gemeinsamer Funk';
     for (const f of Object.values(this.F)) if (f.typ === 'VBEAMT' && f.status === 4 && (!lid || f.lage === lid)) return f.ruf;
+    const z = lid && this.tbzGruppe(this.L[lid]); if (z) return this.gruppenName(z);
     return this.uebergang > this.t ? 'Leitstellenübergang' : null;
   },
   /** Leitstelle schaltet fuer begrenzte Zeit eine Gespraechsgruppe zusammen */

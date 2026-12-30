@@ -18,7 +18,7 @@ export const abschluss = {
   dienstFertig(l, d) {
     if (l.erkundet < 0.99 || (d !== 'pol' && this.rueckbauOffen(l)) || this.gefahren(l.id).length || (l.arbeit && !l.arbeit.fertig)) return false; if (Object.values(this.plan).some((q) => q.lage === l.id)) return false;
     const P = this.patienten(l.id, (p) => p.zustand > 0 && !['klinik', 'entlassen', 'fz'].includes(p.ort)); if (d === 'rd') return !P.length; if (Object.values(this.B).some((b) => b.lage === l.id && b.status !== 'ok')) return false;
-    if (d === 'fw') return !P.length || (l.manv && P.every((p) => p.ort === 'platz') && !this.stellenVon(l.id, 'pa').length); return !P.length && !this.externOffen(l) && !this.anfragen.some((a) => a.lage === l.id && a.titel === 'Abschleppdienst') && !this.dienstVorOrt(l, 'fw').length && !this.offeneTote(l).length;
+    if (d === 'fw') return !P.length || (l.manv && P.every((p) => p.ort === 'platz') && !this.stellenVon(l.id, 'pa').length); return !P.length && !this.externOffen(l) && !this.anfragen.some((a) => a.lage === l.id && a.titel === 'Abschleppdienst') && !this.dienstVorOrt(l, 'fw').length && !this.offeneTote(l).length && !this.spusiOffen(l);
   },
   /** Fehlt vor Ort das passende Geraet oder eine Ablage, meldet sich die Einheit mit einem Vorschlag */
   nachforderungTick(l) {
@@ -80,7 +80,7 @@ export const abschluss = {
   },
   entferneBarriere(id) { const b = this.B[id]; if (!b) return; delete this.B[id]; if (b.typ === 'zaun') this.hindernisse(); for (const t of Object.values(this.T)) if (t.auf?.barriere === id) { this.brich(t); t.fest = false; } this.melde('stand'); },
   barrierenBedarf(l, add) {
-    for (const b of Object.values(this.B)) { if (b.lage !== l.id) continue; if (b.typ === 'sperre') add({ prio: b.status === 'ok' ? 7 : 8.6, x: b.x, y: b.y, egal: true, wer: ['pol'], max: 1 - this.arbeitend('sperren', 'barriere', b.id), tu: () => ({ art: 'sperren', barriere: b.id, s: [{ g: [b.x + 1.5, b.y + 1.5] }, { w: 30, txt: 'Straße sperren' }, { f: 'barriere', a: [b.id] }, { dauer: 1, txt: 'sperrt Straße' }] }) }, 'absperren'); else if (b.status !== 'ok') add({ prio: 6.4, x: b.x, y: b.y, wer: ['fw', 'thw', 'pol', 'bt'], max: 1 - this.arbeitend('sperren', 'barriere', b.id), tu: () => ({ art: 'sperren', barriere: b.id, s: [...b.pkt.filter((_, i) => i === 0 || i === b.pkt.length - 1).flatMap((g) => [{ g }, { w: 35, txt: BARRIERE[b.typ] + ' aufbauen' }]), { f: 'barriere', a: [b.id] }] }) }, 'absperren'); }
+    for (const b of Object.values(this.B)) { if (b.lage !== l.id) continue; if (b.typ === 'sperre') add({ nur: (t) => !b.fz || t.fz === b.fz, prio: b.status === 'ok' ? 7 : 8.6, x: b.x, y: b.y, egal: true, wer: ['pol'], max: 1 - this.arbeitend('sperren', 'barriere', b.id), tu: () => ({ art: 'sperren', barriere: b.id, s: [{ g: [b.x + 1.5, b.y + 1.5] }, { w: 30, txt: 'Straße sperren' }, { f: 'barriere', a: [b.id] }, { dauer: 1, txt: 'sperrt Straße' }] }) }, 'absperren'); else if (b.status !== 'ok') add({ prio: 6.4, x: b.x, y: b.y, wer: ['fw', 'thw', 'pol', 'bt'], max: 1 - this.arbeitend('sperren', 'barriere', b.id), tu: () => ({ art: 'sperren', barriere: b.id, s: [...b.pkt.filter((_, i) => i === 0 || i === b.pkt.length - 1).flatMap((g) => [{ g }, { w: 35, txt: BARRIERE[b.typ] + ' aufbauen' }]), { f: 'barriere', a: [b.id] }] }) }, 'absperren'); }
     this.leichenBedarf(l, add);
   },
   f_barriere(t, id) { const b = this.B[id]; if (!b) return; if (b.typ === 'zaun') return this.zaunSteht(id); b.status = 'ok'; if (b.typ !== 'sperre') this.sprich(t.name, `${BARRIERE[b.typ]} steht.`, { prio: 0 }); },

@@ -49,9 +49,9 @@ Keine Installation, keine Laufzeit-Abhängigkeiten, keine Anmeldung. Internet br
 ## Was drin ist
 
 - **Tableaus:** Übersicht, Einsatz, Sprechfunk, Sprechgruppen, E-Mail und Fax sowie Presse lassen sich verschieben, in der Größe ziehen, einklappen und als fertige Anordnung abrufen. Der Browser merkt sie sich.
-- **Sprechgruppen:** Alle beginnen auf F_AUE_ILS, R_AUE_ILS oder K_AUE_ILS. Die Einsatzleitung teilt Diensten, Abschnitten und Stellen die Gruppen 1 bis 4 und je einen Führungskanal zu. Disponenten aus ELW 1 und ELW 2 hören mit, entscheiden Alltägliches und melden nur Wichtiges.
+- **Sprechgruppen:** Alle beginnen auf F_AUE_ILS, R_AUE_ILS oder K_AUE_ILS. Die Einsatzleitung teilt Diensten, Abschnitten und Stellen die Gruppen 1 bis 4 und je einen Führungskanal zu. Mit der Polizei spricht man über TBZ-Gruppen, die erst die Leitstelle freigibt. Disponenten aus ELW 1 und ELW 2 hören mit, entscheiden Alltägliches und melden nur Wichtiges.
 - **E-Mail und Fax:** Lagezentrum, Gesundheitsamt, Bahn, Stadtwerke und andere schreiben. Antworten klickst du aus Bausteinen zusammen, bis die Einsatzleitung das übernimmt.
-- **Pressesprecher und Pressekonferenz:** Er beantwortet Medien selbst. In der Konferenz gibst du die Linie vor, die schnellen Fragen übernimmt er oder du.
+- **Pressesprecher und Pressekonferenz:** Er beantwortet Medien selbst. In der Konferenz gibst du die Linie vor, die schnellen Fragen übernimmt er oder du. Danach geht das Protokoll auf Wunsch zur Digitalisierung an die EDV.
 - **Stellen mit Vorschau:** Eingang und Ausgang sind beim Setzen sichtbar, gedreht wird mit R oder am Griff, bis die Stelle steht.
 - **Drei Funktionen:** Leitstelle, Einsatzleitung oder beides. Die unbesetzte Seite übernimmt die Automatik, im Mehrspieler verteilt die Leitung die Aufgaben.
 - **Stufenloser Zoom:** weit weg steht nur die wichtigste Stelle auf der Karte, Verbände hängen als Gliederung daneben. Ganz nah erkennst du Trupps, Patienten, Zelte und Schläuche.
@@ -70,12 +70,15 @@ Keine Installation, keine Laufzeit-Abhängigkeiten, keine Anmeldung. Internet br
 - **Brandmeldeanlagen:** Schlüsseldepot, Anzeige, Laufkarte, Melder. Meist ist es ein Fehlalarm. Brennt es im Pflegeheim, im Krankenhaus oder in der Schule, folgen Nachalarm und die Entscheidung über die Räumung.
 - **Führung sichtbar:** Führungskräfte tragen Funktionswesten. Der Behandlungsplatz hat eine Leitung, die ihre Runde geht, Einsatzabschnitte bekommen von selbst eine Führungskraft. Der ELW 2 fährt seine Seiten aus, beim Heranzoomen siehst du Stabsraum und Disponenten.
 - **Bus für Leichtverletzte:** Gehfähige Verletzte steigen selbst ein, Sanitätstrupps versorgen sie dort, danach fährt der Bus alle gemeinsam in eine Klinik.
-- **Rückbau:** Sind alle Patienten weg, fragt der Abschnitt nach. Erst nach dem Abbau rücken die Kräfte ein.
-- **Schläuche und Kabel** liegen auf dem Boden: Hydrant, B-Leitung, Verteiler, C-Leitungen, Hydraulikschläuche, Stromkabel mit Trommel und Kabelbrücke.
-- **Straßenverkehr:** Autos, Lieferwagen, Lkw und Busse mit Ampeln, Rückstau und Vorfahrt. Sie machen Einsatzfahrzeugen Platz, manchmal zu spät. Wer hinter einer Sperre festsitzt, wird hinausgeleitet. Die Fahrweise wählst du selbst: zügig ist schneller, führt aber öfter zu Unfällen.
+- **Rückbau:** Sind alle Patienten weg, fragt der Abschnitt nach. Erst nach dem Abbau rücken die Kräfte ein. Danach stehen weder Einsatzleitung noch Bereitstellungsraum, Abschnitte oder Absperrungen.
+- **Führung wächst mit:** Stehkreis, Kommandowagen, ELW 1, ELW 2. Das größte Führungsfahrzeug vor Ort übernimmt die Einsatzleitung, das abgelöste führt einen Abschnitt oder den Meldekopf am Bereitstellungsraum. Dazu Lagebesprechungen im Stehkreis und Leben im ELW 2, auch rund um den Kaffee.
+- **Verstorbene** kommen erst nach Rückfrage bei der Polizei hinter Sichtschutz an die Totenablage. Die Spurensicherung arbeitet am Unfallort, Zeugen und Einsatzkräfte bekommen Betreuung.
+- **Autobahn:** getrennte Richtungsfahrbahnen, Anfahrt nur in Fahrtrichtung, nach der Vollsperrung auch von vorn. Die Polizei bremst den Verkehr herunter und stellt sich quer. Rettungsgasse, Falschfahrer in der Gasse und Folgeunfälle am Stauende inklusive.
+- **Schläuche und Kabel** liegen auf dem Boden: Hydrant, B-Leitung, Verteiler, C-Leitungen, Hydraulikschläuche, Stromkabel mit Trommel und Kabelbrücke. Reicht der B-Schlauch nicht, müssen Schlauchwagen und Verstärkerpumpen her.
+- **Straßenverkehr:** Morgens und abends ist Berufsverkehr, dann passiert auch mehr. Autos, Lieferwagen, Lkw und Busse mit Ampeln, Rückstau und Vorfahrt. Sie machen Einsatzfahrzeugen Platz, manchmal zu spät. Wer hinter einer Sperre festsitzt, wird hinausgeleitet. Die Fahrweise wählst du selbst: zügig ist schneller, führt aber öfter zu Unfällen.
 - **Krisenstab:** führt die Gesamtlage mit S1 bis S6 und Verbindung zum Landkreis. Örtliche Abschnitte, etwa nördlich und südlich des Flusses, bekommen eigene Leitung, Meldestelle, Bereitstellungsraum und Behandlungsplatz und arbeiten auf Wunsch selbstständig. Überflutete Brücken sind unpassierbar.
 - **Katastrophenlagen:** Leuchttürme mit angeschlossenen Infopunkten und Notunterkünften, Warnung über Cell Broadcast, Warn-App, Sirene, Radio und Lautsprecherwagen, Evakuierung mit Linienbussen, steigender Pegel und Deichverteidigung.
-- **Notrufannahme** (abschaltbar) in der Bildmitte: Anrufende befragen, Stichwort anlegen, am Telefon anleiten. In Katastrophen passen Fragen und Antworten zur Lage, und du kannst an die nächste Anlaufstelle verweisen.
+- **Notrufannahme** (abschaltbar) in der Bildmitte: Neun Arten von Anrufenden vom gefassten Zeugen bis zum Kind, Nachfragen passend zum Notfall. Gute Fragen schließen falsche Stichworte aus. In Katastrophen passen Fragen und Antworten zur Lage, und du kannst an die nächste Anlaufstelle verweisen.
 - **Einsätze im Gebäude** zeigen einen erfundenen Grundriss mit Räumen und Möbeln.
 - **Wasserrettung und Suchhunde:** Bootstrupp, Strömungsrettung und Taucher, überregionaler Wasserrettungszug, Mantrailer und Flächensuchhunde.
 - **Endlosdienst** mit Schichten und wachsendem Aufkommen aus mehr als 375 Meldebildern, dazu freies Spiel und **Sanitätswachdienst** in fünf Größen vom Sportfest über Stadtfest und Weinfest bis zum Metal-Festival: Vorplanung mit Kräften und ELW (EL oder EAL Sanität), Anmeldung bei der Leitstelle, Streife und Bereitschaft, Zeltleitung, Abtransport wahlweise nur über den Regelrettungsdienst, Räumung über die Ausgänge.
@@ -87,11 +90,12 @@ Keine Installation, keine Laufzeit-Abhängigkeiten, keine Anmeldung. Internet br
 - **Umwelt:** wechselndes Wetter, Besucherandrang, belastetes Funknetz, getrennte Funkkreise von Polizei und nichtpolizeilicher Gefahrenabwehr.
 - **Mehrspieler** über Supabase mit Sitzungscode.
 - **13 Einspielungen**, zufällig oder über die Übungsleitung: Stromerzeuger defekt, Sauerstoff knapp, Winddrehung, Klinik abgemeldet, Mayday, Gewitter und mehr.
-- **Sprechfunk** mit Sprechwunsch, Entscheidungen und Sprachausgabe.
+- **Sprechfunk** mit Sprechwunsch, Entscheidungen und Sprachausgabe. Jeder Sprecher hat seine Stimme, der gesprochene Spruch leuchtet im Tableau, andere Gruppen laufen als Gemurmel mit. Dazu Martinhorn, Presslufthorn, Feuer und Löschwasser.
+- **Symbol im Browser-Tab** blinkt, sobald etwas auf dich wartet.
 - **Handgriffe:** Rechtsklick auf Patient, Fahrzeug oder Stelle. Nächste Kraft schicken, Stromerzeuger auf- und abbauen, Lichtmast, Blaulicht, Material, Auftrag für die eigene Besatzung.
 - **Bauzaun** mit Zufahrt und Personalzugang: Besucher bleiben draußen, Ordner fragen bei Zweifelsfällen nach.
 - **Übungsleitung** mit Einsatzstopp, Abbruch einzelner oder aller Einsätze.
-- **Fehler oder Wunsch melden:** öffnet im Menü und im Spiel einen ausgefüllten Vordruck auf GitHub, bei Fehlern auf Wunsch mit Sitzungsprotokoll. Abgeschickt wird erst dort (Ziel in `src/projekt.js`, Vordrucke in `.github/ISSUE_TEMPLATE`).
+- **Fehler oder Wunsch melden:** öffnet im Menü und im Spiel einen ausgefüllten Vordruck auf GitHub, bei Fehlern auf Wunsch mit Sitzungsprotokoll. Bilder fügst du mit Strg+V ein, sie reisen über die Zwischenablage mit. Abgeschickt wird erst dort (Ziel in `src/projekt.js`, Vordrucke in `.github/ISSUE_TEMPLATE`).
 - **Karteneditor:** eigene Stadt aus OpenStreetMap laden oder selbst zeichnen, Wachen mit Fuhrpark, Veranstaltungsgelände mit Ständen, eigene Szenarien mit Zeitplan. Karten lassen sich als Datei weitergeben.
 - **384 taktische Zeichen** als SVG in [`zeichen/`](zeichen/README.md), dazu Zeichentrainer und Sichtungstrainer nach mSTaRT.
 - **Nachbesprechung** mit Kennzahlen, Hinweisen und Funkprotokoll zum Speichern.
@@ -154,6 +158,8 @@ Aufbau und Datenformate: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md)
 - Beladung des GW-San nach dem [Begleitheft zum Ausstattungssatz GW-San Bund](https://hmdis.hessen.de/sites/innen.hessen.de/files/2021-09/begleitheft_gw_san_bund_2012_0.pdf) (BBK, 2012); Tourniquets und Beckenschlingen sind ergänzt. Die Beladung aller anderen Fahrzeuge, die Desinfektionszeiten und der Materialbedarf je Verletzung sind Annahmen.
 - Statusbuchstaben und CBRN-Raumordnung folgen Schulungsunterlagen aus einem DRK-Lehrgang. Belegung und Bedeutung sind je Leitstelle verschieden.
 - Leuchttürme folgen dem in der brandwacht 4/2023 beschriebenen Prinzip und dem BBK-Bericht „Katastrophenschutz-Leuchttürme“ (Stand Januar 2025): Notrufe weiterleiten, informieren, Erste Hilfe, Selbsthilfe koordinieren, Betreuung an eigenen Stellen. Infopunkte in der Nachbarschaft betreuen Anwohnende ohne eigene Funkanbindung, deshalb laufen dort Boten. Entfernungen und Personalzahlen sind für die kleine Karte angepasst. Pegel, Reichweite der Warnmittel, Ausfallzeiten und Räumdauer sind Annahmen, Einzelheiten in [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md).
+- Schlauchlängen (B 20 m, C 15 m) nach DIN 14811, 2000 m B-Schlauch auf dem Schlauchwagen KatS. Der Schlauchvorrat der übrigen Fahrzeuge und 20 m Hydraulikschlauch sind Annahmen, ebenso Tageskurve des Verkehrs, Unfallhäufigkeit und die Reihenfolge bei der Übernahme der Einsatzleitung.
+- Die Sprachausgabe nutzt die Stimmen des Browsers. Onlinestimmen (in Edge „Natural“) klingen am besten, senden den gesprochenen Text aber an den Anbieter. In den Einstellungen lässt sich das auf Stimmen des eigenen Geräts beschränken. Browser sprechen immer nur mit einer Stimme zugleich.
 - Örtliche Einsatzkonzepte gehen immer vor.
 
 ## Lizenz

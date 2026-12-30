@@ -144,13 +144,31 @@ function rauschen(laut, dauer) {
   return q;
 }
 
+// ---------- Stimmen (rein) ----------
+const FRAUEN = /katja|amala|elke|gisela|klarissa|louisa|maja|tanja|seraphina|hedda|ingrid|leni|anna|petra|helena|female|weiblich/i;
+/** Guete einer Stimme: neuronale Onlinestimmen vor Google und Premium, danach die alten Systemstimmen */
+export function stimmenRang(v) {
+  const n = `${v.name} ${v.voiceURI ?? ''}`;
+  return (/natural|neural|multilingual/i.test(n) ? 40 : /online|premium|enhanced|erweitert/i.test(n) ? 30 : /google|siri/i.test(n) ? 20 : /compact|eloquence|espeak|desktop/i.test(n) ? 0 : 10) + (/^de[-_]DE/i.test(v.lang) ? 5 : 0);
+}
+const streu = (t) => { let h = 7; for (const c of String(t ?? '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+/** Jeder Sprecher behaelt seine Stimme. nurLokal schliesst Stimmen aus, die den Text an einen Dienst senden */
+export function stimmeFuer(stimmen, von, rolle, nurLokal = false) {
+  let L = stimmen.filter((v) => /^de([-_]|$)/i.test(v.lang) && (!nurLokal || v.localService !== false));
+  if (!L.length) return { stimme: null, pitch: 1 };
+  const best = Math.max(...L.map(stimmenRang)); L = L.filter((v) => stimmenRang(v) >= best - 9).sort((a, b) => a.name.localeCompare(b.name));
+  const h = streu(`${rolle}|${von}`), frau = L.filter((v) => FRAUEN.test(v.name)), mann = L.filter((v) => !FRAUEN.test(v.name));
+  const wahl = rolle === 'lst' && frau.length ? frau : rolle === 'el' && mann.length ? mann : L;
+  return { stimme: wahl[h % wahl.length], pitch: 0.92 + ((h >>> 8) % 17) / 100 };
+}
+
 // ---------- Funk ----------
-const ROLLEN = {
-  einheit: { stimme: 0, pitch: 0.95, rate: 1.18 },
-  el: { stimme: 1, pitch: 0.8, rate: 1.12 },
-  lst: { stimme: 2, pitch: 1.1, rate: 1.15 },
-  anrufer: { stimme: 3, pitch: 1.25, rate: 1.15 },
-};
+// Der Text im Tableau ist immer aktuell. Damit der Ton nicht hinterherlaeuft, verfaellt ein Spruch nach dieser Zeit (ms).
+export const VERFALL = { dringend: 20000, wichtig: 9000, normal: 5000 };
+export const verfallen = (q, jetzt) => jetzt - q.t > (q.dringend ? VERFALL.dringend : q.prio >= 2 || q.rolle === 'anrufer' ? VERFALL.wichtig : VERFALL.normal);
+const RATE = { einheit: 1.12, el: 1.08, lst: 1.12, anrufer: 1.14 };
+const jetzt = () => g.performance?.now?.() ?? Date.now();
+let aktuell = null;
 
 const warten = (ms) => new Promise((fertig) => {
   const ende = () => { clearTimeout(id); abbrecher.delete(ende); fertig(); };
@@ -158,28 +176,25 @@ const warten = (ms) => new Promise((fertig) => {
   abbrecher.add(ende);
 });
 
-function sprechen(text, rolle) {
-  const s = synth();
-  const geschaetzt = 500 + text.length * 65;
+function sprechen(spruch) {
+  const s = synth(), text = sprechtext(spruch.text), geschaetzt = 500 + text.length * 62;
   if (!s || !ton.einstellungen.sprache) return warten(Math.min(geschaetzt, 6000));
   return new Promise((fertig) => {
     let id;
     const ende = () => { clearTimeout(id); abbrecher.delete(ende); fertig(); };
+    spruch.stopp = () => { s.cancel(); ende(); };
     try {
-      const r = ROLLEN[rolle] ?? ROLLEN.einheit;
-      const u = new g.SpeechSynthesisUtterance(text);
-      const stimmen = s.getVoices()
-        .filter((v) => /^de([-_]|$)/i.test(v.lang))
-        .sort((a, b) => a.name.localeCompare(b.name));
-      if (stimmen.length) u.voice = stimmen[r.stimme % stimmen.length];
-      u.lang = 'de-DE';
-      u.pitch = r.pitch;
-      u.rate = r.rate;
+      const u = new g.SpeechSynthesisUtterance(text), w = stimmeFuer(s.getVoices(), spruch.von, spruch.rolle, ton.einstellungen.stimmen === 'lokal');
+      if (w.stimme) u.voice = w.stimme;
+      u.lang = w.stimme?.lang || 'de-DE';
+      u.pitch = w.pitch;
+      // Warten andere, wird zuegiger gesprochen
+      u.rate = Math.min(1.7, (RATE[spruch.rolle] ?? 1.12) + schlange.length * 0.14 + (spruch.eile || 0));
       u.volume = ton.einstellungen.lautstaerke;
       u.onend = ende;
       u.onerror = ende;
       // Manche Browser melden onend nicht zuverlässig.
-      id = setTimeout(ende, geschaetzt * 2 + 3000);
+      id = setTimeout(ende, geschaetzt * 1.6 + 2500);
       abbrecher.add(ende);
       s.speak(u);
     } catch {
@@ -188,13 +203,33 @@ function sprechen(text, rolle) {
   });
 }
 
+// Mitgehoerter Nachbarkanal: Der Browser kann nur eine Stimme zugleich sprechen. Gespraeche auf anderen Gruppen klingen
+// deshalb als unverstaendliches Funkgemurmel im Hintergrund mit, je Kanal an fester Stelle im Stereobild.
+const murmelt = new Map();
+function murmeln(kanal, von, text) {
+  if (!bereit() || murmelt.has(kanal) || murmelt.size > 2) return;
+  const h = streu(kanal + von), dauer = Math.min(7, 0.8 + text.length * 0.055), t0 = ctx.currentTime + 0.05, f0 = 95 + (h % 95);
+  const osz = merken(ctx.createOscillator()), huelle = ctx.createGain(), f1 = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter(), band = ctx.createBiquadFilter(), aus = ctx.createGain();
+  osz.type = 'sawtooth'; f1.type = f2.type = 'bandpass'; f1.Q.value = 5; f2.Q.value = 8; band.type = 'highpass'; band.frequency.value = 420; aus.gain.value = 0.5; huelle.gain.value = 0;
+  const FO = [[730, 1100], [530, 1840], [390, 2000], [570, 840], [440, 1020], [300, 870], [640, 1190]]; let z = h;
+  for (let t = t0; t < t0 + dauer;) {
+    z = (z * 1103515245 + 12345) >>> 0; const v = FO[z % FO.length], d = 0.09 + (z >>> 9) % 90 / 1000, pause = (z >>> 5) % 9 === 0 ? 0.22 : 0.025;
+    f1.frequency.setTargetAtTime(v[0], t, 0.02); f2.frequency.setTargetAtTime(v[1], t, 0.02); osz.frequency.setTargetAtTime(f0 * (0.88 + (z >>> 7) % 30 / 100), t, 0.04);
+    huelle.gain.setTargetAtTime(1, t, 0.015); huelle.gain.setTargetAtTime(0.04, t + d, 0.02); t += d + pause;
+  }
+  osz.connect(huelle); huelle.connect(f1).connect(band); huelle.connect(f2).connect(band);
+  let ziel = haupt; if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = (streu(kanal) % 5 - 2) * 0.4; p.connect(haupt); ziel = p; }
+  band.connect(aus).connect(ziel); osz.start(t0); osz.stop(t0 + dauer); murmelt.set(kanal, 1); rauschen(0.05, 0.07);
+  setTimeout(() => { murmelt.delete(kanal); rauschen(0.05, 0.08); }, dauer * 1000 + 100);
+}
+
 async function vorspann(rolle) {
   if (!bereit()) return;
   if (rolle === 'anrufer') {
-    for (const ab of [0, 0.6]) {
+    for (const ab of [0]) {
       for (let i = 0; i < 8; i++) piep(i % 2 ? 480 : 440, ab + i * 0.045, 0.045, { laut: 0.14, aus: 0.008 });
     }
-    await warten(1150);
+    await warten(700);
   } else {
     rauschen(0.22, 0.09);
     await warten(130);
@@ -205,7 +240,7 @@ async function nachspann(rolle) {
   if (!bereit()) return;
   if (rolle === 'anrufer') piep(425, 0.02, 0.12, { laut: 0.1 });
   else rauschen(0.22, 0.12);
-  await warten(260);
+  await warten(170);
 }
 
 async function abarbeiten() {
@@ -215,10 +250,15 @@ async function abarbeiten() {
   try {
     while (gen === generation && schlange.length) {
       const spruch = schlange.shift();
+      if (verfallen(spruch, jetzt())) continue;
+      aktuell = spruch;
       await vorspann(spruch.rolle);
       if (gen !== generation) break;
       const grund = rauschen(spruch.rolle === 'anrufer' ? 0.012 : 0.03);
-      await sprechen(sprechtext(spruch.text), spruch.rolle);
+      ton.beiSpruch?.(spruch.m, true);
+      await sprechen(spruch);
+      ton.beiSpruch?.(spruch.m, false);
+      aktuell = null;
       try { grund?.stop(); } catch { /* schon beendet */ }
       if (gen !== generation) break;
       await nachspann(spruch.rolle);
@@ -227,13 +267,36 @@ async function abarbeiten() {
     // Ton darf die Simulation nie stören.
   } finally {
     // Nach stumm() gehört der Zustand bereits der nächsten Schleife.
-    if (gen === generation) laeuft = false;
+    if (gen === generation) { laeuft = false; aktuell = null; }
   }
 }
 
+// ---------- Umgebung: vorgerechnete Schleifen ----------
+const umfeld = new Map(), schleifen = {}, PEGEL = { presslufthorn: 0.3, martinhorn: 0.2, wasser: 0.22, feuer: 0.3 };
+/** presslufthorn: Druckluftfanfaren, je Ton zwei leicht verstimmte Trompeten. martinhorn: elektronischer Folgeton */
+export function schleife(art, rate) {
+  const horn = art === 'presslufthorn' || art === 'martinhorn', n = Math.round(rate * (horn ? 1.5 : 3)), d = new Float32Array(n);
+  if (horn) {
+    const luft = art === 'presslufthorn', T = luft ? [[435, 438.5, 870], [580, 584, 1160]] : [[440], [585]], halb = n / 2;
+    for (let i = 0; i < n; i++) {
+      const s = i < halb ? 0 : 1, u = (i - s * halb) / rate, D = halb / rate, h = Math.min(1, u / (luft ? 0.045 : 0.012)) * Math.min(1, (D - u) / 0.03); let v = 0;
+      T[s].forEach((f, j) => { const a = j === 2 ? 0.35 : 1; for (let k = 1; k * f < Math.min(rate / 2, 6500); k += luft ? 1 : 2) { const F = k * f; v += a * Math.sin(6.28318 * F * u * (luft ? 1 - 0.02 * Math.exp(-u * 30) : 1)) / k ** (luft ? 0.55 : 1) * (luft ? 0.35 + Math.exp(-(((F - 1500) / 900) ** 2)) : 1); } });
+      d[i] = h * (v * (luft ? 0.16 : 0.62) + (luft ? (Math.random() - 0.5) * 0.12 : 0));
+    }
+  } else {
+    let a = 0, b = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; a += (w - a) * (art === 'feuer' ? 0.03 : 0.35); b += (a - b) * 0.004; d[i] = (a - b) * (art === 'feuer' ? 1.6 : 0.8) * (1 + 0.25 * Math.sin(i / n * 6.28318 * 3)); }
+    if (art === 'feuer') for (let q = 0; q < 46; q++) { const p = Math.floor(Math.random() * (n - 900)), l = 0.15 + Math.random() * 0.6; for (let i = 0; i < 800; i++) d[p + i] += (Math.random() * 2 - 1) * l * Math.exp(-i / (40 + l * 120)); }
+    const r = Math.round(rate * 0.1); for (let i = 0; i < r; i++) { const k = i / r; d[i] = d[i] * k + d[n - r + i] * (1 - k); }
+  }
+  return horn ? d : d.subarray(0, n - Math.round(rate * 0.1));
+}
+function geraeusch(art) { if (!schleifen[art]) { const d = schleife(art, ctx.sampleRate), b = ctx.createBuffer(1, d.length, ctx.sampleRate); b.getChannelData(0).set(d); schleifen[art] = b; } return schleifen[art]; }
+
 // ---------- Schnittstelle ----------
 export const ton = {
-  einstellungen: { an: true, sprache: true, lautstaerke: 0.6 },
+  einstellungen: { an: true, sprache: true, lautstaerke: 0.6, stimmen: 'natur', umgebung: true, mithoeren: true },
+  /** Rueckruf fuer die Anzeige: (Spruch, laeuft gerade) */
+  beiSpruch: null,
 
   starten: sicher(() => {
     const AC = g.AudioContext || g.webkitAudioContext;
@@ -311,15 +374,46 @@ export const ton = {
     }
   }),
 
-  funk: sicher((text, { rolle = 'einheit', prio = 1, dringend = false } = {}) => {
+  funk: sicher((text, { rolle = 'einheit', prio = 1, dringend = false, von = '', kanal = '', eile = 0, m = null } = {}) => {
     if (!ton.einstellungen.an || !String(text ?? '').trim()) return;
     if (!ctx && !(synth() && ton.einstellungen.sprache)) return;
-    einreihen(schlange, { text: String(text), rolle, prio, dringend });
+    const spruch = { text: String(text), rolle, prio, dringend, von, kanal, eile, m, t: jetzt() };
+    if (laeuft && aktuell) {
+      if (ton.einstellungen.mithoeren && kanal && kanal !== aktuell.kanal) murmeln(kanal, von, spruch.text);
+      if (prio < 2 && !dringend && rolle !== 'anrufer') return; // bleibt im Hintergrund, steht aber im Tableau
+      if (dringend && !aktuell.dringend) aktuell.stopp?.();
+    }
+    einreihen(schlange, spruch, dringend ? MAX_SCHLANGE : 3);
     abarbeiten();
   }),
 
+  /** Beantwortete oder erledigte Sprueche nicht mehr vorlesen */
+  verwerfe: sicher((passt = () => false) => {
+    for (let i = schlange.length - 1; i >= 0; i--) if (passt(schlange[i].m || {})) schlange.splice(i, 1);
+    if (aktuell && passt(aktuell.m || {})) aktuell.stopp?.();
+  }),
+
+  /** Geraeusche der Umgebung, etwa viermal je Sekunde: [{ id, art, laut 0..1, pan -1..1, tempo }] */
+  umgebung: sicher((L = []) => {
+    if (!bereit() || !ton.einstellungen.umgebung) L = [];
+    if (!ctx) return;
+    const da = new Set(L.map((q) => q.id));
+    for (const [id, q] of umfeld) if (!da.has(id)) { q.g.gain.setTargetAtTime(0, ctx.currentTime, 0.12); try { q.q.stop(ctx.currentTime + 0.6); } catch { /* egal */ } umfeld.delete(id); }
+    for (const o of L) {
+      let q = umfeld.get(o.id);
+      if (!q) {
+        q = { q: merken(ctx.createBufferSource()), g: ctx.createGain(), f: ctx.createBiquadFilter(), p: ctx.createStereoPanner?.() };
+        q.q.buffer = geraeusch(o.art); q.q.loop = true; q.f.type = 'lowpass'; q.g.gain.value = 0;
+        q.q.connect(q.f).connect(q.g); if (q.p) q.g.connect(q.p).connect(haupt); else q.g.connect(haupt);
+        q.q.start(0, Math.random() * q.q.buffer.duration); umfeld.set(o.id, q);
+      }
+      const t = ctx.currentTime; q.g.gain.setTargetAtTime(o.laut * PEGEL[o.art], t, 0.12); q.p?.pan.setTargetAtTime(o.pan || 0, t, 0.12);
+      q.f.frequency.setTargetAtTime(700 + 5200 * o.laut, t, 0.15); q.q.playbackRate.setTargetAtTime(o.tempo || 1, t, 0.15);
+    }
+  }),
+
   stumm: sicher(() => {
-    generation++;
+    generation++; aktuell = null; murmelt.clear(); umfeld.clear();
     laeuft = false;
     schlange.length = 0;
     for (const q of quellen) { try { q.stop(); } catch { /* egal */ } }

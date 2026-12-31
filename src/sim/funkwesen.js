@@ -20,8 +20,15 @@ export const funkwesen = {
     if (!m.fremd && kreis !== 'tel' && !o.klar && m.rolle === 'einheit') m.text = this.verrauscht(text, m.prio);
     if (kreis === 'tel' && !o.klar) m.text = this.verrauscht(text, 1, 0.12);
     if (this.veranst && m.rolle === 'einheit' && kreis !== 'tel' && !o.klar) { const mu = this.musikAm(von); if (mu) { m.musik = { stil: mu.stil, nr: mu.nr, k: Math.round(mu.k * 100) / 100 }; if (mu.k > 0.25 && text.length > 18 && this.rp() < 0.35 + mu.k * 0.5) { const W = text.split(' '), a = Math.floor(this.rp() * Math.max(1, W.length - 3)); m.text = `♪ (laute Musik) ♪ … ${W.slice(a, a + 2).join(' ')} … ♪`; if (m.prio > 0) this.plane(this.D(25) + 6, { tu: 'funkNochmal', a: [von, text, { an: m.an, prio: m.prio, x: o.x, y: o.y, lage: o.lage, dringend: o.dringend }] }); } } }
+    if (m.text !== text) m.voll = text; if (o.besser) m.besser = o.besser; m.nr = (this.funk.at(-1)?.nr || 0) + 1;
     this.funk.push(m); this.notiere(m); if (this.funk.length > 600) this.funk.splice(0, 100); this.melde('funk', m); return m;
   },
+  /** „Kam unverstaendlich, bitte wiederholen“: Der Absender wiederholt langsam, vollstaendig und von einem ruhigeren Platz */
+  wiederhole(nr) {
+    const m = this.funk.find((q) => q.nr === nr); if (!m || m.fremd || m.rolle === 'el' || m.gefragt || m.kreis === 'tel') return false; m.gefragt = true; const ils = m.rolle !== 'lst' && /ILS$|^POL$/.test(m.kanal || '') && this.mensch.lst;
+    this.sprich(ils ? 'Leitstelle' : this.el, `${m.von}, das kam unverständlich an. Bitte wiederholen.`, { rolle: ils ? 'lst' : 'el', an: m.von, prio: 0, lage: m.lage, kanal: m.kanal, kreis: m.kreis, offen: true, klar: true }); this.plane(3 + this.D(6), { tu: 'funkKlar', a: [{ von: m.von, an: m.an, text: (m.voll || m.text).replace(/^Ich wiederhole: /, ''), rolle: m.rolle, prio: Math.max(1, m.prio), dringend: m.dringend, x: m.x, y: m.y, lage: m.lage, kanal: m.kanal, kreis: m.kreis, besser: (m.besser || 0) + 1 }] }); return true;
+  },
+  funkKlar({ von, text, ...o }) { this.sprich(von, `Ich wiederhole: ${text}`, { ...o, klar: true, offen: true }); },
   /** Meldung aus dem Polizeifunk erreicht die Einsatzleitung verspaetet ueber die Leitstelle */
   polMeldung(von, text, x, y) { this.sprich('Leitstelle', `Von der Polizei: ${text}`, { prio: 3, rolle: 'lst', x, y, kreis: 'bos' }); },
   /** Verbindung zur Polizei: Verbindungsbeamter vor Ort oder Uebergang an der Leitstelle */

@@ -18,6 +18,11 @@ export const notruf = {
   neuerAnruf(l) { l.verdeckt = true; const a = { id: this.id('n'), lage: l.id, t: this.t, stand: 'klingelt', gefragt: [], log: [], nr: `01${5 + Math.floor(streu(l.id) * 3)}${Math.floor(1 + streu(l.id + 'n') * 8)} ${String(Math.floor(streu(this.seed + l.id) * 9e6) + 1e6)}` }; (this.anrufe ||= []).push(a); this.melde('notruf', a); this.melde('stand'); return a; },
   anrufVon(id) { return this.anrufe?.find((a) => a.id === id); },
   nimmAn(id) { const a = this.anrufVon(id), l = a && this.L[a.lage]; if (!l || a.stand !== 'klingelt') return; a.stand = 'gespraech'; a.an = this.t; const K = this.anrufKontext(a, l), kats = this.katsJetzt(); a.wer = kats ? 'aufgeregt' : werRuft(K); a.panik = PERSONEN[a.wer].panik; a.log.push(['lst', 'Notruf Feuerwehr und Rettungsdienst. Wo genau ist der Notfallort?'], ['an', this.lageAnruf(a, l) || `${kats ? '' : K.w('auf', PERSONEN[a.wer].auf)}${l.anruf || 'Bitte kommen Sie schnell!'}`]); this.wertung(this.t - a.t < 15 ? 1 : 0, 'Notruf zügig angenommen'); this.melde('gespraech', { id, wer: a.wer, text: a.log.at(-1)[1] }); this.melde('stand'); },
+  /** Anrufende wiederholen ihre letzte Antwort langsam und ohne Umschweife */
+  wiederholeAnruf(id) {
+    const a = this.anrufVon(id), r = a?.log.findLast((q) => q[0] === 'an'); if (!r || !this.amTelefon(a)) return; const t = r[1].replace(/^\([^)]*\)\s*/, '').replace(/^Noch einmal: /, ''); a.wdh = (a.wdhText === t ? a.wdh || 0 : 0) + 1; a.wdhText = t; a.warte = Math.max(a.warte || 0, this.t + 2.5); if (a.ruf < 1e6) a.ruf = Math.max(a.ruf, this.t + 14);
+    a.log.push(['lst', a.wer === 'kind' ? 'Das habe ich nicht verstanden. Sagst du es noch einmal ganz langsam?' : 'Das habe ich nicht verstanden. Bitte wiederholen Sie es langsam.'], ['an', `Noch einmal: ${t}`]); this.melde('gespraech', { id, wer: a.wer === 'leise' ? 'ruhig' : a.wer, text: a.log.at(-1)[1], besser: a.wdh }); this.melde('stand');
+  },
   /** Das Gespraech laeuft weiter, auch wenn der Einsatz schon angelegt und alarmiert ist */
   amTelefon(a) { return a?.stand === 'gespraech' || a?.stand === 'angelegt'; },
   /** Meldertext der Leitstelle. Nach der Alarmierung geht er als Ergaenzung an die anfahrenden Kraefte */

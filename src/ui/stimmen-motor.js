@@ -54,8 +54,11 @@ export function motor() {
   }
   async function rechnePi(text, modell, sprecher, tempo) {
     await holOrt(); const p = piper[modell] ||= { cfg: await json(PI + PIPER[modell] + '.onnx.json', 'Einstellungen'), s: await ort.InferenceSession.create(await datei(PI + PIPER[modell] + '.onnx', 'Piper ' + modell), { executionProviders: ['wasm'] }) };
-    text = text.replace(/mayday/gi, 'Mäidäi'); const teile = text.match(/[^.!?]+[.!?]*/g).map((q) => q.trim()).filter(Boolean), W = [], sr = p.cfg.audio.sample_rate, i = p.cfg.inference;
-    for (const q of teile) { const ids = await phoneme(q), e = { input: new ort.Tensor('int64', BigInt64Array.from(ids.map(BigInt)), [1, ids.length]), input_lengths: new ort.Tensor('int64', BigInt64Array.from([BigInt(ids.length)]), [1]), scales: new ort.Tensor('float32', new Float32Array([i.noise_scale, i.length_scale / tempo, i.noise_w]), [3]) }; if (p.cfg.num_speakers > 1) e.sid = new ort.Tensor('int64', BigInt64Array.from([BigInt(sprecher)]), [1]); W.push((await p.s.run(e)).output.data, new Float32Array(Math.round(sr * 0.12))); }
+    text = text.replace(/mayday/gi, 'Mäidäi');
+    // Kurze Einzelsaetze verschluckt Piper. Deshalb bleibt ein Spruch in einem Zug, geteilt wird erst ab etwa 200 Zeichen
+    const teile = []; for (const q of text.match(/[^.!?]+[.!?]*/g).map((x) => x.trim()).filter(Boolean)) { const v = teile.at(-1); if (v && (v.length + q.length < 200 || q.length < 45)) teile[teile.length - 1] = v.replace(/[.!?]+$/, ',') + ' ' + q; else teile.push(q); }
+    const W = [], sr = p.cfg.audio.sample_rate, i = p.cfg.inference;
+    for (const q of teile) { const ids = await phoneme(q), e = { input: new ort.Tensor('int64', BigInt64Array.from(ids.map(BigInt)), [1, ids.length]), input_lengths: new ort.Tensor('int64', BigInt64Array.from([BigInt(ids.length)]), [1]), scales: new ort.Tensor('float32', new Float32Array([i.noise_scale, i.length_scale / tempo, i.noise_w]), [3]) }; if (p.cfg.num_speakers > 1) e.sid = new ort.Tensor('int64', BigInt64Array.from([BigInt(sprecher)]), [1]); const d = Float32Array.from((await p.s.run(e)).output.data), z = Math.min(d.length, Math.round(sr * 0.09)); for (let k = 0; k < z; k++) d[d.length - 1 - k] *= (k / z) ** 2; W.push(d, new Float32Array(Math.round(sr * 0.12))); }
     const w = new Float32Array(W.reduce((a, b) => a + b.length, 0)); let o = 0; for (const b of W) { w.set(b, o); o += b.length; } return { w, sr };
   }
 
@@ -63,7 +66,7 @@ export function motor() {
   self.onmessage = ({ data: a }) => { kette = kette.then(async () => {
     try {
       if (a.art === 'leeren') { const d = await db; if (d) await new Promise((ok) => { const t = d.transaction('d', 'readwrite'); t.objectStore('d').clear(); t.oncomplete = t.onerror = () => ok(); }); return sag({ art: 'geleert', nr: a.nr }); }
-      if (a.art === 'lade') { nurDa = !!a.nurDa; if (a.motor === 'st') await holSt('auto'); else for (const n of Object.keys(PIPER)) await rechnePi('Test.', n, 0, 1); nurDa = false; return sag({ art: 'bereit', weg: st?.weg || 'wasm' }); }
+      if (a.art === 'lade') { nurDa = !!a.nurDa; if (a.motor === 'st') await holSt('auto'); else for (const n of Object.keys(PIPER)) await rechnePi('Test.', n, 0, 1); nurDa = false; let last = 1; if (a.motor === 'st') { const s = await stil('F4+F5'); await rechneSt('Achtung, Probe.', s, 5, 1.1); const t = performance.now(), r = await rechneSt('Einsatzstelle an, wir erkunden die Lage und melden uns gleich wieder.', s, 5, 1.1); last = (performance.now() - t) / 1000 / (r.w.length / r.sr); } return sag({ art: 'bereit', weg: st?.weg || 'wasm', last }); }
       let weg = 'Prozessor'; if (a.motor === 'st') { await holSt(a.weg); weg = st.weg === 'webgpu' ? 'Grafikkarte' : 'Prozessor'; await stil(a.stimme); } else if (!piper[a.modell]) await rechnePi('Test.', a.modell, 0, 1);
       const t0 = performance.now(), r = a.motor === 'st' ? await rechneSt(a.text, await stil(a.stimme), a.schritte, a.tempo) : await rechnePi(a.text, a.modell, a.stimme, a.tempo);
       sag({ art: 'fertig', nr: a.nr, w: r.w, sr: r.sr, ms: performance.now() - t0, weg }, [r.w.buffer]);

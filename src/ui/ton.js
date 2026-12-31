@@ -249,7 +249,7 @@ let hinterDaten = null; const hinterPuffer = new Map(), HORNLAGE = 0.35;
 async function mp3(name) { hinterDaten ||= import('../data/hintergruende.js').then((m) => m.default); const t = (await hinterDaten)[name]; if (!t) return null; const b = atob(t), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return ctx.decodeAudioData(a.buffer); }
 const pegel = (d) => { let q = 0; for (let i = 0; i < d.length; i += 3) q += d[i] * d[i]; return 0.12 / Math.max(1e-4, Math.sqrt(q / (d.length / 3))); };
 /** Hintergrund als Schleife mit gleicher Lautheit. Faehrt das Fahrzeug mit Horn, liegt das Horn ueber dem Fahrgeraeusch */
-async function hintergrund(o) {
+export async function hintergrund(o) {
   const key = `${o.hinter}|${o.horn || ''}`; if (!o.hinter) return null; if (hinterPuffer.has(key)) return hinterPuffer.get(key);
   if (o.hinter.startsWith('musik:')) { const [, stil, n] = o.hinter.split(':'), b = stueck(stil, +n); if (!b) return null; const d = b.getChannelData(0), k = pegel(d), z = ctx.createBuffer(1, d.length, b.sampleRate), y = z.getChannelData(0); for (let i = 0; i < d.length; i++) y[i] = d[i] * k; if (hinterPuffer.size > 12) hinterPuffer.delete(hinterPuffer.keys().next().value); hinterPuffer.set(key, z); return z; }
   const b = await mp3(o.hinter); if (!b) return null; const d = b.getChannelData(0), k = pegel(d); if (o.horn) { const h = schleife(o.horn, b.sampleRate), kh = pegel(h); for (let i = 0; i < d.length; i++) d[i] = d[i] * k * HORNLAGE + h[i % h.length] * kh; } else for (let i = 0; i < d.length; i++) d[i] *= k; hinterPuffer.set(key, b); return b;
@@ -258,8 +258,8 @@ async function hintergrund(o) {
 async function gerechnet(spruch, geduld) {
   if (!stimmen.da() || !bereit() || !ton.einstellungen.sprache) return null;
   try {
-    const r = await stimmen.hole({ ...spruch, text: sprechtext(spruch.text) }, geduld); if (!r) return null; const e = ton.einstellungen, o = ton.klangFuer?.(spruch) || { weg: spruch.rolle === 'anrufer' ? 'telefon' : 'funk', empfang: 98, hinter: '' };
-    const k = await klangweg(r.w, Math.round(r.sr * r.rate), { weg: regler('funkfilter') > 0 ? o.weg : 'klar', staerke: regler('funkfilter'), empfang: e.aussetzer ? o.empfang : 100, hinter: regler('hintergrund') > 0 ? await hintergrund(o) : null, umfeldLaut: o.laut * regler('hintergrund') / 0.7, saat: (Math.random() * 1e9) | 0 });
+    const r = await stimmen.hole({ ...spruch, text: sprechtext(spruch.text), rufname: sprechtext }, geduld); if (!r) return null; const e = ton.einstellungen, o = ton.klangFuer?.(spruch) || { weg: spruch.rolle === 'anrufer' ? 'telefon' : 'funk', empfang: 98, hinter: '' };
+    const k = await klangweg(r.w, Math.round(r.sr * r.rate), { weg: regler('funkfilter') > 0 ? o.weg : 'klar', staerke: regler('funkfilter') * (o.filter ?? 1), empfang: e.aussetzer ? o.empfang : 100, hinter: regler('hintergrund') > 0 ? await hintergrund(o) : null, umfeldLaut: o.laut * regler('hintergrund') / 0.7, saat: (Math.random() * 1e9) | 0 });
     const b = ctx.createBuffer(1, k.d.length, k.sr); b.copyToChannel(k.d, 0); b.leise = r.leise; return b;
   } catch { return null; }
 }
@@ -447,7 +447,7 @@ export const ton = {
   knacken: sicher(() => { if (bereit()) rauschen(0.09, 0.07); }),
 
   /** Wahrscheinlich gleich gebraucht: im Hintergrund schon rechnen, damit der Klick sofort spricht */
-  bereite: sicher((text, { rolle = 'einheit', von = '', art = '', eile = 0, m = null } = {}) => { if (stimmen.da() && ton.einstellungen.an && ton.einstellungen.sprache && stimmen.last() < 4 && String(text ?? '').trim()) stimmen.hole({ text: sprechtext(text), von, rolle, art, eile, m }, 1e6).catch(() => {}); }),
+  bereite: sicher((text, { rolle = 'einheit', von = '', art = '', eile = 0, m = null } = {}) => { if (stimmen.da() && ton.einstellungen.an && ton.einstellungen.sprache && stimmen.last() < 4 && String(text ?? '').trim()) stimmen.hole({ text: sprechtext(text), rufname: sprechtext, von, rolle, art, eile, m }, 1e6).catch(() => {}); }),
 
   /** Auf Klick anhoeren: bricht Laufendes ab und spielt sofort. Nochmals klicken haelt an */
   hoere: sicher((text, o = {}) => { const gleich = aktuell && o.m && aktuell.m === o.m; for (let i = schlange.length - 1; i >= 0; i--) schlange.splice(i, 1); if (aktuell) aktuell.stopp?.(); if (!gleich) ton.funk(text, { ...o, prio: 3, gewollt: true }); }),

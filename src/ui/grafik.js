@@ -13,6 +13,7 @@ const HAAR = ['#2a1d14', '#5a3a22', '#8a5a2c', '#c99a52', '#1c1c1e', '#7a2f1c'];
 /* ---------- Werkzeuge ---------- */
 const CACHE = new Map();
 if (typeof document !== 'undefined') document.fonts?.ready.then(() => CACHE.clear());
+export const vergissSprites = () => CACHE.clear();
 function merke(key, bau) {
   let s = CACHE.get(key);
   if (!s) { if (CACHE.size > 1000) CACHE.clear(); CACHE.set(key, (s = bau())); }

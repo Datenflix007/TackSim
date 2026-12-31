@@ -1,4 +1,4 @@
-import { rechne, RATE as RATE_MUSIK } from './musik.js'; import { stimmen } from './stimmen.js'; import { klangweg } from './klangweg.js';
+import { rechne, RATE as RATE_MUSIK } from './musik.js'; import { stimmen } from './stimmen.js'; import { klangweg } from './klangweg.js'; import { kulisse } from './klangkulisse.js';
 // Ton und Sprechfunk. Ohne AudioContext bzw. speechSynthesis (z. B. in Node) passiert einfach nichts.
 
 // ---------- Sprechtext (rein) ----------
@@ -208,7 +208,7 @@ function sprechen(spruch) {
       u.lang = w.stimme?.lang || 'de-DE';
       u.pitch = w.pitch;
       // Warten andere, wird zuegiger gesprochen
-      u.rate = Math.min(1.7, (RATE[spruch.rolle] ?? 1.12) * w.tempo + schlange.length * 0.14 + (spruch.eile || 0));
+      u.rate = Math.max(0.5, Math.min(1.7, ((RATE[spruch.rolle] ?? 1.12) * w.tempo + schlange.length * 0.14 + (spruch.eile || 0)) * (ton.einstellungen.sprechtempo || 1)));
       u.volume = regler('stimmLaut') * (w.leise ? 0.55 : 1) * (spruch.m?.musik ? 1 - 0.7 * spruch.m.musik.k : 1);
       u.onend = ende;
       u.onerror = ende;
@@ -258,7 +258,7 @@ export async function hintergrund(o) {
 async function gerechnet(spruch, geduld) {
   if (!stimmen.da() || !bereit() || !ton.einstellungen.sprache) return null;
   try {
-    const r = await stimmen.hole({ ...spruch, text: sprechtext(spruch.text), rufname: sprechtext }, geduld); if (!r) return null; const e = ton.einstellungen, o = ton.klangFuer?.(spruch) || { weg: spruch.rolle === 'anrufer' ? 'telefon' : 'funk', empfang: 98, hinter: '' };
+    const r = await stimmen.hole({ ...spruch, eile: (spruch.eile || 0) + (ton.einstellungen.sprechtempo || 1) - 1, text: sprechtext(spruch.text), rufname: sprechtext }, geduld); if (!r) return null; const e = ton.einstellungen, o = ton.klangFuer?.(spruch) || { weg: spruch.rolle === 'anrufer' ? 'telefon' : 'funk', empfang: 98, hinter: '' };
     const k = await klangweg(r.w, Math.round(r.sr * r.rate), { weg: regler('funkfilter') > 0 ? o.weg : 'klar', staerke: regler('funkfilter') * (o.filter ?? 1), empfang: e.aussetzer ? o.empfang : 100, hinter: regler('hintergrund') > 0 ? await hintergrund(o) : null, umfeldLaut: o.laut * regler('hintergrund') / 0.7, saat: (Math.random() * 1e9) | 0 });
     const b = ctx.createBuffer(1, k.d.length, k.sr); b.copyToChannel(k.d, 0); b.leise = r.leise; return b;
   } catch { return null; }
@@ -353,11 +353,11 @@ export function schleife(art, rate) {
   }
   return horn ? d : d.subarray(0, n - Math.round(rate * 0.1));
 }
-function geraeusch(art) { if (art.startsWith('musik:')) { const [, stil, nr] = art.split(':'); return stueck(stil, +nr); } if (!schleifen[art]) { const d = schleife(art, ctx.sampleRate), b = ctx.createBuffer(1, d.length, ctx.sampleRate); b.getChannelData(0).set(d); schleifen[art] = b; } return schleifen[art]; }
+function geraeusch(art) { if (art.startsWith('k:')) { if (!schleifen[art]) { const d = kulisse(art.slice(2), 22050), b = ctx.createBuffer(1, d.length, 22050); b.getChannelData(0).set(d); schleifen[art] = b; } return schleifen[art]; } if (art.startsWith('musik:')) { const [, stil, nr] = art.split(':'); return stueck(stil, +nr); } if (!schleifen[art]) { const d = schleife(art, ctx.sampleRate), b = ctx.createBuffer(1, d.length, ctx.sampleRate); b.getChannelData(0).set(d); schleifen[art] = b; } return schleifen[art]; }
 
 // ---------- Schnittstelle ----------
 export const ton = {
-  einstellungen: { an: true, sprache: true, lautstaerke: 0.6, stimmen: 'natur', stimmLaut: 0.8, martinhorn: 0.7, presslufthorn: 0.7, umfeldLaut: 0.7, umgebung: true, mithoeren: true, funkstart: 'klick', musik: 0.6, paket: 'aus', funkfilter: 0.8, aussetzer: true, hintergrund: 0.7 },
+  einstellungen: { an: true, sprache: true, lautstaerke: 0.6, stimmen: 'natur', stimmLaut: 0.8, martinhorn: 0.7, presslufthorn: 0.7, umfeldLaut: 0.7, umgebung: true, mithoeren: true, funkstart: 'klick', musik: 0.6, kulisse: 0.6, paket: 'aus', funkfilter: 0.8, aussetzer: true, hintergrund: 0.7 },
   /** Rueckruf: Klangweg und Hintergrund fuer einen Spruch, siehe sprechort.js */
   klangFuer: null,
   /** Rueckruf fuer die Anzeige: (Spruch, laeuft gerade) */
@@ -447,7 +447,7 @@ export const ton = {
   knacken: sicher(() => { if (bereit()) rauschen(0.09, 0.07); }),
 
   /** Wahrscheinlich gleich gebraucht: im Hintergrund schon rechnen, damit der Klick sofort spricht */
-  bereite: sicher((text, { rolle = 'einheit', von = '', art = '', eile = 0, m = null } = {}) => { if (stimmen.da() && ton.einstellungen.an && ton.einstellungen.sprache && stimmen.last() < 4 && String(text ?? '').trim()) stimmen.hole({ text: sprechtext(text), rufname: sprechtext, von, rolle, art, eile, m }, 1e6).catch(() => {}); }),
+  bereite: sicher((text, { rolle = 'einheit', von = '', art = '', eile = 0, m = null } = {}) => { if (stimmen.da() && ton.einstellungen.an && ton.einstellungen.sprache && stimmen.last() < 4 && String(text ?? '').trim()) stimmen.hole({ text: sprechtext(text), rufname: sprechtext, von, rolle, art, eile: eile + (ton.einstellungen.sprechtempo || 1) - 1, m }, 1e6).catch(() => {}); }),
 
   /** Auf Klick anhoeren: bricht Laufendes ab und spielt sofort. Nochmals klicken haelt an */
   hoere: sicher((text, o = {}) => { const gleich = aktuell && o.m && aktuell.m === o.m; for (let i = schlange.length - 1; i >= 0; i--) schlange.splice(i, 1); if (aktuell) aktuell.stopp?.(); if (!gleich) ton.funk(text, { ...o, prio: 3, gewollt: true }); }),
@@ -478,16 +478,16 @@ export const ton = {
     const da = new Set(L.map((q) => q.id));
     for (const [id, q] of umfeld) if (!da.has(id)) { q.g.gain.setTargetAtTime(0, ctx.currentTime, 0.12); try { q.q.stop(ctx.currentTime + 0.6); } catch { /* egal */ } umfeld.delete(id); }
     for (const o of L) {
-      let q = umfeld.get(o.id); const musik = o.art.startsWith('musik:'); if (q && q.art !== o.art) { q.g.gain.setTargetAtTime(0, ctx.currentTime, 0.4); try { q.q.stop(ctx.currentTime + 1.6); } catch { /* egal */ } umfeld.delete(o.id); q = null; }
+      let q = umfeld.get(o.id); const musik = o.art.startsWith('musik:'), stadt = o.art.startsWith('k:'); if (q && q.art !== o.art) { q.g.gain.setTargetAtTime(0, ctx.currentTime, 0.4); try { q.q.stop(ctx.currentTime + 1.6); } catch { /* egal */ } umfeld.delete(o.id); q = null; }
       if (!q) {
         const puffer = geraeusch(o.art); if (!puffer) continue;
         q = { art: o.art, q: merken(ctx.createBufferSource()), g: ctx.createGain(), f: ctx.createBiquadFilter(), p: ctx.createStereoPanner?.() };
         q.q.buffer = puffer; q.q.loop = true; q.f.type = 'lowpass'; q.g.gain.value = 0;
         q.q.connect(q.f).connect(q.g); if (q.p) q.g.connect(q.p).connect(haupt); else q.g.connect(haupt);
-        q.q.start(0, Math.random() * q.q.buffer.duration); umfeld.set(o.id, q);
+        q.q.start(0, o.start ?? Math.random() * q.q.buffer.duration); umfeld.set(o.id, q);
       }
-      const t = ctx.currentTime; q.g.gain.setTargetAtTime(o.laut * (musik ? 0.55 : PEGEL[o.art]) * 1.4 * regler(musik ? 'musik' : o.art in ton.einstellungen ? o.art : 'umfeldLaut'), t, 0.12); q.p?.pan.setTargetAtTime(o.pan || 0, t, 0.12);
-      q.f.frequency.setTargetAtTime(musik ? 260 + 9000 * (o.nah ?? o.laut) ** 1.6 : 700 + 5200 * o.laut, t, 0.15); q.q.playbackRate.setTargetAtTime(o.tempo || 1, t, 0.15);
+      const t = ctx.currentTime; q.g.gain.setTargetAtTime(o.laut * (musik ? 0.55 : stadt ? 0.34 : PEGEL[o.art]) * 1.4 * regler(musik ? 'musik' : stadt ? 'kulisse' : o.art in ton.einstellungen ? o.art : 'umfeldLaut'), t, 0.12); q.p?.pan.setTargetAtTime(o.pan || 0, t, 0.12);
+      q.f.frequency.setTargetAtTime(musik || stadt ? 260 + 9000 * (o.nah ?? o.laut) ** 1.6 : 700 + 5200 * o.laut, t, 0.15); q.q.playbackRate.setTargetAtTime(o.tempo || 1, t, 0.15);
     }
   }),
 

@@ -57,6 +57,12 @@ Keine Installation, keine Laufzeit-Abhängigkeiten, keine Anmeldung. Internet br
 - **Stufenloser Zoom:** weit weg steht nur die wichtigste Stelle auf der Karte, Verbände hängen als Gliederung daneben. Ganz nah erkennst du Trupps, Patienten, Zelte und Schläuche.
 - **Versorgung am Patienten:** Helfer gehen einzeln an die Patienten, sprechen sie an und arbeiten Maßnahmen ab. Verbände, Infusionen, Schienen, Monitore und Sauerstoff sind am Patienten zu sehen und gehen vom Bestand ab.
 - **Leitstelle:** Status 1 bis 0 von den Fahrzeugen, Buchstaben zurück (Sammelruf, Einrücken, Sprechaufforderung, Transportziel und weitere), Vorhalteübersicht, falsche Statusfolgen.
+- **Lebendige Stadt:** Fußgänger und Radfahrer nach Uhrzeit und Wetter, Tageslänge nach Jahreszeit, beleuchtete Fenster und Laternen, Laub und Schnee, nasse und glatte Straßen, dazu Verkehr, Vögel, Donner und Glocken zum Hören.
+- **Menschen mit Eigenheiten:** Ersthelfende vor dem Eintreffen, Patienten mit Angst oder Sprachbarriere, Besatzungen mit Namen, Erfahrung und Schichtwechsel, mehrere Anrufe zum selben Ereignis.
+- **Atemschutz und Notaufnahme:** Druck, Rückzug und Sicherheitstrupp im Innenangriff, Wartezeiten und Rückfragen an der Klinik.
+- **Gedächtnis und Laufbahn:** Brandschäden bleiben eine Weile sichtbar, Rückmeldungen kommen später. In der Laufbahn steigst du über fünf Stufen auf und führst ein Dienstbuch.
+- **Zeitraffer:** Der Einsatz lässt sich danach auf der Karte ansehen, mit Ereignissen, Wegen und eigenen Notizen, auch als Datei.
+- **Lesbarkeit:** Schriftgröße, Farben für Rot-Grün-Schwäche, Ziffern auf der Sichtung, Untertitel, ruhiges Bild ohne Blitze, Bedienung mit der Tastatur und eine Ansicht für den Beamer.
 - **Alltag:** Tanken, Besorgungsfahrten zu Wache und Supermarkt, Infektionsschutz mit unterschiedlich langer Desinfektion, Abschleppdienst, Bestatter, ärztlicher Bereitschaftsdienst, Stadtwerke, Bauhof und Linienbus.
 - **Alarmstufen:** ohne Sondersignal, Warnblinker, Blaulicht, Blaulicht mit Martinshorn. Sie ändern Tempo und Unruhe in der Menge.
 - **Festgelände mit Toren:** Ordner öffnen Zufahrten für Einsatzfahrzeuge oder halten sie als Rettungszufahrt frei.

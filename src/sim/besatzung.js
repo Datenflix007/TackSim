@@ -1,0 +1,38 @@
+// Besatzungen mit Namen, Funktion, Erfahrung und Schicht. Alles folgt aus Startwert, Fahrzeug und Schichtnummer, gespeichert
+// wird nur die Nummer (f.crew). Namen sind aus Vor- und Nachnamen gewuerfelt und meinen niemanden.
+import { VORNAMEN_M, VORNAMEN_W, NACHNAMEN } from '../data/faelle.js'; import { TYPEN } from '../data/fahrzeuge.js'; import { streu, waehle } from './streu.js';
+export const ERFAHRUNG = ['in Ausbildung', 'noch neu dabei', 'erfahren', 'sehr erfahren'], TEMPO_ERF = [1.12, 1.04, 0.99, 0.94];
+const FKT = { fw: [['Truppführerin', 'Truppführer'], ['Truppfrau', 'Truppmann'], ['Truppfrau', 'Truppmann']], san: [['Notfallsanitäterin', 'Notfallsanitäter'], ['Rettungssanitäterin', 'Rettungssanitäter'], ['Praktikantin', 'Praktikant']], arzt: [['Notärztin', 'Notarzt'], ['Notfallsanitäterin', 'Notfallsanitäter'], ['Assistenzärztin', 'Assistenzarzt']], fuehr: [['Zugführerin', 'Zugführer'], ['Führungsassistentin', 'Führungsassistent'], ['Fahrerin', 'Fahrer']], thw: [['Truppführerin', 'Truppführer'], ['Helferin', 'Helfer'], ['Helferin', 'Helfer']], pol: [['Oberkommissarin', 'Oberkommissar'], ['Kommissarin', 'Kommissar'], ['Kommissarin', 'Kommissar']] };
+const BERUF = [['Tischlerin', 'Tischler'], ['Lehrerin', 'Lehrer'], ['Verkäuferin', 'Verkäufer'], ['Elektrikerin', 'Elektriker'], ['Studentin', 'Student'], ['Winzerin', 'Winzer'], ['Pflegefachfrau', 'Pflegefachmann'], ['Landwirtin', 'Landwirt'], ['Informatikerin', 'Informatiker'], ['Busfahrerin', 'Busfahrer'], ['Köchin', 'Koch'], ['Rentnerin', 'Rentner'], ['Mechanikerin', 'Mechaniker'], ['Archivarin', 'Archivar']];
+const TON = ['knapp', 'ruhig', 'ruhig', 'gesprächig', 'nervös'];
+export const besatzung = {
+  /** Hauptamtliche wechseln um 7 und 19 Uhr, bei Freiwilligen kommen tagsueber andere als abends */
+  schichtNr(f, t = this.t) { const h = (this.uhr + t) / 3600, w = this.wachen.find((q) => q.id === f.wache); return this.ehrenamtlich(w) ? Math.floor(h / 24) * 2 + (h % 24 > 6 && h % 24 < 16 ? 0 : 1) + 1000 : Math.floor((h - 7) / 12); },
+  besatzungVon(f) {
+    if (TYPEN[f.typ].org === 'ext') return []; const nr = f.crew ?? this.schichtNr(f), w = this.wachen.find((q) => q.id === f.wache), frei = this.ehrenamtlich(w), gr = ((nr % 4) + 4) % 4, key = `${f.id}|${nr}`; const M = this._crew || (Object.defineProperty(this, '_crew', { value: new Map(), enumerable: false, configurable: true }), this._crew); if (M.has(key)) return M.get(key);
+    const L = []; let n = 0; const wer = f.ruf.replace(/^Überörtlich.*/, 'ueber' + f.id); for (const [ti, tr] of TYPEN[f.typ].trupps.entries()) for (let i = 0; i < tr.n; i++) { const s = `${this.seed}|${wer}|${gr}|${n}`, frau = streu(s + 'g') < 0.4, g = frau ? 0 : 1, z = streu(s + 'e'), F = FKT[tr.art] || FKT.thw; let erf = z < 0.13 ? 0 : z < 0.4 ? 1 : z < 0.78 ? 2 : 3; if (i === 0 && erf < 1) erf = 1; let fkt = F[Math.min(i, F.length - 1)][g]; if (tr.art === 'fw' && !n && TYPEN[f.typ].trupps.length > 2) { fkt = frau ? 'Gruppenführerin' : 'Gruppenführer'; erf = Math.max(2, erf); } L.push({ name: `${waehle(s + 'v', frau ? VORNAMEN_W : VORNAMEN_M)} ${waehle(s + 'n', NACHNAMEN)}`, fkt, erf, trupp: ti, frau, ton: waehle(s + 't', TON), beruf: frei ? waehle(s + 'b', BERUF)[g] : null }); n++; }
+    if (M.size > 500) M.clear(); M.set(key, L); return L;
+  },
+  truppLeute(t) { const f = t.fz && this.F[t.fz]; return f ? this.besatzungVon(f).filter((q) => q.trupp === t.nr).slice(0, t.n) : []; },
+  /** Erfahrene arbeiten etwas zuegiger, Neue fragen nach. Hoechstens zwoelf Prozent Unterschied */
+  erfahrungsFaktor(t) { if (!this.leben) return 1; const L = this.truppLeute(t); return L.length ? L.reduce((s, q) => s + TEMPO_ERF[q.erf], 0) / L.length - (this.ausbildung || 0) * 0.02 : 1; },
+  /** Eigener Tonfall im Funk, nur bei Unwichtigem und selten */
+  tonfall(f, text, prio) { if (!this.leben || !f || prio > 1 || text.length > 120 || /^(Mayday|Ich wiederhole)/.test(text)) return text; const c = this.besatzungVon(f)[0], z = streu(`${f.id}|${Math.round(this.t)}|ton`); if (!c || z > 0.3) return text; const kl = text.replace(/^(Wir|Der|Die|Das|Es|Ein|Eine)\b/, (q) => q.toLowerCase()); return c.ton === 'nervös' && c.erf < 2 ? `Äh, ${kl}` : c.ton === 'gesprächig' ? `Hier ${c.name.split(' ').at(-1)}: ${text}` : text; },
+  /** Was auf der Wache gerade los ist */
+  wachAlltag(w) {
+    const h = this.stunde, frei = this.ehrenamtlich(w); if (frei) return h > 18.8 && h < 21.5 && streu(`${w.id}|${Math.floor((this.uhr + this.t) / 86400)}|${this.seed}`) < 0.4 ? 'Übungsabend, alle sind da' : 'unbesetzt, Kräfte kommen von zu Hause oder von der Arbeit';
+    const A = [[0, 'Nachtruhe'], [6.5, 'Kaffee, gleich ist Schichtwechsel'], [7, 'Fahrzeugübernahme und Gerätecheck'], [9, 'Übung auf dem Hof'], [11, 'Werkstatt und Lager'], [12, 'Mittagessen'], [13, 'Unterricht'], [15, 'Dienstsport'], [17.5, 'Bereitschaft'], [18, 'Abendessen'], [19, 'Fahrzeugübernahme'], [20, 'Bereitschaft'], [23, 'Nachtruhe']]; return A.findLast((q) => h >= q[0])[1];
+  },
+  dienstVerlauf(f) { const n = f.heute || 0, d = f.dienstSeit != null ? this.t - f.dienstSeit : 0; return [n ? `${['', 'erster', 'zweiter', 'dritter', 'vierter', 'fünfter', 'sechster'][n] || n + '.'} Einsatz in dieser Schicht` : 'heute noch kein Einsatz', d > 5400 ? `seit ${Math.floor(d / 3600)} Std. ${Math.round(d % 3600 / 60)} Min. im Dienst` : null].filter(Boolean).join(', '); },
+  besatzungTick() {
+    if (this.t % 10 >= 1) return; for (const id in this.F) {
+      const f = this.F[id]; if (TYPEN[f.typ].org === 'ext' || f.ueber) continue; const nr = this.schichtNr(f); if (f.crew === undefined || (f.status === 2 && f.ab === null && f.crew !== nr)) { if (f.crew !== undefined) { f.heute = 0; f.dienstSeit = this.t; f.muede = 0; } f.crew = nr; f.abloesung = null; continue; }
+      if (f.lage !== f.zuletztLage) { if (f.lage) { f.heute = (f.heute || 0) + 1; f.dienstSeit ??= 0; if (this.leben && f.ab !== null && ['Mittagessen', 'Abendessen'].includes(this.wachAlltag(this.wachen.find((w) => w.id === f.wache))) && !(this.essenKalt > this.t)) { this.essenKalt = this.t + 3600; this.sprich(f.ruf, 'Wir rücken aus. Das Essen wird dann wohl wieder kalt.', { prio: 0 }); } } f.zuletztLage = f.lage; }
+      if (!this.leben || this.mikro < 2 || f.crew === nr || f.crew >= 1000 || f.abloesung || f.status !== 4 || f.weg || f.pat.length || this.t < (this.schichtStart || 0) || this.anfragen.some((a) => a.titel === 'Ablösung') || this.anfragen.length > 2) continue; const l = this.L[f.lage]; if (!l || l.status !== 'aktiv' || l.art === 'rd') continue; f.abloesung = 'gefragt'; this.schichtStart = this.t + 1500;
+      this.anfrage({ von: f.ruf, titel: 'Ablösung', lage: l.id, text: 'Unser Dienst ist seit eben zu Ende, die neue Schicht sitzt auf der Wache. Wie machen wir weiter?', optionen: [{ text: 'Ablösung zur Einsatzstelle bringen', funk: 'Die neue Schicht kommt zu euch', tu: 'loeseAb', a: [id], lob: 2 }, { text: 'Bitte noch weitermachen', funk: 'Bitte macht noch weiter', tu: 'laengerDienst', a: [id], lob: 0 }, { text: 'Einrücken und Fahrzeug übergeben', funk: 'Bitte einrücken und übergeben', tu: 'einruecken', a: [id], lob: 0 }], frist: 160, standard: 1 });
+    }
+  },
+  loeseAb(fid) { const f = this.F[fid]; if (f) this.plane(this.D(900), { tu: 'abgeloest', a: [fid] }); },
+  abgeloest(fid) { const f = this.F[fid]; if (!f || f.status !== 4) return; f.crew = this.schichtNr(f); f.abloesung = null; f.muede = 0; f.heute = 1; f.dienstSeit = this.t; this.sprich(f.ruf, 'Ablösung ist da, die neue Besatzung übernimmt.', { prio: 1, x: f.x, y: f.y }); },
+  laengerDienst(fid) { const f = this.F[fid]; if (f) f.muede = Math.min(1, (f.muede || 0) + 0.3); },
+};

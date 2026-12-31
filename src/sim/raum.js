@@ -30,7 +30,7 @@ export const raum = {
   },
 
   /* ---------- Fahrwege ---------- */
-  geschwindigkeit(f) { const T = this.typ(f); return (T.l > 8 && !T.luft ? 0.88 : 1) * ({ schnee: 0.6, regen: 0.88, sturm: 0.85, nebel: 0.75 }[this.wetter] || 1); },
+  geschwindigkeit(f) { const T = this.typ(f); return (T.l > 8 && !T.luft ? 0.88 : 1) * this.wetterTempo(); },
   /** Strasse bis zur guenstigsten Ausfahrt, den Rest ueber freies Gelaende. Nie durch Haeuser, Wasser oder Gleise. */
   fahrroute(a, z, o = {}) {
     const G = this.gel, vG = o.gelaende ? 6.5 : 3.8; const frei = (q) => G.freiFahrbar(q[0], q[1], 60) || q; const A0 = frei(a), Z0 = frei(z); const tempo = (p, q) => { const w = G.fahrbar((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); return w === 1 ? 8 : w === 2 ? 5 : vG; }; const zeit = (P) => { let s = 0; for (let i = 1; i < P.length; i++) s += abst(P[i - 1], P[i]) / tempo(P[i - 1], P[i]); return s; };
@@ -72,7 +72,7 @@ export const raum = {
   /** Letzte Meter nur anhaengen, wenn sie befahrbar sind */
   schliesseAn(f, z) { const e = f.weg.pkt.at(-1); if (abst(e, z) > 0.5 && abst(e, z) < 9 && this.gel.wert(...z) === 1) { f.weg.pkt.push(z); f.weg.v.push(2.5); } },
   bewegeFz(f, dt) {
-    if (f.defekt) return; const w = f.weg; if (!w) return; if (w.tor && this.torWartet(f)) { f.vakt = 0; return; } const T = this.typ(f); const grund = w.v[Math.min(w.i, w.v.length - 1)] || 6; let v = grund * w.k * this.signalFaktor(f) * this.verkehrsFaktor(f, grund) * (f.tempo || 1); if (!T.luft && this.karte.hoehen) { const a = steigung(this.karte, f.x, f.y, f.w); if (Math.abs(a) > 0.05) v *= Math.max(0.68, 1 - (Math.abs(a) - 0.05) * (a > 0 ? 2.6 : 1.4)); } if (!T.luft) v = this.leuteVorn(f, this.fahrLage(f, w, grund, v, dt), dt); const rest = w.pkt.length - 1 - w.i, rueck = w.rueck && rest <= 1; if (rest <= 1) { const d = abst([f.x, f.y], w.pkt.at(-1)); v = Math.min(v, Math.max(1.2, d * 0.7)); }
+    if (f.defekt) return; const w = f.weg; if (!w) return; if (w.tor && this.torWartet(f)) { f.vakt = 0; return; } const T = this.typ(f); const grund = w.v[Math.min(w.i, w.v.length - 1)] || 6; let v = grund * w.k * (f.griff < 0.6 ? 0.8 : 1) * this.signalFaktor(f) * this.verkehrsFaktor(f, grund) * (f.tempo || 1); if (!T.luft && this.karte.hoehen) { const a = steigung(this.karte, f.x, f.y, f.w); if (Math.abs(a) > 0.05) v *= Math.max(0.68, 1 - (Math.abs(a) - 0.05) * (a > 0 ? 2.6 : 1.4)); } if (!T.luft) v = this.leuteVorn(f, this.fahrLage(f, w, grund, v, dt), dt); const rest = w.pkt.length - 1 - w.i, rueck = w.rueck && rest <= 1; if (rest <= 1) { const d = abst([f.x, f.y], w.pkt.at(-1)); v = Math.min(v, Math.max(1.2, d * 0.7)); }
     if (this.veranst && !T.luft && v > 1.6 && this.imGedraenge(f.x, f.y)) v = Math.min(v, this.mengenTempo(f, dt)); if (this.veranst?.umzug?.an && !T.luft && this.umzugNah(f.x, f.y)) v = Math.min(v, 0.9);
     f.vakt = (f.vakt || 0) + Math.max(-9 * dt, Math.min(4.5 * dt, v - (f.vakt || 0))); let weg = (w.steht ? Math.max(0, f.vakt) : Math.max(0.5, f.vakt)) * dt; f.km += weg;
     while (weg > 0 && w.i + 1 < w.pkt.length) { const l = abst(w.pkt[w.i], w.pkt[w.i + 1]); if (w.s + weg < l) { w.s += weg; weg = 0; } else { weg -= l - w.s; w.i++; w.s = 0; } }
@@ -167,7 +167,7 @@ export const raum = {
     if (d.art === 'heim') { f.status = f.standort ? 1 : 2; f.lage = null; f.gebunden = null; f.abgerufen = false; f.stelle = null; f.slot = null; f.raus = null; f.zuteilung = null; const w = this.wachen.find((q) => q.id === f.wache); if (!f.standort) { f.x = w.x; f.y = w.y; } if (f.ueber) { for (const t of f.trupps) delete this.T[t]; delete this.F[f.id]; } return; }
     if (d.art === 'sperre') return this.sperreErreicht(f, d.b); if (d.art === 'umgeparkt') { f.status = 4; return; }
     if (d.art === 'dienst') return this.dienstAngekommen(f);
-    if (d.art === 'klinik') { f.status = 8; const k = this.kliniken.find((q) => q.id === f.klinik); f.warte = (f.vorangemeldet ? 0.65 : 1) * this.D((!f.vorangemeldet && f.pat.some((i) => this.P[i]?.infekt) ? 240 : 0) + k.extern ? k.fahrzeit * (this.typ(f).luft ? 0.45 : 1) + 300 : 300); return; }
+    if (d.art === 'klinik') { f.status = 8; const k = this.kliniken.find((q) => q.id === f.klinik); f.warte = this.uebergabeZeit(f, k); return; }
     if (d.art === 'begleitung') { f.status = 8; f.warte = this.D(240); return; }
     if (d.art === 'uebergabe') { f.status = 4; this.uebergibShuttle(f); return; }
     if (d.art === 'laden') { f.status = 4; this.ladeNaechsten(f); return; }

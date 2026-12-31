@@ -6,7 +6,7 @@ export const BUCHSTABEN = {
 };
 export const FUNKTION = { beide: ['Leitstelle und Einsatzleitung', 'Du alarmierst, führst vor Ort und entscheidest alles selbst.'], lst: ['Nur Leitstelle', 'Du nimmst Notrufe an, alarmierst, vergibst Transportziele und hältst Kontakt über Status und Funk. Vor Ort führt die Automatik.'], el: ['Nur Einsatzleitung', 'Du führst an der Einsatzstelle. Alarmierung und Nachforderungen laufen über die Leitstelle.'] };
 /** Anfragen, die die Leitstelle beantwortet */
-const LST = new Set(['Nachforderung', 'Transport', 'Fahrzeugpanne', 'Betriebsstoff', 'Abschleppdienst', 'Statuskorrektur', 'Anforderung']);
+const LST = new Set(['Nachforderung', 'Transport', 'Fahrzeugpanne', 'Betriebsstoff', 'Abschleppdienst', 'Statuskorrektur', 'Anforderung', 'Rückfrage der Klinik', 'Notaufnahme voll', 'Gefährliche Stelle']);
 
 export const leitstelle = {
   setzeRolle(r) { this.mensch = { lst: r !== 'el', el: r !== 'lst' }; this.melde('stand'); },
@@ -33,7 +33,7 @@ export const leitstelle = {
     if (b === 'h') { if (!f.pat.length || !f.klinik) return this.ablehnen(f, 'Kein Patient an Bord.'); f.vorangemeldet = true; return; }
   },
   ablehnen(f, text) { this.sprich(f.ruf, text, { prio: 1 }); },
-  leiteUm(f, k) { if (f.klinik === k.id) { f.zielGenannt = true; return; } const alt = this.kliniken.find((q) => q.id === f.klinik); for (const i of f.pat) { const q = this.P[i], s = Math.min(3, q.sk || 2); if (alt) alt.belegt[s]--; k.belegt[s]++; q.klinik = k.id; } f.klinik = k.id; f.zielGenannt = true; f.vorangemeldet = false; this.fahre(f, [k.x, k.y], { art: 'klinik' }); this.sprich(f.ruf, `Verstanden, neues Ziel ${k.name}.`, { prio: 0 }); },
+  leiteUm(f, k) { if (f.klinik === k.id) { f.zielGenannt = true; return; } const alt = this.kliniken.find((q) => q.id === f.klinik); for (const i of f.pat) { const q = this.P[i], s = Math.min(3, q.sk || 2); if (alt) alt.belegt[s]--; k.belegt[s]++; q.klinik = k.id; } f.klinik = k.id; f.zielGenannt = true; f.vorangemeldet = false; this.fahre(f, this.klinikZiel(k, f), { art: 'klinik' }); this.sprich(f.ruf, `Verstanden, neues Ziel ${k.name}.`, { prio: 0 }); },
   kurzlage(f) { const l = this.L[f.lage]; if (f.pause) return `Wir sind noch gebunden: ${f.pause.txt || 'Status 6'}.`; if (f.status === 2) return 'Einsatzbereit auf Wache, keine Besonderheiten.'; if (f.weg) return `Wir sind unterwegs, noch etwa ${Math.max(1, Math.round(this.restzeit(f) / 60))} Minuten.`; if (!l) return 'Einsatzbereit, keine Besonderheiten.'; const t = f.trupps.map((i) => this.T[i]).filter((q) => q.auf); return t.length ? `${t.length} ${t.length > 1 ? 'Trupps arbeiten' : 'Trupp arbeitet'} an der Einsatzstelle ${l.titel}, Kraftstoff ${Math.round((f.tank ?? 1) * 100)} Prozent.` : `Wir stehen an der Einsatzstelle ${l.titel} ohne Auftrag.`; },
   lagebericht(l) { const z = this.zaehle(l.id), G = this.gefahren(l.id); return `Lage ${l.titel}: ${z.gesamt ? `${z.gesamt} Patienten, davon ${z[1]} rot, ${z[2]} gelb, ${z[3]} grün, ${z.transport + z.klinik} abtransportiert` : 'keine Verletzten'}. ${G.length ? { feuer: 'Brandbekämpfung läuft', gas: 'Stoffaustritt besteht', taeter: 'Polizeilage läuft' }[G[0].typ] + '. ' : ''}${l.arbeit && !l.arbeit.fertig ? `${l.arbeit.name} zu ${Math.round((l.arbeit.stand || 0) * 100)} Prozent erledigt. ` : ''}${l.nKraefte} Fahrzeuge im Einsatz.`; },
   /** Selten rutscht ein falscher Status durch: Das Fahrzeug bleibt gebucht, bis die Leitstelle nachfragt */

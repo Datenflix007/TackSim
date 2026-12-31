@@ -93,6 +93,23 @@ Jede Datei exportiert ein Array von Zeilen `{id, name, gruppe, stichwort, ort, a
 - **Eigener Zufall:** Bahn, Abschnittsfunk, Gespräche und Wortlaut haben je einen eigenen Zufallsgeber, damit bestehende Abläufe gleich bleiben.
 - **Gerüstzelt:** Schritte nach der Aufbauanleitung der SG-Zelte von Lanco (Rohre, Dachgerüst, Zelthaut, Beine je Seite, Erdnägel), gezeichnet in `_geruestzelt`.
 
+## Lebendiger Alltag (Version 6.0)
+- **Schalter:** `s.leben` (Vorgabe im Menü an, in `new Sim` aus) erlaubt alles, was Ereignisse erzeugt oder Zeiten ändert. `s.monat` (1 bis 12 oder null) schaltet die Jahreszeit ein. Ohne beide rechnet die Simulation wie bis 5.9, darauf verlassen sich die älteren Tests.
+- **Fester Zufall (`streu.js`):** Namen, Wesen, Andrang und Laternen folgen aus einem Schlüssel wie `seed|id`. Sie werden weder gespeichert noch übertragen und sind im Mehrspieler trotzdem gleich.
+- **Jahreszeit und Straße (`jahreszeit.js`):** `dunkelNach` rechnet mit dem Sonnenstand, `s.strasse` hält Nässe `n`, Schnee `s`, Eis `e` und Räumung `r` von 0 bis 1. `griffBei` macht daraus die Haftung, `fahrLage` Bremsweg und Kurventempo. Im Bild: `szene-jahr.js`, `Kartenbild.setzeJahr`.
+- **Menschen (`menschen.js`, `besatzung.js`):** Ersthelfende stehen in `l.eh`, Patienten speichern nur Ruhe und Entscheidungen. Besatzungen folgen aus Fahrzeug und Schichtnummer (`f.crew`), Erfahrung ändert das Tempo um höchstens zwölf Prozent.
+- **Weitere Anrufe (`mehranrufe.js`):** Ein Folgeanruf hängt an der Lage und trägt `zusatz`. Zugeordnete Anrufe stehen in `l.rufe`, eine Doppelmeldung hat `l.doppelt`.
+- **Atemschutz (`atemschutz.js`):** `t.pa` hält Druck, Hinweg und Kontrollen. Grundsätze nach FwDV 7 (Kontrolle nach einem und zwei Dritteln, doppelte Luft für den Rückweg, Sicherheitstrupp, Ruhepause), Verbrauch und Reserve sind Annahmen und keine Ausbildungsunterlage.
+- **Notaufnahme (`notaufnahme.js`):** `andrang(k)` aus Uhrzeit, Welle, Belegung und wartenden Fahrzeugen, daraus `wartezeit`. Fahrzeuge bekommen an der Klinik eigene Standplätze.
+- **Gedächtnis (`gedaechtnis.js`):** `merkeEinsatz` legt Spuren (`s.spuren`), Folgeeinsätze, Rückmeldungen (`s.rueck`) und Unfallorte an, alle mit Obergrenze.
+- **Straßenbild (`szene-stadtleben.js`):** Fußgänger und Radfahrer, reine Darstellung, höchstens 260 Personen. Jeder Wegpunkt wird gegen die Umrisse der Häuser geprüft. `M.quert` sagt den Autos, wo jemand die Straße überquert.
+- **Bewegung der Trupps (`szene-menschen.js`):** `_truppBild` liefert ein Abbild des Trupps mit weichem Ort, dazu Aussteigen und Ausrüsten. Die Simulation bleibt unberührt, ab Tempo 10 entfällt es.
+- **Klang (`klangkulisse.js`):** `kulisse(art, rate)` rechnet jede Schleife, `kulissenTakt` wählt nach Ort, Uhrzeit und Wetter aus. Bei Funk und Telefon wird abgesenkt.
+- **Lesbarkeit (`zugang.js`):** ein Stand für das ganze Programm. Farben der Sichtung immer aus `SK[k].farbe` oder `--sk1` bis `--sk5` nehmen, nie fest eintragen.
+- **Laufbahn (`laufbahn.js`, `laufbahn-ansicht.js`):** Rechnung und Anzeige getrennt. `verbuche` nimmt den Schichtbericht, `pruefeLaufbahn` liest Dateien.
+- **Zeitraffer (`aufzeichnung.js`, `zeitraffer.js`):** alle fünf Sekunden ein Bild aus ganzen Zahlen, über 3000 Bildern halbiert sich die Dichte. Die Aufzeichnung gehört zur Sitzung und steht nicht im Spielstand.
+- **Bahnübergänge:** Steht ein Zug länger, öffnet die Schranke. Steht er auf dem Übergang, setzt er im Schritt zurück. Auf gesperrte Gleise rückt kein Zug nach.
+
 ## Echte und geschätzte Fuhrparks (Version 5.5)
 - **Reihenfolge in `wandle`:** belegter Fuhrpark zum OSM-Objekt (`GEPRUEFT` in `src/data/fuhrparks.js`), sonst Regel nach Art und Ortsgröße (`feuerwehrArt`, `feuerwehrRegel`), sonst die Vorlage der Organisation in `FUHRPARK`. Die Vorlagen sind Annahmen und nicht aus dem Landesrecht übernommen.
 - **Eintrag in `GEPRUEFT`:** `osm` (z. B. `way/301839112`), `fz` als `[Typ, wirkliche Bezeichnung]`, `quellen` als `[Adresse, Stand]`, dazu `ohne` (im Spiel nicht abbildbar) und `luecke`. Nur aufnehmen, was die Quelle nennt. Ein HLF 10 wird als LF 10 geführt, ein KLF als TSF-W. Neue Einträge prüft `test/version17.test.mjs`.

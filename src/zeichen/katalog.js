@@ -176,6 +176,8 @@ g9('10.9.24', 47, 'Gefährliche Stoffe', G + t(60, 47, 'GS', 26, R)); g9('10.9.2
 g9('10.9.25', 47, 'Gefahr durch Mineralöl', G + t(60, 52, 'Ö', 29, R)); g9('10.9.26', 47, 'Gefahr durch Wassereinbruch', grund.gefahr(B) + doppelwelle(38, 32, 44, B)); g9('10.9.27', 47, 'Gefahr durch explosionsfähige Kampfmittel oder Explosivstoffe', G + mine(60, 44, 16, R)); g9('10.9.28', 47, 'Gefahr durch Explosion', G + t(60, 45, 'Ex', 27, R));
 /* Ergaenzungen */
 const SKF = { 1: '#e30613', 2: '#ffcc00', 3: '#1a9e3e', 4: '#1d62b7', 5: '#1a1a1a' };
+/** Andere Farben fuer die Sichtungskategorien, siehe ui/zugang.js */
+export const faerbeSichtung = (P) => P.forEach((f, i) => { SKF[i + 1] = f; });
 const e = (n, a, i) => z('E', n, null, a, i);
 export const patientZeichen = (sk, extra = '') => `<path d="${FORM.person}" fill="${SKF[sk] || '#fff'}" stroke="#000" stroke-width="2.600"/>`.replace('00"/>', '"/>') + p(sk === 5 ? 'M60 21V81M47 34H73' : 'M60 21V81', sk === 5 || sk === 4 || sk === 1 ? '#fff' : '#000') + extra;
 ['', 'I (rot)', 'II (gelb)', 'III (grün)', 'IV (blau)', 'EX (schwarz)'].forEach((a, i) => i && e(`E.${i}`, `Verletzte Person, Sichtungskategorie ${a}`, patientZeichen(i)));

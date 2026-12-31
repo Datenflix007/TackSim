@@ -31,10 +31,13 @@ export const aufbau = {
     t.auf.s.splice(t.auf.i, 0, { w: (s.ausgabeBis - this.t) / this.D(1) / this.bremse(t), txt: 'lässt sich Material ausgeben' }, { f: 'matHaben', a: [hat] }, { g: { s: sid, u, v } }, { w: hat === 'zelt' ? 45 : 30, txt }, { f: 'matStellen', a: [sid] });
   },
   f_matHaben(t, hat) { t.auf.hat = hat; },
+  /** Etwa jeder dritte GW-San bringt ein Geruestzelt statt eines Luftzelts mit */
+  geruestzelt(s) { const f = this.F[s.zeltFz] || this.materialFz(s); return f?.typ === 'GWSAN' && (parseInt(String(f.id).replace(/\D/g, ''), 10) || 0) % 3 === 0; },
+  zeltText(s, k, sonst) { return !this.geruestzelt(s) ? sonst : k < 0.14 ? 'legt Rohre und Knoten aus' : k < 0.42 ? 'steckt das Dachgerüst zusammen' : k < 0.62 ? 'legt die Zelthaut über den First' : k < 0.76 ? 'hebt die erste Seite an und steckt die Beine ein' : k < 0.88 ? 'hebt die zweite Seite an' : 'richtet aus und schlägt Erdnägel ein'; },
   /** Was kommt als Naechstes, und wohin? */
   bauteil(s, B) {
-    const q = B === 'bau' ? s.bau || 0 : s.ausbau || 0; if (s.typ === 'pa') { const m = B === 'ausbau' ? 11 : 0, k = Math.floor(this.rp() * 10), [u, v] = this.bettOrt(s, k); return [u, v + m, B === 'ausbau' && q < 0.3 ? 'zelt' : k % 2 ? 'trage' : 'kiste', B === 'ausbau' ? (q < 0.3 ? 'stellt das Zelt auf' : 'richtet die Ablage ein') : 'legt die behelfsmäßige Ablage an']; }
-    const Z = this.bhpZonen(s, B === 'ausbau'), z = q < ZELTE ? q / ZELTE : (q - ZELTE) / (1 - ZELTE), i = Z[Math.min(Z.length - 1, Math.floor(z * Z.length))], [u, v] = this.bettOrt(s, i * 12 + Math.floor(this.rp() * 6)); return [u, v, q < ZELTE ? 'zelt' : this.rp() < 0.6 ? 'trage' : 'kiste', q < ZELTE ? 'richtet das Zelt auf' : 'stellt Tragegestelle und Material auf'];
+    const q = B === 'bau' ? s.bau || 0 : s.ausbau || 0; if (s.typ === 'pa') { const m = B === 'ausbau' ? 11 : 0, k = Math.floor(this.rp() * 10), [u, v] = this.bettOrt(s, k); return [u, v + m, B === 'ausbau' && q < 0.3 ? 'zelt' : k % 2 ? 'trage' : 'kiste', B === 'ausbau' ? (q < 0.3 ? this.zeltText(s, q / 0.3, 'stellt das Zelt auf') : 'richtet die Ablage ein') : 'legt die behelfsmäßige Ablage an']; }
+    const Z = this.bhpZonen(s, B === 'ausbau'), z = q < ZELTE ? q / ZELTE : (q - ZELTE) / (1 - ZELTE), i = Z[Math.min(Z.length - 1, Math.floor(z * Z.length))], [u, v] = this.bettOrt(s, i * 12 + Math.floor(this.rp() * 6)); return [u, v, q < ZELTE ? 'zelt' : this.rp() < 0.6 ? 'trage' : 'kiste', q < ZELTE ? this.zeltText(s, (z * Z.length) % 1, 'richtet das Zelt auf') : 'stellt Tragegestelle und Material auf'];
   },
   f_matStellen(t, sid) {
     const s = this.S[sid], B = s && this.baustand(s); t.auf.hat = null; if (!B) return false; if (!s.zeltFz) s.zeltFz = this.materialFz(s)?.id || null; const k = B === 'bau' ? 'bau' : 'ausbau', n = (s.typ === 'pa' ? (B === 'bau' ? 4 : 11) : s.betten && B === 'bau' ? 16 : 28) * (this.real ? 2.4 : 1);

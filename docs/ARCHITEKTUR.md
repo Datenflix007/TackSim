@@ -83,6 +83,16 @@ Jede Datei exportiert ein Array von Zeilen `{id, name, gruppe, stichwort, ort, a
 - **Musik (`musik.js`):** `komponiere` erzeugt Noten aus Stil und Nummer, `rechne` den Klang in Häppchen. `musikQuellen` sagt, wo gespielt wird, `musikAm` ob ein Sprechender davorsteht.
 - **Druckkammer:** `coTick` erinnert bei schwerer Kohlenmonoxidvergiftung, `p.klinikWunsch` legt das Ziel fest. Die Empfehlung ist ein Übungsinhalt und nicht ärztlich geprüft.
 
+## Wege, Bahn und Funk (Version 5.9)
+- **Feines Raster:** Auf großen Karten sind die Zellen von `Gelaende` gröber als 3,4 m und übersehen Häuser und Stellen. `fein(x, y)` baut dann Ausschnitte von 1,1 km mit 3-m-Zellen (höchstens 20 im Speicher). `setzeHindernisse`, `legeWege`, `sperre` und `zusatz` (Zäune) wirken auch dort, `stand` zählt die Änderungen. Fußwege meiden Häuser ganz, solange es einen anderen Weg gibt.
+- **Fahrten:** `umfahre` legt die Strecke um aufgebaute Stellen, `pruefeFahrten` plant laufende Fahrten neu, `leuteVorn` bremst vor Menschen. `landeStelle` vergibt Landeplätze, gemerkt in `f.landung`.
+- **Bahn:** `ZUGTYP` in `zugverkehr.js` nennt die Bauarten, `zugArt(z)` führt sie mit `ZUGART` zusammen, gezeichnet wird nach `LOOK` in `szene-bahn.js`. `bahnlage.js` macht aus Störungen (`s.bahnstoer`) stehende Züge und daraus höchstens zwei Betreuungseinsätze zugleich. Eine Lage mit `l.zug` hält nur ihren eigenen Zug fest. Häufigkeit und Auslastung sind Annahmen.
+- **Abschnittsfunk (`abschnittsfunk.js`):** `innenTick` beobachtet, welche Aufgabe ein Trupp beginnt und beendet, und macht daraus Auftrag, Quittung und Rückmeldung. Die Sprüche liegen in `s.innen` (nicht in `s.funk`), tragen `intern` und verlangen nie eine Antwort. Wer mithört, steht je Spieler in `ansicht.mithoer`.
+- **Gespräche der Einsatzleitung (`stabsgespraech.js`):** `l.reden` ist das laufende Gespräch, `l.redeLog` der Verlauf. Reihenfolge: gefallene Entscheidung, neue Anfrage, liegen gebliebene Anfrage, wichtige Meldung, sonst ein Satz aus dem Gebiet der Funktion. Alle Zahlen kommen aus der Simulation.
+- **Wortlaut (`wortlaut.js`):** `sprich` schickt jeden Text durch `formuliere`. Neue Regeln brauchen mindestens fünf Varianten, Zahlen und Namen bleiben erhalten.
+- **Eigener Zufall:** Bahn, Abschnittsfunk, Gespräche und Wortlaut haben je einen eigenen Zufallsgeber, damit bestehende Abläufe gleich bleiben.
+- **Gerüstzelt:** Schritte nach der Aufbauanleitung der SG-Zelte von Lanco (Rohre, Dachgerüst, Zelthaut, Beine je Seite, Erdnägel), gezeichnet in `_geruestzelt`.
+
 ## Echte und geschätzte Fuhrparks (Version 5.5)
 - **Reihenfolge in `wandle`:** belegter Fuhrpark zum OSM-Objekt (`GEPRUEFT` in `src/data/fuhrparks.js`), sonst Regel nach Art und Ortsgröße (`feuerwehrArt`, `feuerwehrRegel`), sonst die Vorlage der Organisation in `FUHRPARK`. Die Vorlagen sind Annahmen und nicht aus dem Landesrecht übernommen.
 - **Eintrag in `GEPRUEFT`:** `osm` (z. B. `way/301839112`), `fz` als `[Typ, wirkliche Bezeichnung]`, `quellen` als `[Adresse, Stand]`, dazu `ohne` (im Spiel nicht abbildbar) und `luecke`. Nur aufnehmen, was die Quelle nennt. Ein HLF 10 wird als LF 10 geführt, ein KLF als TSF-W. Neue Einträge prüft `test/version17.test.mjs`.

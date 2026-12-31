@@ -9,6 +9,7 @@ const POLNAMEN = /^(Polizei|Absperrposten|Einsatzleitstelle Polizei|VB Pol)/;
 export const funkwesen = {
   /** Sprechfunk. o.kreis: bos | pol | tel; ohne Angabe aus dem Absender abgeleitet */
   sprich(von, text, o = {}) {
+    if (!o.klar) text = this.formuliere(text, o.dringend || o.prio >= 3);
     let kreis = o.kreis || (o.rolle === 'anrufer' ? 'tel' : null); const f = Object.values(this.F).find((q) => q.ruf === von);
     if (!kreis) { kreis = f ? (DIENST[TYPEN[f.typ].org] === 'pol' ? 'pol' : 'bos') : POLNAMEN.test(von) ? 'pol' : 'bos'; }
     const m = { t: this.t, von, an: o.an || this.el, text, prio: o.prio ?? 1, rolle: o.rolle || 'einheit', x: o.x, y: o.y, dringend: !!o.dringend, kreis, lage: this.lageVonSpruch(von, o) };

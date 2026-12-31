@@ -1,7 +1,17 @@
 // Bahn: Zuege auf den Gleisen der Karte, Bahnuebergaenge mit Schranken, Gleissperrung und Erdung ueber den Notfallmanager.
 // Gleise, Uebergaenge und Haltepunkte ergeben sich allein aus der Karte. Takt, Tempo und Vorlauf sind Annahmen.
-import { abst, laenge, punktAuf, mitte, aufStrecke } from '../karte/geo.js';
+import { zufall, abst, laenge, punktAuf, mitte, aufStrecke } from '../karte/geo.js';
 export const ZUGART = { regio: { name: 'Regionalzug', v: 33, l: 78, wagen: 3 }, fern: { name: 'Fernzug', v: 42, l: 182, wagen: 7 }, gueter: { name: 'Güterzug', v: 22, l: 312, wagen: 17 } };
+/** Bauarten. art bestimmt Halte und Fahrwege, h die Haeufigkeit, plaetze die Sitzplaetze. Laengen und Tempo grob nach ueblichen Zuegen, Namen und Farben erfunden */
+export const ZUGTYP = {
+  mix: { art: 'regio', h: 3, plaetze: 230 }, diesel: { art: 'regio', name: 'Dieseltriebwagen', v: 28, l: 42, wagen: 2, plaetze: 120, diesel: true, h: 1.6 }, etrieb: { art: 'regio', name: 'Elektrotriebzug', v: 36, l: 72, wagen: 4, plaetze: 220, h: 3 }, sbahn: { art: 'regio', name: 'S-Bahn', die: true, v: 32, l: 68, wagen: 4, plaetze: 190, h: 2 }, dosto: { art: 'regio', name: 'Doppelstockzug', v: 38, l: 127, wagen: 5, plaetze: 480, h: 2.4 }, doppel: { art: 'regio', name: 'Regionalzug in Doppeltraktion', v: 33, l: 144, wagen: 8, plaetze: 440, h: 0.9 },
+  ice: { art: 'fern', name: 'ICE', plaetze: 460, h: 3 }, icelang: { art: 'fern', name: 'langer ICE', v: 45, l: 312, wagen: 12, plaetze: 830, h: 1.6 }, ic: { art: 'fern', name: 'IC mit Lok', v: 40, l: 212, wagen: 8, plaetze: 470, h: 1.6 }, ic2: { art: 'fern', name: 'Doppelstock-IC', v: 38, l: 154, wagen: 6, plaetze: 470, h: 1.4 }, privat: { art: 'fern', name: 'privater Fernzug', v: 40, l: 206, wagen: 8, plaetze: 620, h: 0.8 }, nacht: { art: 'fern', name: 'Nachtzug', v: 34, l: 316, wagen: 12, plaetze: 350, h: 1.4, nachts: true },
+  gemischt: { art: 'gueter', h: 3 }, container: { art: 'gueter', name: 'Containerzug', v: 25, l: 338, wagen: 17, h: 2.4 }, kessel: { art: 'gueter', name: 'Kesselwagenzug', v: 22, l: 264, wagen: 16, h: 1.6 }, schuett: { art: 'gueter', name: 'Schüttgutzug', v: 21, l: 240, wagen: 17, h: 1.2 }, autozug: { art: 'gueter', name: 'Autozug', v: 25, l: 298, wagen: 12, h: 1 }, lok: { art: 'gueter', name: 'einzelne Lok', v: 26, l: 19, wagen: 1, h: 0.8 },
+  bau: { art: 'gueter', name: 'Bauzug', v: 18, l: 132, wagen: 8, diesel: true, h: 0.5 }, stopf: { art: 'gueter', name: 'Gleisstopfmaschine', v: 16, l: 34, wagen: 2, diesel: true, h: 0.35 }, oberbau: { art: 'gueter', name: 'Oberleitungs-Wartungswagen', v: 20, l: 22, wagen: 1, diesel: true, h: 0.35 },
+};
+export const zugArt = (z) => ({ ...ZUGART[z.art], ...ZUGTYP[z.typ] });
+/** Bauart zufaellig waehlen, passend zur Uhrzeit */
+export const waehleZugtyp = (art, stunde, x) => { const nacht = stunde < 5.5 || stunde > 21.5, L = Object.entries(ZUGTYP).filter(([, q]) => q.art === art && (!q.nachts || nacht)); let n = x * L.reduce((s, [, q]) => s + q.h * (q.nachts ? 3 : 1), 0); for (const [k, q] of L) if ((n -= q.h * (q.nachts ? 3 : 1)) <= 0) return k; return L.at(-1)[0]; };
 const NETZ = new WeakMap(), nah = (a, b) => Math.abs(a[0] - b[0]) < 0.6 && Math.abs(a[1] - b[1]) < 0.6;
 /** Kurze Gleisstuecke aus OpenStreetMap zu langen Strecken verbinden, an Weichen moeglichst geradeaus */
 function strecken(L) {
@@ -10,6 +20,8 @@ function strecken(L) {
   return aus;
 }
 export const zugverkehr = {
+  /** Eigener Zufall der Bahn, damit andere Ablaeufe gleich bleiben */
+  _rz() { return this._bahnZufall ||= zufall(this.seed + 4409 + Math.floor(this.t)); },
   /** Strecken, Uebergaenge und Halte der Karte, einmal berechnet */
   zugNetz() {
     const k = this.karte; let N = NETZ.get(k); if (N) return N; const G = strecken(k.linien.filter((l) => l.typ === 'gleis' && !l.tram)).map((pkt) => ({ pkt, l: laenge(pkt) })), lang = Math.max(0, ...G.map((g) => g.l)); N = { gleise: G.filter((g) => g.l > Math.max(700, lang * 0.45)).sort((a, b) => b.l - a.l).slice(0, 6), alle: G, frei: null, bue: [], halte: [] }; NETZ.set(k, N);
@@ -21,23 +33,23 @@ export const zugverkehr = {
   },
   _aufGleis(g, x, y) { let acc = 0, b = null; for (let i = 1; i < g.pkt.length; i++) { const p = g.pkt[i - 1], q = g.pkt[i], l = abst(p, q); if (Math.min(Math.abs(p[0] - x), Math.abs(q[0] - x)) < 400 + l) { const r = aufStrecke(x, y, p, q); if (!b || r[3] < b[1]) b = [acc + r[2] * l, r[3]]; } acc += l; } return b; },
   /** Gleisabschnitte, auf denen gerade nichts fahren darf oder nur auf Sicht */
-  gleisLagen() { const N = this.zugNetz(), aus = []; for (const l of Object.values(this.L)) { if (!l.gleis || l.status === 'beendet') continue; for (let i = 0; i < N.gleise.length; i++) { const f = this._aufGleis(N.gleise[i], l.x, l.y); if (f && f[1] < 45) aus.push({ gi: i, s: f[0], r: (l.radius || 12) + 70, zu: ['gesperrt', 'geerdet'].includes(l.gleis.st), l }); } } return aus; },
+  gleisLagen() { const N = this.zugNetz(), aus = []; for (const l of Object.values(this.L)) { if (!l.gleis || l.zug || l.status === 'beendet') continue; for (let i = 0; i < N.gleise.length; i++) { const f = this._aufGleis(N.gleise[i], l.x, l.y); if (f && f[1] < 45) aus.push({ gi: i, s: f[0], r: (l.radius || 12) + 70, zu: ['gesperrt', 'geerdet'].includes(l.gleis.st), l }); } } return aus; },
 
   /* ---------- Zuege ---------- */
   zugTick() {
     if (this.planung || this.ohneBahn || this.szenario?.anleitung) return; const N = this.zugNetz(); if (this.t % 5 < 1) { this.gleisTick(); this.amtTick(); } if (!N.gleise.length) return; const Z = this.zuege ||= []; this.naechsterZug ??= this.t + 40 + this.rp() * 120;
-    if (this.t >= this.naechsterZug) { const h = this.stunde; this.naechsterZug = this.t + (150 + this.rp() * 260) * (h < 5 || h > 23 ? 2.2 : 1) / (this.real ? 0.6 : 1); this.neuerZug(); }
+    if (this.t >= this.naechsterZug) { const h = this.stunde; this.naechsterZug = this.t + (150 + this.rp() * 260) * (h < 5 || h > 23 ? 2 : (h > 6 && h < 9) || (h > 15 && h < 19) ? 0.8 : 1) / (this.real ? 0.6 : 1); if (Z.filter((z) => z.stand > 60).length < 5) this.neuerZug(); /* bei vielen stehenden Zuegen haelt die Bahn weitere vorher zurueck */ }
     const G = this.gleisLagen(); for (const z of Z) this.fahreZug(z, G, 1); this.zuege = Z.filter((z) => !z.fertig); this.schrankenTick(N);
   },
-  neuerZug(art) {
-    const F = this.zugNetz(); if (F.frei) { const Z = this.zuege ||= [], x = this.rp(); art ||= x < 0.66 ? 'regio' : x < 0.84 ? 'gueter' : 'fern'; const L = F.gleise.map((g, i) => ({ g, i })).filter(({ g, i }) => g.art.includes(art) && !(g.einzeln && Z.some((z) => F.gleise[z.gi].einzeln === g.einzeln)) && !Z.some((z) => (z.gi === i || F.gleise[z.gi].r === g.r) && z.weg < 900 + z.l)); if (!L.length) return null; const { g, i } = L[Math.floor(this.rp() * L.length)], z = { id: this.id('z'), art, gi: i, r: g.r, weg: 0, v: ZUGART[art].v * 0.7, l: ZUGART[art].l, halte: [] };
+  neuerZug(art, typ) {
+    const F = this.zugNetz(); if (F.frei) { const Z = this.zuege ||= [], x = this.rp(); art ||= this.stunde < 5 || this.stunde > 22.5 ? (x < 0.3 ? 'regio' : x < 0.86 ? 'gueter' : 'fern') : x < 0.66 ? 'regio' : x < 0.84 ? 'gueter' : 'fern'; typ ||= waehleZugtyp(art, this.stunde, this._rz()()); const A = zugArt({ art, typ }), L = F.gleise.map((g, i) => ({ g, i })).filter(({ g, i }) => g.art.includes(art) && !(g.einzeln && Z.some((z) => F.gleise[z.gi].einzeln === g.einzeln)) && !Z.some((z) => (z.gi === i || F.gleise[z.gi].r === g.r) && z.weg < 900 + z.l)); if (!L.length) return null; const { g, i } = L[Math.floor(this.rp() * L.length)], z = { id: this.id('z'), art, typ, gi: i, r: g.r, weg: 0, v: A.v * 0.7, l: A.l, halte: [] };
       if (art !== 'gueter') for (const h of F.halte) if (h.s[i] !== null && (art !== 'fern' || /haupt/i.test(h.name))) z.halte.push(Math.round((g.r > 0 ? h.s[i] : g.l - h.s[i]) + z.l / 2)); z.halte.sort((a, b) => a - b); Z.push(z); return z; }
-    const N = this.zugNetz(), n = Math.min(2, N.gleise.length), i = Math.floor(this.rp() * n), r = i ? 1 : -1, x = this.rp(); art ||= x < 0.62 ? 'regio' : x < 0.8 ? 'gueter' : 'fern'; if ((this.zuege || []).some((z) => z.gi === i && z.weg < 900)) return null; const g = N.gleise[i], z = { id: this.id('z'), art, gi: i, r, weg: 0, v: ZUGART[art].v * 0.7, l: ZUGART[art].l, halte: [] };
+    const N = this.zugNetz(), n = Math.min(2, N.gleise.length), i = Math.floor(this.rp() * n), r = i ? 1 : -1, x = this.rp(); art ||= x < 0.62 ? 'regio' : x < 0.8 ? 'gueter' : 'fern'; typ ||= waehleZugtyp(art, this.stunde, this._rz()()); const A = zugArt({ art, typ }); if ((this.zuege || []).some((z) => z.gi === i && z.weg < 900)) return null; const g = N.gleise[i], z = { id: this.id('z'), art, typ, gi: i, r, weg: 0, v: A.v * 0.7, l: A.l, halte: [] };
     for (const h of N.halte) { if (h.s[i] === null || art === 'gueter' || (art === 'fern' && !/bahnhof/i.test(h.name))) continue; z.halte.push(Math.round((r > 0 ? h.s[i] : g.l - h.s[i]) + z.l / 2)); } z.halte.sort((a, b) => a - b); (this.zuege ||= []).push(z); return z;
   },
   /** weg: Strecke der Zugspitze seit der Einfahrt */
   fahreZug(z, G, dt) {
-    const g = this.zugNetz().gleise[z.gi]; if (!g) { z.fertig = true; return; } let ziel = ZUGART[z.art].v; const brems = (d, v = 0) => { ziel = Math.min(ziel, d <= 0.5 ? v : Math.sqrt(v * v + 2 * 0.75 * d)); };
+    const g = this.zugNetz().gleise[z.gi]; if (!g) { z.fertig = true; return; } let ziel = Math.min(zugArt(z).v, this.stoerTempo ? this.stoerTempo(z) : 99); const brems = (d, v = 0) => { ziel = Math.min(ziel, d <= 0.5 ? v : Math.sqrt(v * v + 2 * 0.75 * d)); };
     if (z.steht > this.t) { z.v = 0; return; } while (z.halte.length && z.halte[0] < z.weg - 3) z.halte.shift(); if (z.halte.length) { const d = z.halte[0] - z.weg; brems(d); if (d < 1.5 && z.v < 1.5) { z.halte.shift(); z.steht = this.t + 28 + this.rp() * 25; z.v = 0; return; } }
     z.wartet = null; for (const q of G) { if (q.gi !== z.gi) continue; const s = z.r > 0 ? q.s : g.l - q.s, a = s - q.r - 60 - z.weg, e = s + q.r + z.l - z.weg; if (e < 0) continue; if (q.zu) { if (a > -20) { brems(Math.max(0, a)); if (a < 900) z.wartet = q.l.id; } } else if (q.l.eintreffen || q.l.gleis.st === 'angefragt') { if (a > 0) brems(a, 6); else ziel = Math.min(ziel, 6); } }
     for (const o of this.zuege) if (o !== z && o.gi === z.gi && o.weg > z.weg) brems(Math.max(0, o.weg - o.l - 220 - z.weg));

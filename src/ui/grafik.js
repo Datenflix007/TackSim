@@ -986,7 +986,7 @@ const OBJ = {
     rr(c, 5.15, -0.85, 1.0, 1.7, 0.15, '#f09b34', 'rgba(0,0,0,.3)');
   } },
   waggon: { box: () => [-13.8, -2.6, 28, 5.4], male: (c, o) => {
-    const g = o.lok ? '#b3242c' : '#ccd1d5';
+    const ice = o.zug === 'ice', dosto = o.zug === 'dosto', g = o.lok || dosto ? '#b3242c' : ice ? '#f3f5f6' : '#ccd1d5';
     rr(c, -12, -0.85, 25.5, 2.9, 0.9, 'rgba(0,0,0,.28)');
     for (const x of [-9.2, 9.2]) {
       // Drehgestelle
@@ -1000,14 +1000,19 @@ const OBJ = {
       // liegt auf der Seite: Seitenwand mit Fenstern nach oben, Dachkante sichtbar
       blech(c, -12.75, -1.45, 25.5, 2.9, 0.5, g);
       re(c, -12.6, 0.78, 25.2, 0.55, '#6d747b'); linie(c, [[-12.4, 1.05], [12.4, 1.05]], '#4c5258', 0.07);
-      re(c, -12.55, -0.95, 25.1, 0.22, o.lok ? '#eceff1' : '#a8332f');
+      re(c, -12.55, -0.95, 25.1, 0.22, o.lok || dosto ? '#eceff1' : ice ? '#d0131f' : '#a8332f'); if (dosto) for (let i = 0; i < 16; i++) re(c, -11.4 + i * 1.45, -0.72, 1, 0.12, '#27333d');
       for (let i = 0; i < 13; i++) { const x = -10.9 + i * 1.68; if (i === 4 || i === 9) { rr(c, x, -0.55, 1.25, 1.1, 0.12, '#101418', '#000'); for (let k = 0; k < 6; k++) linie(c, [[x + 0.1 + k * 0.2, -0.5], [x + 0.25 + k * 0.17, -0.15 + (k % 3) * 0.2]], 'rgba(220,240,255,.8)', 0.03); } else glas(c, [[x, -0.55], [x + 1.3, -0.55], [x + 1.3, 0.55], [x, 0.55]]); }
       for (const x of [-12.2, 11.2]) rr(c, x, -0.7, 0.95, 1.35, 0.1, ton(g, -0.18), '#333');
       const zuf = streu(17); for (let i = 0; i < 70; i++) { const x = -12 + zuf() * 24, y = 1.35 + zuf() * 1.1, r = 0.04 + zuf() * 0.09; vieleck(c, [[x - r, y], [x, y - r], [x + r, y + r * 0.5]], i % 3 ? 'rgba(215,240,255,.85)' : '#6b625a'); }
       linie(c, [[-5, 0.2], [-2.5, 0.75], [-1.2, 0.5], [1.5, 1.3]], '#3a3f45', 0.08);
     } else {
-      blech(c, -12.75, -1.45, 25.5, 2.9, o.lok ? [0.5, 1.1, 1.1, 0.5] : 0.9, g);
-      if (o.lok) {
+      blech(c, -12.75, -1.45, o.kopf ? 26.3 : 25.5, 2.9, o.kopf ? [0.4, 1.44, 1.44, 0.4] : o.lok ? [0.5, 1.1, 1.1, 0.5] : ice ? 0.3 : 0.9, g);
+      if (ice) {
+        rr(c, -12.4, -0.9, o.kopf ? 21 : 24.8, 1.8, 0.4, '#dde2e5', 'rgba(0,0,0,.2)'); for (const s of [-1, 1]) { re(c, -12.5, s < 0 ? -1.4 : 1.12, o.kopf ? 21.5 : 25, 0.28, '#1d262e'); re(c, -12.5, s < 0 ? -1.06 : 0.94, o.kopf ? 23.5 : 25, 0.12, '#d0131f'); }
+        for (const x of [-9, 0]) { rr(c, x, -0.55, 4.4, 1.1, 0.2, '#b9c0c5', '#666', 0.05); for (let u = x + 0.3; u < x + 4.2; u += 0.3) linie(c, [[u, -0.38], [u, 0.38]], '#7d858c', 0.08); } if (o.kopf) glas(c, [[9.6, -1], [11.9, -0.62], [12.5, 0], [11.9, 0.62], [9.6, 1], [10.2, 0]]);
+      } else if (dosto && !o.lok) {
+        rr(c, -12.2, -0.9, 24.4, 1.8, 0.5, '#a01c24', 'rgba(0,0,0,.3)'); for (const s of [-1, 1]) { re(c, -12.3, s < 0 ? -1.36 : 1.14, 24.6, 0.22, '#f2f2ee'); for (let i = 0; i < 16; i++) re(c, -11.6 + i * 1.47, s < 0 ? -1.12 : 0.98, 1.1, 0.14, '#27333d'); } for (const x of [-10.6, 8.8]) rr(c, x, -0.6, 1.8, 1.2, 0.2, '#8a8f94', '#444', 0.05);
+      } else if (o.lok) {
         glas(c, [[11.2, -1.2], [12.35, -0.85], [12.55, 0], [12.35, 0.85], [11.2, 1.2], [11.6, 0]]);
         rr(c, -11.5, -0.95, 21.8, 1.9, 0.35, '#8a1b22', 'rgba(0,0,0,.45)');
         for (const x of [-8, -3.5, 1]) { kreis(c, x, 0, 0.75, '#2b2d31', '#c9ced3', 0.09); for (let i = 0; i < 5; i++) linie(c, [[x, 0], [x + Math.cos(i * 1.257) * 0.6, Math.sin(i * 1.257) * 0.6]], '#70767d', 0.12); }
@@ -1114,7 +1119,7 @@ export function maleObjekt(c, o) {
   const d = OBJ[o.typ]; if (!d) return;
   const v = hash(Math.round((o.x || 0) * 10) * 31 + Math.round((o.y || 0) * 10)) % 4;
   const g = o.typ === 'truemmer' ? Math.round((o.g || 1) * 5) / 5 : 0;
-  const key = `o:${o.typ}:${o.farbe || ''}:${o.lok ? 1 : 0}${o.gekippt ? 1 : 0}:${g}:${v}`;
+  const key = `o:${o.typ}:${o.farbe || ''}:${o.lok ? 1 : 0}${o.gekippt ? 1 : 0}${o.zug || ''}${o.kopf ? 1 : 0}:${g}:${v}`;
   const s = merke(key, () => {
     const q = g ? { ...o, g } : o, [x, y, b, h] = d.box(q);
     return blatt(x, y, b, h, o.typ === 'zelttruemmer' || o.typ === 'waggon' ? 32 : PPM_FZ, (cc) => d.male(cc, q, v));

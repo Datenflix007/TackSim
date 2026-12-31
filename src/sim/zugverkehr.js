@@ -38,7 +38,7 @@ export const zugverkehr = {
   /* ---------- Zuege ---------- */
   zugTick() {
     if (this.planung || this.ohneBahn || this.szenario?.anleitung) return; const N = this.zugNetz(); if (this.t % 5 < 1) { this.gleisTick(); this.amtTick(); } if (!N.gleise.length) return; const Z = this.zuege ||= []; this.naechsterZug ??= this.t + 40 + this.rp() * 120;
-    if (this.t >= this.naechsterZug) { const h = this.stunde; this.naechsterZug = this.t + (150 + this.rp() * 260) * (h < 5 || h > 23 ? 2 : (h > 6 && h < 9) || (h > 15 && h < 19) ? 0.8 : 1) / (this.real ? 0.6 : 1); if (Z.filter((z) => z.still > 60).length < 5) this.neuerZug(); /* bei vielen stehenden Zuegen haelt die Bahn weitere vorher zurueck */ }
+    if (!this.fahrplanTick?.() && this.t >= this.naechsterZug) { const h = this.stunde; this.naechsterZug = this.t + (150 + this.rp() * 260) * (h < 5 || h > 23 ? 2 : (h > 6 && h < 9) || (h > 15 && h < 19) ? 0.8 : 1) / (this.real ? 0.6 : 1); if (Z.filter((z) => z.still > 60).length < 5) this.neuerZug(); /* bei vielen stehenden Zuegen haelt die Bahn weitere vorher zurueck */ }
     const G = this.gleisLagen(); for (const z of Z) this.fahreZug(z, G, 1); this.zuege = Z.filter((z) => !z.fertig); this.schrankenTick(N);
   },
   neuerZug(art, typ) {

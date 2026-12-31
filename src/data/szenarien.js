@@ -4,7 +4,7 @@ import { GROESSEN } from '../sim/wachdienst.js'; import { festStaende, meilenAuf
 import { RETTUNGSDIENST as RD1 } from './faelle.js';
 import { RETTUNGSDIENST2 } from './faelle2.js';
 import { BRAND } from './einsaetze-brand.js';
-import { HILFE } from './einsaetze-hilfe.js';
+import { HILFE } from './einsaetze-hilfe.js'; import { BAHN } from './einsaetze-bahn.js';
 const RETTUNGSDIENST = [...RD1, ...RETTUNGSDIENST2];
 import { mitte, rahmen, inPoly, punktAuf, laenge, flaeche } from '../karte/geo.js';
 const P = (a, b, c, d = 0, e = 0) => ({ 1: a, 2: b, 3: c, 4: d, 5: e });
@@ -44,7 +44,7 @@ export const VORLAGEN = {
   panik: { name: 'Gedränge mit Verletzten', gruppe: 'MANV', stichwort: 'MANV 25 Gedränge', ort: 'platz', aao: 'm2', pat: P(3, 6, 13), ursache: 'panik', radius: 22, text: 'Gedränge in einer Menschenmenge, Personen niedergetrampelt', anruf: ['Die Leute drängeln alle, da vorne liegen welche am Boden!'], gewicht: 0.15 },
 };
 /** Einsatzmuster fuer freies Spiel und Endlosmodus: gleiche Bausteine wie die Vorlagen */
-export const MUSTER = Object.fromEntries([...BRAND, ...HILFE].map((e) => [e.id, { radius: 9, ...e, muster: true }]));
+export const MUSTER = Object.fromEntries([...BRAND, ...HILFE, ...BAHN].map((e) => [e.id, { radius: 9, ...e, muster: true }]));
 export const vorlage = (typ) => VORLAGEN[typ] || MUSTER[typ];
 /* ---------- Orte finden ---------- */
 export function ortFuer(s, art) {

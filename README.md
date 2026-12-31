@@ -59,6 +59,7 @@ Keine Installation, keine Laufzeit-Abhängigkeiten, keine Anmeldung. Internet br
 - **Leitstelle:** Status 1 bis 0 von den Fahrzeugen, Buchstaben zurück (Sammelruf, Einrücken, Sprechaufforderung, Transportziel und weitere), Vorhalteübersicht, falsche Statusfolgen.
 - **Lebendige Stadt:** Fußgänger und Radfahrer nach Uhrzeit und Wetter, Tageslänge nach Jahreszeit, beleuchtete Fenster und Laternen, Laub und Schnee, nasse und glatte Straßen, dazu Verkehr, Vögel, Donner und Glocken zum Hören.
 - **Menschen mit Eigenheiten:** Ersthelfende vor dem Eintreffen, Patienten mit Angst oder Sprachbarriere, Besatzungen mit Namen, Erfahrung und Schichtwechsel, mehrere Anrufe zum selben Ereignis.
+- **Bahn mit Fahrgästen:** Züge fahren nach Takt, Bahnsteige füllen sich bei Verspätung. Kleine Zwischenfälle gehen oft gut aus, selten werden Einsätze daraus. Personenunfälle werden sachlich behandelt und lassen sich abschalten.
 - **Atemschutz und Notaufnahme:** Druck, Rückzug und Sicherheitstrupp im Innenangriff, Wartezeiten und Rückfragen an der Klinik.
 - **Gedächtnis und Laufbahn:** Brandschäden bleiben eine Weile sichtbar, Rückmeldungen kommen später. In der Laufbahn steigst du über fünf Stufen auf und führst ein Dienstbuch.
 - **Zeitraffer:** Der Einsatz lässt sich danach auf der Karte ansehen, mit Ereignissen, Wegen und eigenen Notizen, auch als Datei.

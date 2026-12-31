@@ -108,6 +108,8 @@ Jede Datei exportiert ein Array von Zeilen `{id, name, gruppe, stichwort, ort, a
 - **Lesbarkeit (`zugang.js`):** ein Stand für das ganze Programm. Farben der Sichtung immer aus `SK[k].farbe` oder `--sk1` bis `--sk5` nehmen, nie fest eintragen.
 - **Laufbahn (`laufbahn.js`, `laufbahn-ansicht.js`):** Rechnung und Anzeige getrennt. `verbuche` nimmt den Schichtbericht, `pruefeLaufbahn` liest Dateien.
 - **Zeitraffer (`aufzeichnung.js`, `zeitraffer.js`):** alle fünf Sekunden ein Bild aus ganzen Zahlen, über 3000 Bildern halbiert sich die Dichte. Die Aufzeichnung gehört zur Sitzung und steht nicht im Spielstand.
+- **Fahrgäste und Zwischenfälle (`bahnereignis.js`, 6.1):** `fahrplanTick` ersetzt im Endlosdienst den Zufallsverkehr durch einen Takt. `wartende(i)` wächst mit der Zeit seit dem letzten Zug, `szene-bahnsteig.js` zeigt davon einen Teil. `BAHNEREIGNIS` nennt Gewicht, Halt und den Anteil, der ohne Einsatz endet. Die Muster stehen in `src/data/einsaetze-bahn.js` mit Gewicht 0.
+- **Personenunfall:** `l.pu` führt durch Suche, Befund, Sichtschutz, Betreuung, Presse und Freigabe. Regeln: keine Beweggründe, keine Darstellung der Person (`p.neutral`), keine Punkte, keine Spuren oder Briefe danach. Vor dem ersten Mal fragt das Spiel nach, ohne Antwort bleibt es aus. Der Hinweis auf Hilfsangebote (`HILFE_TELEFON`) muss erhalten bleiben.
 - **Bahnübergänge:** Steht ein Zug länger, öffnet die Schranke. Steht er auf dem Übergang, setzt er im Schritt zurück. Auf gesperrte Gleise rückt kein Zug nach.
 
 ## Echte und geschätzte Fuhrparks (Version 5.5)

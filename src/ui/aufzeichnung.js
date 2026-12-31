@@ -9,7 +9,7 @@ export class Aufzeichnung {
   schau(s) {
     if (s.t < this.naechst || s.planung) return false; this.naechst = s.t + this.takt; const f = [], t = [], p = [], l = [], g = [];
     for (const id in s.F) { const q = s.F[id]; if (q.status === 2 || (q.ab !== null && q.status !== 1)) continue; f.push(this._nr(this._f, id, this.F, () => [q.typ, q.ruf]), r(q.x), r(q.y), q.defekt ? 6 : q.status, q.pat?.length || 0); }
-    for (const id in s.T) { const q = s.T[id]; if (!q.im) t.push(this._nr(this._t, id, this.T, () => [q.art, q.name]), r(q.x), r(q.y)); } for (const id in s.P) { const q = s.P[id]; if (!q.entdeckt || ['fz', 'klinik', 'entlassen'].includes(q.ort)) continue; p.push(this._nr(this._p, id), r(q.x), r(q.y), q.zustand <= 0 ? 5 : q.sk || 0, ORT[q.ort] ?? 0); }
+    for (const id in s.T) { const q = s.T[id]; if (!q.im) t.push(this._nr(this._t, id, this.T, () => [q.art, q.name]), r(q.x), r(q.y)); } for (const id in s.P) { const q = s.P[id]; if (!q.entdeckt || q.neutral || ['fz', 'klinik', 'entlassen'].includes(q.ort)) continue; p.push(this._nr(this._p, id), r(q.x), r(q.y), q.zustand <= 0 ? 5 : q.sk || 0, ORT[q.ort] ?? 0); }
     for (const id in s.L) { const q = s.L[id]; if (q.art === 'wachdienst' || q.verdeckt) continue; const n = this._nr(this._l, id, this.L, () => [q.titel, r(q.x), r(q.y), q.ort, r(q.beginn)]); if (q.status !== 'beendet') l.push(n, q.alarmZeit == null ? 0 : q.eintreffen ? 2 : 1); } for (const id in s.G) { const q = s.G[id]; if (q.typ === 'feuer' && !q.aus) for (const c of q.zellen) if (c.i > 8) g.push(r(c.x), r(c.y), r(c.i)); }
     this.bilder.push({ t: r(s.t), f, t2: t, p, l, g }); if (this.bilder.length > MAXBILD) { this.bilder = this.bilder.filter((_, i) => i % 2 === 0); this.takt *= 2; } return true;
   }

@@ -1,16 +1,16 @@
 // Gespraeche am Notruf: Wer ruft an, welche Nachfragen passen zum Notfall, und was antwortet genau diese Person?
 // Rein rechnerisch, ohne Zustand. K: { l, p, f, P, G, w } mit w(Schluessel, Liste) als fester Auswahl je Gespraech.
 
-import { SCHILDERUNG, EIGENANRUF } from './schilderung.js';
+import { SCHILDERUNG, EIGENANRUF } from './schilderung.js'; import { ZWEITRUF } from './notrufsaetze.js';
 /** Anrufende. panik 0 bis 1, vor: Einwuerfe vor der Antwort, ort: Anteil, der die Adresse gleich nennt, nach: Nachsaetze, kurz: spricht knapp */
 export const PERSONEN = {
-  ruhig: { name: 'gefasst', panik: 0.15, vor: ['', '', 'Also, ', 'Moment, ich schaue nach. '], nach: ['', '', ' Ich bleibe hier.'], auf: ['Guten Tag. ', 'Ja, hallo. '], ort: 0.85 },
-  aufgeregt: { name: 'aufgeregt', panik: 0.6, vor: ['', 'Oh Gott. ', 'Moment … ', 'Warten Sie … '], nach: ['', ' Bitte beeilen Sie sich!', ' Wie lange dauert das denn?'], auf: ['Hallo? Hallo! ', 'Sie müssen sofort kommen! '], ort: 0.5 },
-  panik: { name: 'in Panik', panik: 0.95, vor: ['Schnell, bitte! ', 'Oh Gott, oh Gott … ', 'Kommen Sie einfach! '], nach: ['', ' Warum ist noch keiner da?', ' Bitte, bitte schnell!'], auf: ['Hilfe! Schnell! ', 'Bitte, Sie müssen kommen, sofort! '], ort: 0.25 },
-  alt: { name: 'ältere Person', panik: 0.3, vor: ['Wie bitte? Ach so. ', 'Ja, mein Lieber, ', '', 'Also wissen Sie, '], nach: ['', ' Ich bin ja auch nicht mehr die Jüngste.', ' Ich muss mich kurz setzen.'], auf: ['Ja, guten Tag. ', 'Entschuldigen Sie die Störung. '], ort: 0.65 },
-  kind: { name: 'Kind', panik: 0.55, vor: ['Ähm … ', '', 'Ich glaube, '], nach: ['', ' Kommt ihr jetzt?', ' Ich hab Angst.'], auf: ['Hallo? Ich bin allein hier. ', 'Hallo, ich soll die 112 anrufen. '], ort: 0.15 },
-  passant: { name: 'zufällig vor Ort', panik: 0.25, vor: ['', 'Soweit ich das sehe: ', 'Ich bin hier nur vorbeigekommen, aber: '], nach: ['', ' Näher ran möchte ich nicht.', ' Es bleiben schon Leute stehen.'], auf: ['Hallo, guten Tag. ', 'Ja, hallo, ich stehe hier auf der Straße. '], ort: 0.7 },
-  genervt: { name: 'ungeduldig', panik: 0.45, vor: ['Ja doch. ', 'Müssen Sie das alles fragen? ', '', ''], nach: ['', ' Schicken Sie jetzt endlich jemanden?', ' Reicht das?'], auf: ['Na endlich geht einer ran! ', 'Hören Sie mal: '], ort: 0.6 },
+  ruhig: { name: 'gefasst', panik: 0.15, vor: ['', '', 'Also, ', 'Moment, ich schaue nach. ', 'Soweit ich sehe: ', 'Ja. '], nach: ['', '', ' Ich bleibe hier.', ' Ich warte auf Sie.'], auf: ['Guten Tag. ', 'Ja, hallo. ', 'Hallo, ich brauche Hilfe. ', 'Guten Tag, ich muss einen Notfall melden. '], ort: 0.85 },
+  aufgeregt: { name: 'aufgeregt', panik: 0.6, vor: ['', 'Oh Gott. ', 'Moment … ', 'Warten Sie … ', 'Ja, ja! ', 'Hören Sie: '], nach: ['', ' Bitte beeilen Sie sich!', ' Wie lange dauert das denn?', ' Sind Sie schon unterwegs?'], auf: ['Hallo? Hallo! ', 'Sie müssen sofort kommen! ', 'Endlich! Hallo? ', 'Ja, hallo, schnell bitte! '], ort: 0.5 },
+  panik: { name: 'in Panik', panik: 0.95, vor: ['Schnell, bitte! ', 'Oh Gott, oh Gott … ', 'Kommen Sie einfach! ', 'Ich kann nicht mehr! '], nach: ['', ' Warum ist noch keiner da?', ' Bitte, bitte schnell!', ' Machen Sie doch was!'], auf: ['Hilfe! Schnell! ', 'Bitte, Sie müssen kommen, sofort! ', 'Oh Gott, helfen Sie mir! ', 'Schnell, schnell! '], ort: 0.25 },
+  alt: { name: 'ältere Person', panik: 0.3, vor: ['Wie bitte? Ach so. ', 'Ja, mein Lieber, ', '', 'Also wissen Sie, '], nach: ['', ' Ich bin ja auch nicht mehr die Jüngste.', ' Ich muss mich kurz setzen.'], auf: ['Ja, guten Tag. ', 'Entschuldigen Sie die Störung. ', 'Hallo? Ist da die Feuerwehr? ', 'Guten Tag, ich weiß nicht, ob ich hier richtig bin. '], ort: 0.65 },
+  kind: { name: 'Kind', panik: 0.55, vor: ['Ähm … ', '', 'Ich glaube, '], nach: ['', ' Kommt ihr jetzt?', ' Ich hab Angst.'], auf: ['Hallo? Ich bin allein hier. ', 'Hallo, ich soll die 112 anrufen. ', 'Hallo, ist da die Feuerwehr? ', 'Hallo? Können Sie herkommen? '], ort: 0.15 },
+  passant: { name: 'zufällig vor Ort', panik: 0.25, vor: ['', 'Soweit ich das sehe: ', 'Ich bin hier nur vorbeigekommen, aber: '], nach: ['', ' Näher ran möchte ich nicht.', ' Es bleiben schon Leute stehen.'], auf: ['Hallo, guten Tag. ', 'Ja, hallo, ich stehe hier auf der Straße. ', 'Hallo, ich komme hier gerade vorbei. ', 'Guten Tag, ich habe da etwas gesehen. '], ort: 0.7 },
+  genervt: { name: 'ungeduldig', panik: 0.45, vor: ['Ja doch. ', 'Müssen Sie das alles fragen? ', '', ''], nach: ['', ' Schicken Sie jetzt endlich jemanden?', ' Reicht das?'], auf: ['Na endlich geht einer ran! ', 'Hören Sie mal: ', 'Ja, hallo, das wurde auch Zeit. ', 'Hallo, passen Sie auf: '], ort: 0.6 },
   fachlich: { name: 'mit Vorkenntnissen', panik: 0.05, vor: ['', '', 'Kurz und knapp: '], nach: ['', '', ' Ich übernehme hier bis zu Ihrem Eintreffen.'], auf: ['Guten Tag. ', 'Hallo, guten Tag. '], ort: 0.95 },
   leise: { name: 'flüstert', panik: 0.5, vor: ['(flüstert) ', '(flüstert) Psst … ', '(leise) '], nach: ['', ' Ich kann nicht laut reden.', ' Bitte kein Rückruf!'], auf: ['(flüstert) Hallo? ', '(flüstert) Bitte leise sprechen. '], ort: 0.5 },
 };
@@ -21,6 +21,8 @@ export const geschlechtAus = (t = '') => {
   if (/\b(meine (frau|mutter|tochter|freundin|kollegin|mitbewohnerin|schwester)|mutter|oma|tochter|freundin|kollegin|bewohnerin|mädchen|eine frau|frau (nebenan|am)|die kleine|die lina|unsere auszubildende)\b/i.test(t)) return 'w'; if (/\b(mann|vater|papa|opa|sohn|bruder|junge|kollege|nachbar|kumpel|freund|stürmer|praktikant|elektriker|fahrer|schüler|unser kleiner|zweijähriger|herr|einer|jemanden auf dem rad)\b/i.test(t)) return 'm';
   if (/\b(er|ihn|ihm|seine?)\b/i.test(t)) return 'm'; return /\bsie\b|\bihre?\b(?= )|^Sie (ist|hat|war|wurde|nimmt|atmet|behält)|[.,!] Sie (ist|hat|sagt|nimmt)/.test(t) ? 'w' : null;
 };
+/** Stammt der erste Satz unveraendert aus dem Fallbild? */
+export const ausFall = (f, anruf) => !!f && !!anruf && (f.anruf?.() === anruf || ZWEITRUF[f.id] === anruf);
 /** Dazu die zweite Antwort des Fallbilds, falls der erste Satz es offen laesst */
 export const geschlechtFuer = (anruf, fall) => geschlechtAus(anruf || '') || (EIGENANRUF.has(fall) ? null : geschlechtAus(SCHILDERUNG[fall] || ''));
 /** Was der erste Satz schon beantwortet. Danach muss niemand mehr fragen */
@@ -88,7 +90,7 @@ export function hauptfrage(k, K, wer) {
 }
 /** Was Anrufende auf die Frage nach dem Geschehen sagen, in ihren Worten statt im Meldedeutsch. null: Lagetext nehmen */
 export function erzaehlt(K) {
-  const S = rd(K) && SCHILDERUNG[K.p?.fall]; if (S && K.f?.anruf?.() === K.l.anruf) return S;
+  const S = rd(K) && SCHILDERUNG[K.p?.fall]; if (S && ausFall(K.f, K.l.anruf)) return S;
   if (rd(K)) {
     const t = (K.f?.beschreibung || K.l.diagnose || '').replace(/(\d)\. (?=[A-Z])/g, '$1° ').split('. ')[0].replace(/°/g, '.').replace(/\.$/, ''); if (!t) return null; const [w] = t.split(/[ ,]/); if (/^(liegt|sitzt|hat|spricht|erbricht|läuft|atmet|hustet|klagt|zittert|humpelt|weint|greift|spuckt|trinkt|stand|wurde|lag|sieht|ist)$/i.test(w)) return K.selbst ? `Kurz gesagt: ${K.f?.titel || t}.` : `{Er} ${w.toLowerCase()}${t.slice(w.length)}.`; const klein = /(er|e|es|en|ig|lich|isch|nd|elt|gt|ht)$/.test(w) && !/^(fieber|husten|schmerzen|beschwerden|person|kinder|fahrer|fahrerin|wehen|arme|hände|augen|zunge|wunde|wade|zecke|quaddeln|zwei|motorradfahrer|radfahrer|platzwunde|bisswunde|unruhe|muskelschwäche|übelkeit|kollege|jugendlicher|schwangere|junge)$/i.test(w); return `${K.w('so', ['So sieht es aus: ', 'Ich sage mal, was ich sehe: ', 'Kurz gesagt: '])}${klein ? t[0].toLowerCase() + t.slice(1) : t}.`.replace(/^Ich sage mal, was ich sehe/, K.selbst ? 'So geht es mir' : '$&');
   }

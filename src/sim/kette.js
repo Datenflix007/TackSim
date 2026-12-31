@@ -12,7 +12,7 @@ export const kette = {
   erlaubeAusbau(sid) { const s = this.S[sid]; if (s) { s.ausbauFrei = true; this.melde('stand'); } },
   /** Erstversorgung reicht: Ablage gibt an den Behandlungsplatz ab und transportiert nur Kritische selbst */
   /** Ablage und Behandlungsplatz sind schon abgebaut: Wer jetzt noch verletzt wird, wird wie im Alltag direkt versorgt */
-  ketteWeg(l) { return !!l.manv && l.rueckbau === 'ja' && !this.stellenVon(l.id).some((s) => ['pa', 'bhp', 'triage'].includes(s.typ) && s.status !== 'rueckbau'); },
+  ketteWeg(l) { return this.direktAmPatienten(l) || !!l.manv && l.rueckbau === 'ja' && !this.stellenVon(l.id).some((s) => ['pa', 'bhp', 'triage'].includes(s.typ) && s.status !== 'rueckbau'); },
   nurErstversorgung(p) { const s = p.stelle && this.S[p.stelle]; return !!s && s.typ === 'pa' && this.mikro > 1 && !!this.bhpFuer(this.L[p.lage]); },
   paAbtransport(l, p) { if (!this.nurErstversorgung(p)) return true; if (p.soll === 'rtw' || (p.sk === 1 && p.zustand < 45)) return true; const b = this.bhpFuer(l); return b.status === 'ok' && !this.bhpFrei(l); },
   ketteTick() {

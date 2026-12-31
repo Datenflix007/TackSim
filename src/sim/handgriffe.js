@@ -80,7 +80,7 @@ export const handgriffe = {
   truppZu(tid, pid) {
     const t = this.T[tid], p = this.P[pid], l = p && this.L[p.lage]; if (!t || !l || t.im || t.traegt) return; const ruf = () => this.sprich(this.el, `${t.name}: Patient${p.nr ? ' ' + p.nr : ''} bei ${l.ort} übernehmen.`, { an: t.name, rolle: 'el', prio: 0 });
     if (l.art === 'sanfall') { const alt = l.zugewiesen && this.T[l.zugewiesen]; if (alt && alt !== t && !alt.traegt && alt.auf?.p === pid) { this.brich(alt); alt.lage = null; } ruf(); t.halt = null; t.fest = false; if (!p.befundet) this.schicke(tid, l.id); else if (p.ort === 'feld') { t.lage = l.id; l.zugewiesen = tid; this.sanEntscheid(tid, pid, 'uhs'); } return; }
-    ruf(); if (!p.sk || this.zielstelle(l, p)) this.uebernimm(tid, pid); else { this.brich(t); t.halt = null; t.fest = true; t.lage = l.id; this.gib(t, { art: 'versorgen', pat: pid, s: [{ g: { p: pid } }, { dauer: 1, txt: 'Versorgung' }] }); }
+    ruf(); if (!p.sk || this.zielstelle(l, p)) this.uebernimm(tid, pid); else this.versorgeVorOrt(t, p, l);
   },
   /** Fahrzeug, das schon vor Ort ist. Kraefte aus der Wache alarmiert die Leitstelle mit alarmiere */
   fzZu(fid, pid) {

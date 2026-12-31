@@ -101,6 +101,9 @@ Keine Installation, keine Laufzeit-Abhängigkeiten, keine Anmeldung. Internet br
 - **Krisenstab:** führt die Gesamtlage mit S1 bis S6 und Verbindung zum Landkreis. Örtliche Abschnitte, etwa nördlich und südlich des Flusses, bekommen eigene Leitung, Meldestelle, Bereitstellungsraum und Behandlungsplatz und arbeiten auf Wunsch selbstständig. Überflutete Brücken sind unpassierbar.
 - **Katastrophenlagen:** Leuchttürme mit angeschlossenen Infopunkten und Notunterkünften, eingerichtet in Schulen, Hallen und anderen Gebäuden und auf Wunsch nach draußen erweitert, Warnung über Cell Broadcast, Warn-App, Sirene, Radio und Lautsprecherwagen, Evakuierung mit Linienbussen, steigender Pegel und Deichverteidigung.
 - **Notrufannahme** (abschaltbar) in der Bildmitte: Links läuft das Gespräch weiter, rechts legst du den Einsatz an, alarmierst und schreibst die Meldung für die Kräfte. Neun Arten von Anrufenden vom gefassten Zeugen bis zum Kind, Nachfragen passend zum Notfall. Gute Fragen schließen falsche Stichworte aus. In Katastrophen passen Fragen und Antworten zur Lage, und du kannst an die nächste Anlaufstelle verweisen.
+- **Notruf in eigenen Worten:** Tippe deine Frage oder sprich sie (Taste **M** antippen oder gedrückt halten, auf Wunsch Freisprechen). Der Wortlaut ist frei, auch Nebenfragen nach Name, Klingel, Stockwerk oder Hund werden beantwortet. Mehr dazu unter [Notruf mit der Stimme](#notruf-mit-der-stimme).
+- **Regeleinsätze laufen von selbst:** Bis etwa zehn Betroffene wird direkt am Patienten versorgt, ohne Patientenablage. Der Fahrer des NEF übernimmt als OrgL die medizinische Führung und teilt den Transport ein, die Polizei nimmt Unfälle auf und bestellt den Abschleppdienst. Eine Einsatzleitung brauchst du dafür nicht.
+- **Zeitraffer mit Taktik:** Die Aufzeichnung enthält Fahrzeuge, Trupps, Patienten, alle Aufbauten (Stellen, Sperren, Abschnitte, Zeichnungen) und deine Führungsbefehle. Mit „Planung üben“ hältst du den Einsatz an, zeichnest deine eigene Ordnung des Raumes und vergleichst sie mit dem, was wirklich stand. Als Datei gesichert taugt das für den Unterricht.
 - **Einsätze im Gebäude** zeigen einen erfundenen Grundriss mit Räumen und Möbeln.
 - **Wasserrettung und Suchhunde:** Bootstrupp, Strömungsrettung und Taucher, überregionaler Wasserrettungszug, Mantrailer und Flächensuchhunde.
 - **Endlosdienst** mit Schichten und wachsendem Aufkommen aus mehr als 390 Meldebildern, dazu freies Spiel und **Sanitätswachdienst** in fünf Größen vom Sportfest über Stadtfest und Weinfest bis zum Metal-Festival: Vorplanung mit Kräften und ELW (EL oder EAL Sanität), Anmeldung bei der Leitstelle, Streife und Bereitschaft, Zeltleitung, Abtransport wahlweise nur über den Regelrettungsdienst, Räumung über die Ausgänge.
@@ -146,6 +149,24 @@ Keine Installation, keine Laufzeit-Abhängigkeiten, keine Anmeldung. Internet br
 | Leertaste, 1 bis 5 | Pause, Tempo |
 | L / F | nächste Lage / Kamera folgt |
 
+## Notruf mit der Stimme
+
+1. Nimm den Anruf an. Unter der Abfrage steht das Feld „Frag, was du willst“.
+2. Tippe und drücke Enter, oder sprich: **M** antippen, reden, kurze Pause. Oder **M** gedrückt halten und loslassen, wenn du fertig bist. Der Knopf „Sprechen“ tut dasselbe.
+3. Mit **Freisprechen** öffnet sich das Mikrofon nach jeder Antwort von selbst. Kopfhörer verhindern, dass es die Antwort mithört.
+4. Unter dem Feld steht, was verstanden wurde. Passt nichts sicher, schlägt TackSim die nächstliegenden Fragen vor.
+
+„Bleiben Sie ruhig“ beruhigt, „Drücken Sie auf die Wunde“ leitet zur Hilfe an, „Wie bitte?“ lässt wiederholen.
+
+**Klappt es nicht?** Prüfe das Mikrofonsymbol in der Adresszeile und das Standardmikrofon des Rechners. Spracherkennung haben Chrome, Edge und Safari, Firefox nicht. Je nach Browser geht die Aufnahme an dessen Hersteller, TackSim speichert nichts.
+
+**Sprachmodell für freie Fragen** (Einstellungen, Notruf, freiwillig): Es antwortet auf Fragen, die in keine Liste passen.
+
+- *Eingebautes Modell des Browsers:* Chrome bringt auf leistungsfähigen Rechnern eines mit, bei Edge hängt es von der Version ab. Kein Download durch TackSim.
+- *Qwen3.5-2B laden:* einmalig etwa 1,4 GB, danach im Speicher des Browsers. Braucht eine Grafikkarte mit WebGPU.
+
+Beide rechnen auf deinem Gerät. Ort, Befund und Zustand kommen immer aus dem Fall. Antworten mit erfundenen Zahlen oder Straßen werden verworfen, trotzdem kann sich ein Modell irren. Kleinere Modelle (0,6 bis 1,2 Milliarden Parameter) waren im Versuch auf Deutsch zu unzuverlässig.
+
 ## Mehrspieler einrichten
 
 1. Auf [supabase.com](https://supabase.com) ein kostenloses Projekt anlegen. Tabellen sind nicht nötig, es wird nur Realtime Broadcast genutzt.
@@ -189,4 +210,4 @@ Aufbau und Datenformate: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md)
 
 Code: MIT. Schrift Barlow: SIL OFL 1.1. Importierte Karten: © OpenStreetMap-Mitwirkende, ODbL. Auenstadt ist frei erfunden.
 
-Zusatzstimmen werden nicht mitgeliefert, sondern auf Wunsch von Hugging Face und jsDelivr geladen: [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) (Supertone Inc., OpenRAIL-M mit [Nutzungsbeschränkungen](https://huggingface.co/Supertone/supertonic-3/raw/main/LICENSE), Beispielcode MIT), [Piper-Stimmen](https://huggingface.co/rhasspy/piper-voices) MLS (Multilingual LibriSpeech, CC BY 4.0) und Thorsten emotional (CC0), [vits-web](https://github.com/diffusionstudio/vits-web) (MIT) mit eSpeak NG (GPL-3.0), ONNX Runtime Web (MIT). Die Rufe und Gespräche in `src/data/hintergruende.js` sind mit diesen Stimmen erzeugt.
+Zusatzstimmen werden nicht mitgeliefert, sondern auf Wunsch von Hugging Face und jsDelivr geladen: [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) (Supertone Inc., OpenRAIL-M mit [Nutzungsbeschränkungen](https://huggingface.co/Supertone/supertonic-3/raw/main/LICENSE), Beispielcode MIT), [Piper-Stimmen](https://huggingface.co/rhasspy/piper-voices) MLS (Multilingual LibriSpeech, CC BY 4.0) und Thorsten emotional (CC0), [vits-web](https://github.com/diffusionstudio/vits-web) (MIT) mit eSpeak NG (GPL-3.0), ONNX Runtime Web (MIT). Das freiwillige Sprachmodell ist [Qwen3.5-2B](https://huggingface.co/Qwen/Qwen3.5-2B) (Apache-2.0) in der [ONNX-Fassung](https://huggingface.co/onnx-community/Qwen3.5-2B-ONNX-OPT) mit [Transformers.js](https://github.com/huggingface/transformers.js) (Apache-2.0). Die Rufe und Gespräche in `src/data/hintergruende.js` sind mit diesen Stimmen erzeugt.

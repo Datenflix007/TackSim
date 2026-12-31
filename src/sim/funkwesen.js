@@ -13,7 +13,7 @@ export const funkwesen = {
     let kreis = o.kreis || (o.rolle === 'anrufer' ? 'tel' : null); const f = Object.values(this.F).find((q) => q.ruf === von);
     if (!kreis) { kreis = f ? (DIENST[TYPEN[f.typ].org] === 'pol' ? 'pol' : 'bos') : POLNAMEN.test(von) ? 'pol' : 'bos'; }
     if (kreis !== 'tel' && f && (o.rolle || 'einheit') === 'einheit' && !o.klar) text = this.tonfall(f, text, o.prio ?? 1);
-    const m = { t: this.t, von, an: o.an || this.el, text, prio: o.prio ?? 1, rolle: o.rolle || 'einheit', x: o.x, y: o.y, dringend: !!o.dringend, kreis, lage: this.lageVonSpruch(von, o) };
+    const m = { t: this.t, von, an: o.an || this.el, text, prio: o.prio ?? 1, rolle: o.rolle || 'einheit', x: o.x, y: o.y, dringend: !!o.dringend, kreis, lage: this.lageVonSpruch(von, o) }; if (!o.an && m.rolle === 'einheit' && kreis !== 'tel') m.an = this.ansprech(m.lage);
     m.kanal = kreis === 'tel' ? 'TEL' : kreis === 'pol' ? (f ? this.kanalVon(von, this.L[m.lage], f) : this.gruppeFuer(this.L[m.lage], 'P')) : this.kanalVon(m.rolle === 'el' ? m.an : von, this.L[m.lage], m.rolle === 'el' ? Object.values(this.F).find((q) => q.ruf === m.an) : f); if (o.kanal && kreis !== 'tel') m.kanal = o.kanal; m.still = this.gefiltert(m); if (o.frei) m.frei = true; this.verkehr = (this.verkehr || 0) + (/ILS|POL|TEL/.test(m.kanal) ? 0.035 : 0.014);
     if (kreis === 'pol' && !o.offen) {
       const weg = this.polVerbindung(o.lage) || (this.tbzGruppe(this.L[m.lage]) && this.polVerbindung(m.lage));

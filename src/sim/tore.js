@@ -4,7 +4,8 @@ import { abst, inPoly } from '../karte/geo.js';
 import { TYPEN } from '../data/fahrzeuge.js';
 
 export const SIGNAL = ['ohne Sondersignal', 'Warnblinker', 'Blaulicht', 'Blaulicht und Martinshorn'];
-const SCHNELL = [0.72, 0.74, 1.05, 1.22]; import { FAHRWEISE } from './verkehr.js'; const TIEFE = 7; const FREI_MAX = 3;
+/** Ohne Sondersignal gilt das zulaessige Tempo, mit Blaulicht und Horn rund das Anderthalbfache */
+export const NORMAL = 0.75; const SCHNELL = [NORMAL, NORMAL, 1.05, 1.22]; import { FAHRWEISE } from './verkehr.js'; const TIEFE = 7; const FREI_MAX = 3;
 
 export const tore = {
   /** Punkte entlang der Grenze bewerten: Wo liegt eine Strasse nah und ist der Weg hinein frei? */

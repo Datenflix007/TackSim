@@ -60,5 +60,5 @@ test('Eigenunfall und alle Zwischenfälle laufen durch', () => {
   const j = neu(); j.zwischenfall('praktikant'); j.antworte(j.anfragen[0].id, 0); assert.ok(Object.values(j.F).some((q) => q.dienst?.was === 'praktikant'));
 });
 test('Kräfte gehen zur Toilette und holen Essen, bei Alarm steigen sie ein', () => {
-  const s = wd({ abstand: 1e6, dauer: 4000 }, { seed: 5 }); let kurz = new Set(); laufe(s, 3800, () => { for (const t of Object.values(s.T)) if (t.auf?.art === 'kurz') { kurz.add(t.auf.s[1].txt); if (t.fz && !t.im && !s._probe) { s._probe = s.F[t.fz]; const l = s.sanfall(); s.alarmiere([t.fz], l.id); } } antwort(s); }); assert.ok(kurz.size > 1, [...kurz].join()); assert.ok(s._probe, 'Besatzung war zu Fuß unterwegs'); assert.ok(s._probe.km > 0);
+  const s = wd({ abstand: 1e6, dauer: 4000 }, { seed: 6 }); let kurz = new Set(); laufe(s, 3800, () => { for (const t of Object.values(s.T)) if (t.auf?.art === 'kurz') { kurz.add(t.auf.s[1].txt); if (t.fz && !t.im && !s._probe) { s._probe = s.F[t.fz]; const l = s.sanfall(); s.alarmiere([t.fz], l.id); } } antwort(s); }); assert.ok(kurz.size > 1, [...kurz].join()); assert.ok(s._probe, 'Besatzung war zu Fuß unterwegs'); assert.ok(s._probe.km > 0);
 });

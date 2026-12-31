@@ -240,3 +240,11 @@ Räume und Möbel entstehen aus der Nummer des Gebäudes, bleiben also bei jedem
 - `sitzung.js`: Räume, Rollen, Beitritt, Neustart.
 
 Regel für die Oberfläche: Zustand nie direkt ändern, immer eine Methode aus `BEFEHLE` mit einfachen Werten aufrufen. Sonst wirkt die Änderung im Mehrspieler nicht.
+
+## Meldungen, Ortskunde und Streifen (Version 6.2)
+- **Meldewesen (`meldewesen.js`):** `ansprech(lid)` sagt, wen eine Einheit anspricht: die Leitstelle, solange `leitungDa(l)` verneint. Anfragen tragen das Ziel in `a.an`. `vonAussen(l)` nennt nur, was man beim Heranfahren sieht. `lagemeldung` und `abschlussmeldung` folgen dem Melden-Schema, je Dienst gibt es eine Abschlussmeldung (`l.abgemeldet`). Im Regelrettungsdienst reicht der Status.
+- **Ortskunde (`ortskunde.js`):** `ortsname(x, y)` findet den nächsten Ort, `adresse(l)` hängt ihn auf Karten mit mehreren Städten an. `legeTempo` erkennt Landstraßen (kein Haus in der Nähe) oder nimmt `tempo` aus OpenStreetMap (`maxspeed`). `tempoAuf` rechnet Sondersignal, Bauart und `fahrstil` zusammen, `stilRisiko` das Unfallrisiko. Grenzen und Spannen sind Annahmen.
+- **Streifen (`polizeistreife.js`):** `f.streife` ist der Auftrag, `auto.polstreife` lässt je Polizeiwache höchstens die Hälfte der Streifenwagen von selbst fahren.
+- **Notruf:** Mit `leben` nennen viele die Adresse im ersten Satz (`a.vorweg`), `a.vorab` hält schon Beantwortetes. `schilderung.js` enthält je Fallbild die zweite Antwort. `s.pausiert` setzt die Oberfläche, dann entfällt die Sprechpause. `fragenerkennung.js` ordnet eigene Worte einer Frage zu, `sprachabfrage.js` nutzt dafür die Spracherkennung des Browsers.
+- **Bahnsteige (`bahnsteige.js`):** Jedes Gleis gehört zu einer Bahnsteigkante, Wege werden längs und quer zum Gleis gerechnet. Bahnsteige ohne ebenerdigen Zugang bekommen eine Unterführung.
+- **Züge im Bild:** `_zugLauf` rechnet zwischen den Sekundentakten weiter und dämpft Ort und Tempo.

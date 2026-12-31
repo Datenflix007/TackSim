@@ -14,6 +14,8 @@ const grp = (l, ...g) => g.includes(l?.gruppe);
 const immer = () => true;
 /** Steht dort ueberhaupt ein Gebaeude? */
 const bau = (l) => l?.haus >= 0 || (l?.objekte || []).some((q) => ['ruine', 'stall', 'scheune'].includes(q.typ)) || /halle|gebäude|dachstuhl|keller|wohnung/i.test(`${l?.titel} ${l?.lagetext}`);
+/** Grosslage: viele Kraefte oder Massenanfall, und der Funk ist wirklich dicht */
+const grossfunk = (s, l) => (K(l) >= 9 || !!l?.manv || fest(s)) && (s?.netz ?? 1) > 0.6;
 const medial = (s, l) => s.medienlage(l);
 
 // o(text, funk, lob, wirkung, folge)
@@ -452,13 +454,13 @@ e(2, 'S5', [300, 99999], 0.6, (s, l) => B(l) > 0, 'Betreuungsdienst', 'Gehörlos
 ]);
 
 // ---------------- S6 Information und Kommunikation ----------------
-e(1, 'S6', [60, 7200], 1.8, (s, l) => K(l) >= 4, 'Funktisch', 'Funkkreis überlastet', 'Der Funkkreis ist komplett voll, wichtige Meldungen gehen unter. Was machen wir?', 100, [
+e(1, 'S6', [300, 7200], 1, grossfunk, 'Funktisch', 'Funkkreis überlastet', 'Der Funkkreis ist komplett voll, wichtige Meldungen gehen unter. Was machen wir?', 100, [
   o('Zweite Rufgruppe für die Abschnitte einrichten', 'Neue Gruppe für Abschnitte.', 3, [['netz', -0.25, 1200], ['tempo', 0.96, 200]], 'Der Funkverkehr ist wieder verständlich.'),
   o('Funkdisziplin anmahnen: nur dringende Meldungen', 'Funkdisziplin, bitte kurz.', 1, [['netz', -0.1, 600]]),
   o('Weiterlaufen lassen', 'Kein Eingriff.', -2, [['netz', 0.2, 600]]),
   o('Kurze Meldungen an Melder übergeben', 'Melder übernehmen Routine.', 2, [['netz', -0.15, 900], ['belastung', 4]]),
 ]);
-e(2, 'S6', [200, 7200], 1.1, (s, l) => K(l) >= 5, 'Führungsassistent', 'DMO oder Netz?', 'An der Einsatzstelle reicht Direktbetrieb. Wollen wir für den Nahbereich eine DMO-Rufgruppe öffnen?', 150, [
+e(2, 'S6', [200, 7200], 1.1, (s, l) => K(l) >= 7 || !!l?.manv, 'Führungsassistent', 'DMO oder Netz?', 'An der Einsatzstelle reicht Direktbetrieb. Wollen wir für den Nahbereich eine DMO-Rufgruppe öffnen?', 150, [
   o('Ja, DMO für die Trupps, TMO nur für die Führung', 'DMO für die Trupps.', 3, [['netz', -0.2, 900]]),
   o('Alle bleiben im Netzbetrieb', 'Netzbetrieb bleibt.', 0, [['netz', 0.05, 600]]),
   o('Jede Einheit wählt selbst', 'Freie Wahl.', -3, [['netz', 0.1, 600], ['tempo', 0.88, 400]], 'Zwei Trupps erreichen sich nicht mehr.'),

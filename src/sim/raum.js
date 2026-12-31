@@ -1,7 +1,7 @@
 // Ordnung des Raumes: Anfahrten je Fachdienst, Fahrwege im Gelaende, Stellplaetze im Fischgraetmuster,
 // Stellen (auch in Gebaeuden), Patientenkette mit Laufwegen, Absperrposten.
 import { abst, inPoly, mitte, rahmen, flaeche, schnitt } from '../karte/geo.js';
-import { steigung } from '../karte/relief.js';
+import { steigung } from '../karte/relief.js'; import { NORMAL } from './tore.js';
 import { DIENST, DIENSTE, TYPEN } from '../data/fahrzeuge.js';
 import { fischgraet, masse } from './parken.js';
 import { STELLEN } from '../data/tafeln.js';
@@ -30,7 +30,7 @@ export const raum = {
   },
 
   /* ---------- Fahrwege ---------- */
-  geschwindigkeit(f) { const T = this.typ(f); return (T.l > 8 && !T.luft ? 0.88 : 1) * this.wetterTempo(); },
+  geschwindigkeit(f) { const T = this.typ(f); return (T.l > 8 && !T.luft ? 0.92 : 1) * this.wetterTempo(); },
   /** Strasse bis zur guenstigsten Ausfahrt, den Rest ueber freies Gelaende. Nie durch Haeuser, Wasser oder Gleise. */
   fahrroute(a, z, o = {}) {
     const G = this.gel, vG = o.gelaende ? 6.5 : 3.8; const frei = (q) => G.freiFahrbar(q[0], q[1], 60) || q; const A0 = frei(a), Z0 = frei(z); const tempo = (p, q) => { const w = G.fahrbar((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); return w === 1 ? 8 : w === 2 ? 5 : vG; }; const zeit = (P) => { let s = 0; for (let i = 1; i < P.length; i++) s += abst(P[i - 1], P[i]) / tempo(P[i - 1], P[i]); return s; };
@@ -67,12 +67,12 @@ export const raum = {
       const o = { via, meide: via && [l.x, l.y, 70], gelaende: T.gelaende }; const R = this.torroute(raus || start, ziel, o) || this.fahrroute(raus || start, ziel, o); f.ufer = !!R.ufer; if (raus) { R.pkt.unshift(start); R.v.unshift(2.5); } if (slot && !R.ufer) { R.pkt.push([slot.gx + Math.cos(slot.w) * 1.2, slot.gy + Math.sin(slot.w) * 1.2], [slot.x, slot.y]); R.v.push(2.6, 1.5); }
       f.weg = { pkt: R.pkt, v: R.v, i: 0, s: 0, rueck: !!slot && !R.ufer, tor: R.tor }; if (!slot && !R.ufer) this.schliesseAn(f, z);
     }
-    f.raus = null; if (!T.luft) { this.legeBahn(f.weg); this.legeFahrplan(f.weg); } f.weg.k = (langsam ? 0.72 : 1) * this.geschwindigkeit(f); f.dann = dann; f.zielP = z; for (const t of f.trupps) this.T[t].im = true;
+    f.raus = null; if (!T.luft) { this.legeBahn(f.weg); this.legeFahrplan(f.weg); } f.weg.k = (langsam ? NORMAL : 1) * this.geschwindigkeit(f); f.dann = dann; f.zielP = z; for (const t of f.trupps) this.T[t].im = true;
   },
   /** Letzte Meter nur anhaengen, wenn sie befahrbar sind */
   schliesseAn(f, z) { const e = f.weg.pkt.at(-1); if (abst(e, z) > 0.5 && abst(e, z) < 9 && this.gel.wert(...z) === 1) { f.weg.pkt.push(z); f.weg.v.push(2.5); } },
   bewegeFz(f, dt) {
-    if (f.defekt) return; const w = f.weg; if (!w) return; if (w.tor && this.torWartet(f)) { f.vakt = 0; return; } const T = this.typ(f); const grund = w.v[Math.min(w.i, w.v.length - 1)] || 6; let v = grund * w.k * (f.griff < 0.6 ? 0.8 : 1) * this.signalFaktor(f) * this.verkehrsFaktor(f, grund) * (f.tempo || 1); if (!T.luft && this.karte.hoehen) { const a = steigung(this.karte, f.x, f.y, f.w); if (Math.abs(a) > 0.05) v *= Math.max(0.68, 1 - (Math.abs(a) - 0.05) * (a > 0 ? 2.6 : 1.4)); } if (!T.luft) v = this.leuteVorn(f, this.fahrLage(f, w, grund, v, dt), dt); const rest = w.pkt.length - 1 - w.i, rueck = w.rueck && rest <= 1; if (rest <= 1) { const d = abst([f.x, f.y], w.pkt.at(-1)); v = Math.min(v, Math.max(1.2, d * 0.7)); }
+    if (f.defekt) return; const w = f.weg; if (!w) return; if (w.tor && this.torWartet(f)) { f.vakt = 0; return; } const T = this.typ(f); const grund = w.v[Math.min(w.i, w.v.length - 1)] || 6; let v = this.tempoAuf(f, grund) * (f.griff < 0.6 ? 0.8 : 1) * this.verkehrsFaktor(f, grund) * (f.tempo || 1); if (!T.luft && this.karte.hoehen) { const a = steigung(this.karte, f.x, f.y, f.w); if (Math.abs(a) > 0.05) v *= Math.max(0.68, 1 - (Math.abs(a) - 0.05) * (a > 0 ? 2.6 : 1.4)); } if (!T.luft) v = this.leuteVorn(f, this.fahrLage(f, w, grund, v, dt), dt); const rest = w.pkt.length - 1 - w.i, rueck = w.rueck && rest <= 1; if (rest <= 1) { const d = abst([f.x, f.y], w.pkt.at(-1)); v = Math.min(v, Math.max(1.2, d * 0.7)); }
     if (this.veranst && !T.luft && v > 1.6 && this.imGedraenge(f.x, f.y)) v = Math.min(v, this.mengenTempo(f, dt)); if (this.veranst?.umzug?.an && !T.luft && this.umzugNah(f.x, f.y)) v = Math.min(v, 0.9);
     f.vakt = (f.vakt || 0) + Math.max(-9 * dt, Math.min(4.5 * dt, v - (f.vakt || 0))); let weg = (w.steht ? Math.max(0, f.vakt) : Math.max(0.5, f.vakt)) * dt; f.km += weg;
     while (weg > 0 && w.i + 1 < w.pkt.length) { const l = abst(w.pkt[w.i], w.pkt[w.i + 1]); if (w.s + weg < l) { w.s += weg; weg = 0; } else { weg -= l - w.s; w.i++; w.s = 0; } }
@@ -165,7 +165,7 @@ export const raum = {
     if (f.ufer) return this.amUfer(f);
     const d = f.dann || { art: 'halt' }; f.dann = null; const l = this.L[f.lage];
     if (d.art === 'heim') { f.status = f.standort ? 1 : 2; f.lage = null; f.gebunden = null; f.abgerufen = false; f.stelle = null; f.slot = null; f.raus = null; f.zuteilung = null; const w = this.wachen.find((q) => q.id === f.wache); if (!f.standort) { f.x = w.x; f.y = w.y; } if (f.ueber) { for (const t of f.trupps) delete this.T[t]; delete this.F[f.id]; } return; }
-    if (d.art === 'sperre') return this.sperreErreicht(f, d.b); if (d.art === 'umgeparkt') { f.status = 4; return; }
+    if (d.art === 'streife') return this.streifHalt(f); if (d.art === 'sperre') return this.sperreErreicht(f, d.b); if (d.art === 'umgeparkt') { f.status = 4; return; }
     if (d.art === 'dienst') return this.dienstAngekommen(f);
     if (d.art === 'klinik') { f.status = 8; const k = this.kliniken.find((q) => q.id === f.klinik); f.warte = this.uebergabeZeit(f, k); return; }
     if (d.art === 'begleitung') { f.status = 8; f.warte = this.D(240); return; }
@@ -174,7 +174,7 @@ export const raum = {
     if (d.art === 'evak') return this.evakAngekommen(f); if (d.art === 'taxi') return this.taxiAngekommen(f); if (f.extern) return this.externAngekommen(f); f.status = 4; if (f.mitbringsel && l) { this.gibMitbringsel(f, l); f.vorratBei = l.id; } if (!l) { for (const t of f.trupps) this.T[t].lage = null; if (d.art === 'halt' && !f.standort) this.absitzen(f); return; } for (const t of f.trupps) this.T[t].lage = l.id; this.entladeVorrat(f);
     if (l?.art === 'sanfall' && d.art !== 'stehen' && this.fzAmSanfall(f, l)) { l.erste ||= f.id; return; }
     const S = f.stelle && this.S[f.stelle]; const vorn = !S || !PARK.includes(S.typ);
-    if (!l.erste && vorn) { l.erste = f.id; l.eintreffen = this.t; if (l.status === 'offen') l.status = 'aktiv'; if (l.art !== 'sanfall') this.sprich(f.ruf, `Einsatzstelle an. ${l.sicht || 'Erkundung läuft.'}`, { prio: 2, x: l.x, y: l.y }); }
+    if (l.art === 'rd') for (const p of this.patienten(l.id)) p.entdeckt = true; /* Anrufende zeigen den Weg, auch durch grosse Gebaeude */ if (!l.erste && vorn) { l.erste = f.id; l.eintreffen = this.t; l.fwDa = this.dienst(f) === 'fw'; if (l.status === 'offen') l.status = 'aktiv'; this.meldeEintreffen(f, l); } else if (vorn && l.erste !== f.id) this.feuerwehrDa(f, l);
     if (d.art === 'stehen') { f.haelt = true; f.bereit = false; return; } if (d.art === 'halt') { this.absitzen(f); return; }
     const T = this.typ(f); if (f.fuerPA) { l.ersteRTW ||= f.id; this.absitzen(f); return; } if (S?.fuer === 'fuehr') { this.absitzen(f); return; } if (S?.typ === 'br') this.registriere(f, S); if (S && PARK.includes(S.typ)) { if (S.gesamt) return this.inReserve(f, S); f.bereit = !!T.platz; return; }
     if (T.platz && !l.ersteRTW && !T.luft) { l.ersteRTW = f.id; this.absitzen(f); return; } if (T.platz && (l.manv || S)) { f.bereit = true; return; } this.absitzen(f);
@@ -182,7 +182,7 @@ export const raum = {
   alarmiere(ids, lid, o = {}) {
     const l = this.L[lid]; if (!l) return; const L = ids.map((i) => this.F[i]).filter((f) => f && f.ab === null && (f.status === 2 || f.status === 1) && !f.pause && !f.dienst && !f.fmsFehler); if (!L.length) return;
     for (const f of L) { const w = this.wachen.find((q) => q.id === f.wache); if (f.brGesamt) { f.brGesamt = null; f.stelle = null; f.slot = null; } f.wartetUfer = null; f.lage = lid; f.haelt = f.befohlen = f.abgerufen = false; f.ab = f.status === 1 ? 0 : this.D((f.heimat ? Math.min(75, w.verzug) : w.verzug) * (0.8 + this.r() * 0.5) * (f.heimat ? 1 : this.helferFaktor(w))) + this.r() * 4; f.ab0 = f.ab; if (f.vorAlarm > this.t) f.ab *= 0.4; f.vorAlarm = 0; f.signal = this.signalFuer(l); f.signalFest = false; if (f.status === 1) f.weg = null; l.kraefte = true; if (f.status === 1 && f.trupps.some((i) => !this.T[i].im)) { f.ab = null; for (const i of f.trupps) this.T[i].lage = null; this.aufsitzen(f, { art: 'neu', lage: lid }); } } l.alarmZeit ??= this.t; this.melde('melder');
-    if (!o.still) { const je = {}; for (const f of L) je[this.dienst(f)] = (je[this.dienst(f)] || 0) + 1; for (const d in je) { const F = L.filter((f) => this.dienst(f) === d), a = l.anfahrt?.[d]; this.sprich('Leitstelle', `Einsatz für ${F.length > 3 ? F.length + ' Fahrzeuge' : F.map((f) => f.ruf).join(' und ')}. Stichwort ${l.stichwort}, ${l.ort}.${l.meldertext ? ` ${l.meldertext.replace(/[.]?$/, '.')}` : ''}${a ? ` Anfahrt aus Richtung ${himmel(a.g)}.` : ''}`, { an: 'alle', rolle: 'lst', kreis: d === 'pol' ? 'pol' : 'bos' }); } }
+    if (!o.still) { const je = {}; for (const f of L) je[this.dienst(f)] = (je[this.dienst(f)] || 0) + 1; for (const d in je) { const F = L.filter((f) => this.dienst(f) === d), a = l.anfahrt?.[d]; this.sprich('Leitstelle', `Einsatz für ${F.length > 3 ? F.length + ' Fahrzeuge' : F.map((f) => f.ruf).join(' und ')}. Stichwort ${l.stichwort}, ${this.adresse(l)}.${l.meldertext ? ` ${l.meldertext.replace(/[.]?$/, '.')}` : ''}${a ? ` Anfahrt aus Richtung ${himmel(a.g)}.` : ''}`, { an: 'alle', rolle: 'lst', kreis: d === 'pol' ? 'pol' : 'bos' }); } }
   },
   /** Befehl der Fuehrung: Fahrzeug an einen Punkt oder zu einer Stelle. o.stehen: Besatzung bleibt sitzen und wartet */
   verlege(fid, x, y, sid, o = {}) {

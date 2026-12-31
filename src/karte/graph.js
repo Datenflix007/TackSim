@@ -1,6 +1,8 @@
 // Strassengraph: Knoten entstehen, wo Strassen denselben Stuetzpunkt teilen. A*-Routing.
 import { aufStrecke, schnitt, abst } from './geo.js';
-export const TEMPO = { autobahn: 33, rampe: 14, haupt: 19, neben: 15, wohn: 10, zufahrt: 6, weg: 4 }; // m/s mit Sonderrechten
+export const TEMPO = { autobahn: 40, rampe: 17, haupt: 19, neben: 17.5, wohn: 11.2, zufahrt: 7, weg: 4 }; // m/s mit Sonderrechten, geteilt durch 1,22 fuer Blaulicht mit Horn
+/** Ausserhalb geschlossener Ortschaften gilt mehr, siehe legeTempo in ortskunde.js */
+export const TEMPO_AUSSEN = { haupt: 34, neben: 29 };
 /** Ein Kreisverkehr hat eine Fahrspur, mehrere nur, wenn die Karte sie nennt; alle fuehren in dieselbe Richtung */
 export const KREISBREITE = (s) => Math.max(1, Math.min(3, s.spuren || 1)) * 3.6 + 2.2;
 export const BREITE = { autobahn: 11, rampe: 6.5, haupt: 9, neben: 7.5, wohn: 6, zufahrt: 4, weg: 2.2 };
@@ -23,7 +25,7 @@ export class Graph {
   constructor(strassen) {
     this.kn = []; this.ka = []; this.adj = []; this.H = new Map(); this.sperr = new Set(); this.zu = new Set(); this.gegen = 420; /* Umweg in Sekunden, bevor eine Fahrt gegen die Richtungsfahrbahn erwogen wird */ /* sperr: nur im Notfall befahrbar, zu: unpassierbar */ const ix = new Map();
     const kn = (q) => { const c = Math.round(q[0] * 10) + ',' + Math.round(q[1] * 10); let i = ix.get(c); if (i === undefined) { i = this.kn.length; ix.set(c, i); this.kn.push(q); this.adj.push([]); } return i; };
-    for (const s of strassen) { const v = TEMPO[s.typ] || 8; for (let k = 0; k + 1 < s.pkt.length; k++) { const a = kn(s.pkt[k]), b = kn(s.pkt[k + 1]); if (a === b) continue; const l = abst(this.kn[a], this.kn[b]); const e = this.ka.length; this.ka.push({ a, b, l, v, typ: s.typ, name: s.name, br: s.kreis ? KREISBREITE(s) : BREITE[s.typ] || 5, ...(s.bruecke ? { bruecke: true } : {}), ...(s.tunnel ? { tunnel: true } : {}), ...(s.kreis ? { kreis: true, ein: 1 } : {}) }); this.adj[a].push([b, e]); this.adj[b].push([a, e]); this._hash(e); } }
+    for (const s of strassen) { const v = TEMPO[s.typ] || 8; for (let k = 0; k + 1 < s.pkt.length; k++) { const a = kn(s.pkt[k]), b = kn(s.pkt[k + 1]); if (a === b) continue; const l = abst(this.kn[a], this.kn[b]); const e = this.ka.length; this.ka.push({ a, b, l, v, typ: s.typ, name: s.name, br: s.kreis ? KREISBREITE(s) : BREITE[s.typ] || 5, ...(s.bruecke ? { bruecke: true } : {}), ...(s.tunnel ? { tunnel: true } : {}), ...(s.tempo ? { tempo: s.tempo } : {}), ...(s.kreis ? { kreis: true, ein: 1 } : {}) }); this.adj[a].push([b, e]); this.adj[b].push([a, e]); this._hash(e); } }
     this._netze(); this._bahnen();
   }
   /** Autobahn: jede Richtungsfahrbahn bekommt Nummer (bahn) und Fahrtrichtung (ein: 1 von a nach b, -1 umgekehrt). Rechtsverkehr */
@@ -42,7 +44,7 @@ export class Graph {
   route(von, nach, meide, durch) { const nahe = meide ? (k) => { const a = this.kn[k.a], b = this.kn[k.b]; return aufStrecke(meide[0], meide[1], a, b)[3] < meide[2]; } : null;
     const s = this.fang(von[0], von[1]), z = this.fang(nach[0], nach[1]); if (!s || !z) return { pkt: [von, nach], l: abst(von, nach), zeit: abst(von, nach) / 5 };
     const ks = this.ka[s.e], kz = this.ka[z.e]; if (s.e === z.e) return this._fertig([von, [s.x, s.y], [z.x, z.y], nach], [ks.v]);
-    const g = new Map(), vor = new Map(), zu = new Set(), heap = []; const h = (i) => Math.hypot(this.kn[i][0] - z.x, this.kn[i][1] - z.y) / 33;
+    const g = new Map(), vor = new Map(), zu = new Set(), heap = []; const h = (i) => Math.hypot(this.kn[i][0] - z.x, this.kn[i][1] - z.y) / 41;
     const push = (f, i) => { heap.push([f, i]); let c = heap.length - 1; while (c) { const p = (c - 1) >> 1; if (heap[p][0] <= heap[c][0]) break; [heap[p], heap[c]] = [heap[c], heap[p]]; c = p; } };
     const pop = () => { const r = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let c = 0; for (;;) { let m = 2 * c + 1; if (m >= heap.length) break; if (m + 1 < heap.length && heap[m + 1][0] < heap[m][0]) m++; if (heap[c][0] <= heap[m][0]) break; [heap[c], heap[m]] = [heap[m], heap[c]]; c = m; } } return r; };
     const st = (i, d) => { if (!(g.get(i) <= d)) { g.set(i, d); push(d + h(i), i); } }; st(ks.a, ks.l * s.t / ks.v + (s.t > 0.01 ? this._falsch(s.e, ks.b) : 0)); st(ks.b, ks.l * (1 - s.t) / ks.v + (s.t < 0.99 ? this._falsch(s.e, ks.a) : 0));
